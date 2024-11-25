@@ -1,0 +1,8 @@
+# Visual Studio config files
+/.vs
+
+# Code::Blocks config files
+/HSP\ DOOM\ Import
+
+# executable
+/doom_import
