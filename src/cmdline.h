@@ -25,6 +25,7 @@ using std::string;
  * Stores command line parameters.
  */
 struct cmdline {
+    bool verbose = false;
     string wad_file_path = "";
 };
 

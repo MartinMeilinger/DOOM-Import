@@ -16,6 +16,7 @@
  */
 
 #include <argp.h>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -35,6 +36,7 @@ static char doc[] = "DOOM Import: Import data from DOOM or DOOM II and export it
 
 static struct argp_option options[] = {
     // --[opt]          short/const     arg-descr           flag    option-descr
+    { "verbose",            'v',             0,                 0,  "Be verbose" },
     { "wad",                'w',        "file",                 0,  "Specify which .wad file to read"},
     { "wad-file",             0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
     { 0 }
@@ -63,6 +65,10 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
             cmdline.wad_file_path = arg_no_nl;
             break;
         }
+        case 'v': {
+            cmdline.verbose = true;
+            break;
+        }
         default: return ARGP_ERR_UNKNOWN;
     }
     return 0;
@@ -74,15 +80,15 @@ const string DEFAULT_WAD_FILE_PATH = "wad_files/Doom1.wad";
 struct cmdline cmdline;
 
 int main(int argc, char** argv) {
-    cout << "test1" << endl;
     int ret = argp_parse(&parser, argc, argv, 0, 0, 0);
 
     if (cmdline.wad_file_path.empty()) {
         cmdline.wad_file_path = DEFAULT_WAD_FILE_PATH;
         cout << "INFO: no .wad file specified, using default: " << DEFAULT_WAD_FILE_PATH << endl;
     }
-    cout << "wad: " << cmdline.wad_file_path << endl;
-    cout << "test2" << endl;
+    if (cmdline.verbose) {
+        cout << "VERBOSE: using .wad file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
+    }
     return ret;
 }
 
