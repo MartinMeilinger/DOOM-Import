@@ -33,8 +33,10 @@ enum class Wad_type {
  */
 struct Wad_header {
     Wad_type wad_type = Wad_type::INVALID;
-    int number_of_entries;
-    int directory_location;
+    unsigned int number_of_entries;
+    unsigned int directory_location;
 };
 
 Wad_header extract_header(ifstream &wad_file);
+
+unsigned int read_4_bytes_little_endian_as_int(ifstream &wad_file);
