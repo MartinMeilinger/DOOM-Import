@@ -19,10 +19,12 @@
 #include <iostream>
 #include <string>
 
+#include "cmdline.h"
+
 using namespace std;
 
 
-const string argp_program_version_string = string("DOOM Import Version 0.1-dev\n")
+const string argp_program_version_string = string("DOOM Import Version 0.2-dev\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
@@ -32,20 +34,33 @@ static char args_doc[] = "";
 static char doc[] = "DOOM Import: Import data from DOOM or DOOM II and export it as .obj files.";
 
 static struct argp_option options[] = {
-    // --[opt]      short/const     arg-descr                   flag    option-descr
-    { "test",               't',        "NUM",  OPTION_ARG_OPTIONAL,    "test option"},
+    // --[opt]          short/const     arg-descr           flag    option-descr
+    { "wad",                'w',        "file",                 0,  "Specify which .wad file to read"},
+    { "wad-file",             0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
     { 0 }
 };
 
+/*
+ * Replaces newline characters (both \n and \r) with a space.
+ */
+string& replace_nl(string &s)
+{
+    for (int i = 0; i < s.length(); ++i)
+        if (s[i] == '\n' || s[i] == '\r')
+            s[i] = ' ';
+    return s;
+}
+
 static error_t parse_options(int key, char* arg, argp_state* state) {
+    string arg_no_nl;
+    if (arg) {
+        arg_no_nl = arg;
+        replace_nl(arg_no_nl);
+    }
+
     switch (key) {
-        case 't': {
-            if (arg) {
-                printf("test option (-t) on with argument %d\n", atoi(arg));
-            }
-            else {
-                printf("test option (-t) on without argument\n");
-            }
+        case 'w': {
+            cmdline.wad_file_path = arg_no_nl;
             break;
         }
         default: return ARGP_ERR_UNKNOWN;
@@ -55,9 +70,21 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
 
 static struct argp parser = { options, parse_options, args_doc, doc };
 
+const string DEFAULT_WAD_FILE_PATH = "wad_files/Doom1.wad";
+struct cmdline cmdline;
+
 int main(int argc, char** argv) {
     cout << "test1" << endl;
     int ret = argp_parse(&parser, argc, argv, 0, 0, 0);
+
+    if (cmdline.wad_file_path.empty()) {
+        cmdline.wad_file_path = DEFAULT_WAD_FILE_PATH;
+        cout << "INFO: no .wad file specified, using default: " << DEFAULT_WAD_FILE_PATH << endl;
+    }
+    cout << "wad: " << cmdline.wad_file_path << endl;
     cout << "test2" << endl;
     return ret;
 }
+
+
+
