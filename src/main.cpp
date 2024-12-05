@@ -16,16 +16,19 @@
  */
 
 #include <argp.h>
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 
 #include "cmdline.h"
+#include "extractor.h"
 
 using namespace std;
 
 
-const string argp_program_version_string = string("DOOM Import Version 0.2-dev\n")
+const string argp_program_version_string = string("DOOM Import Version 0.3-dev\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
@@ -89,6 +92,32 @@ int main(int argc, char** argv) {
     if (cmdline.verbose) {
         cout << "VERBOSE: using .wad file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
     }
+
+    ifstream wad_file(cmdline.wad_file_path, ifstream::binary);
+    if (!wad_file.is_open()){
+        cerr << "ERROR: file not found: " << cmdline.wad_file_path << endl;
+        return EXIT_FAILURE;
+    }
+    if (cmdline.verbose) {
+        cout << "VERBOSE: .wad file opened" << endl;
+    }
+
+    Wad_header wad_header = extract_header(wad_file);
+    if (wad_header.wad_type == Wad_type::INVALID) {
+        cerr << "ERROR: could not read wad header" << endl;
+        return EXIT_FAILURE;
+    }
+    if (cmdline.verbose) {
+        cout << "VERBOSE: successfully read wad header" << endl;
+    }
+
+    // TODO work with header, continue stuff
+
+    wad_file.close();
+    if (cmdline.verbose) {
+        cout << "VERBOSE: .wad file closed" << endl;
+    }
+
     return ret;
 }
 
