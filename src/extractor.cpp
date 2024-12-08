@@ -62,12 +62,12 @@ Wad_header extract_header(ifstream &wad_file) {
         return wad_header;
     }
 
-    wad_header.number_of_entries = read_4_bytes_little_endian_as_int(wad_file);
+    wad_header.number_of_entries = read_4_bytes_as_int(wad_file);
     if (cmdline.verbose) {
         cout << "VERBOSE: read '" << wad_header.number_of_entries << "' as number of entries" << endl;
     }
 
-    wad_header.directory_location = read_4_bytes_little_endian_as_int(wad_file);
+    wad_header.directory_location = read_4_bytes_as_int(wad_file);
     if (cmdline.verbose) {
         cout << "VERBOSE: read '" << wad_header.directory_location << "' as directory location" << endl;
     }
@@ -76,12 +76,20 @@ Wad_header extract_header(ifstream &wad_file) {
 }
 
 /*
- * Reads 4 Bytes from the file and interprets it as an unsigned int in little endian format.
+ * Reads 4 Bytes from the file as a 32-bit integer.
+ *
+ * This checks for system endianness and adapts, if needed.
+ * The .wad file is expected to use little endian.
  */
-unsigned int read_4_bytes_little_endian_as_int(ifstream &wad_file) {
+uint32_t read_4_bytes_as_int(ifstream &wad_file) {
+    uint32_t result;
+#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+    wad_file.read((char*) &result, 4);
+#else // big endian or undetermined
     vector<uint8_t> buffer(4);
     wad_file.read((char*) &buffer[0], 4);
-    unsigned int result = buffer[0] | buffer[1]<<8 | buffer[2]<<16 | buffer[3]<<24;
+    result = buffer[0] | buffer[1]<<8 | buffer[2]<<16 | buffer[3]<<24;
+#endif
     return result;
 }
 

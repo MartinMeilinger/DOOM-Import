@@ -16,6 +16,7 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 
@@ -33,10 +34,10 @@ enum class Wad_type {
  */
 struct Wad_header {
     Wad_type wad_type = Wad_type::INVALID;
-    unsigned int number_of_entries;
-    unsigned int directory_location;
+    uint32_t number_of_entries;
+    uint32_t directory_location;
 };
 
 Wad_header extract_header(ifstream &wad_file);
 
-unsigned int read_4_bytes_little_endian_as_int(ifstream &wad_file);
+uint32_t read_4_bytes_as_int(ifstream &wad_file);
