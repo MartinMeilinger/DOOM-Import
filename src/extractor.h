@@ -19,8 +19,10 @@
 #include <cstdint>
 #include <fstream>
 #include <iostream>
+#include <string>
+#include <vector>
 
-using std::ifstream;
+using std::string, std::vector, std::ifstream;
 
 
 enum class Wad_type {
@@ -38,6 +40,17 @@ struct Wad_header {
     uint32_t directory_location;
 };
 
+/*
+ * Stores the contents of the header of a lump.
+ */
+struct Lump_header {
+    uint32_t location;
+    uint32_t size;
+    string name;
+};
+
 Wad_header extract_header(ifstream &wad_file);
+
+vector<Lump_header> extract_n_lump_headers(ifstream &wad_file, uint32_t directory_location, int n, int offset);
 
 uint32_t read_4_bytes_as_int(ifstream &wad_file);

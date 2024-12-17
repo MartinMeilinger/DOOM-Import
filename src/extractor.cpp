@@ -31,9 +31,9 @@ using namespace std;
  * Extracts the header of the .wad file.
  *
  * The header is comprised of three parts, each 4 Bytes long:
- * - the wad type (internal or patch wad, see Wad_type)
- * - the number of entries in the directory index
- * - the starting location of the directory index
+ * - The wad type (internal or patch wad, see Wad_type)
+ * - The number of entries in the directory index
+ * - The starting location of the directory index
  *
  * The wad stores numbers in little endian format.
  */
@@ -73,6 +73,28 @@ Wad_header extract_header(ifstream &wad_file) {
     }
 
     return wad_header;
+}
+
+/*
+ * Extracts a number of lump headers from the file.
+ *
+ * Each lump header is comprised of three parts:
+ * - The location of the lump (4 Bytes)
+ * - The size of the lump (4 Bytes)
+ * - The name of the lump (8 Bytes)
+ * The name of the lump is padded with NUL Bytes in the file.
+ * This method strips those, so the returned names can be shorter than 8 Bytes.
+ *
+ * Arguments:
+ * - wad_file               The file to read from.
+ * - directory_location     The location of the directory in the given wad file. See extract_header(ifstream).
+ * - n                      The number of lump headers to read.
+ * - offset                 The number of lump headers to skip from the beginning of the directory, before starting to read.
+ */
+vector<Lump_header> extract_n_lump_headers(ifstream &wad_file, uint32_t directory_location, int n, int offset) {
+    //TODO
+    cerr << "ERROR: extract_n_lump_headers is not implemented yet!" << endl;
+    return vector<Lump_header> (0);
 }
 
 /*
