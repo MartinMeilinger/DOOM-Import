@@ -84,17 +84,40 @@ Wad_header extract_header(ifstream &wad_file) {
  * - The name of the lump (8 Bytes)
  * The name of the lump is padded with NUL Bytes in the file.
  * This method strips those, so the returned names can be shorter than 8 Bytes.
+ * I'm unsure if it's possible that all 8 Bytes of the name are used for characters, and no NUL Bytes.
+ * If that can be the case, the extracted string would have 9 Bytes in length, due to its termination Byte.
  *
  * Arguments:
  * - wad_file               The file to read from.
  * - directory_location     The location of the directory in the given wad file. See extract_header(ifstream).
  * - n                      The number of lump headers to read.
- * - offset                 The number of lump headers to skip from the beginning of the directory, before starting to read.
+ * - offset                 The number of lump headers to skip from the beginning of the directory, before starting to read (default 0).
  */
 vector<Lump_header> extract_n_lump_headers(ifstream &wad_file, uint32_t directory_location, int n, int offset) {
-    //TODO
-    cerr << "ERROR: extract_n_lump_headers is not implemented yet!" << endl;
-    return vector<Lump_header> (0);
+    vector<Lump_header> lump_headers(n);
+
+    // go to right location in file
+    wad_file.seekg(directory_location + 16*offset, wad_file.beg);
+
+    // read the requested amount of lump headers
+    for (int i = 0; i < n; i++) {
+        lump_headers[i].location = read_4_bytes_as_int(wad_file);
+        if (cmdline.verbose) {
+            cout << "VERBOSE: read '" << lump_headers[i].location << "' as lump location for lump " << i + offset << endl;
+        }
+
+        lump_headers[i].size = read_4_bytes_as_int(wad_file);
+        if (cmdline.verbose) {
+            cout << "VERBOSE: read '" << lump_headers[i].size << "' as lump size for lump " << i + offset << endl;
+        }
+
+        lump_headers[i].name = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        if (cmdline.verbose) {
+            cout << "VERBOSE: read '" << lump_headers[i].name << "' as lump name for lump " << i + offset << endl;
+        }
+    }
+
+    return lump_headers;
 }
 
 /*
@@ -113,6 +136,27 @@ uint32_t read_4_bytes_as_int(ifstream &wad_file) {
     result = buffer[0] | buffer[1]<<8 | buffer[2]<<16 | buffer[3]<<24;
 #endif
     return result;
+}
+
+/*
+ * Reads 8 Bytes from the file as string and strips extra padding NUL Bytes at the end.
+ */
+string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream &wad_file) {
+    vector<uint8_t> buffer(8);
+    wad_file.read((char*) &buffer[0], 8);
+
+    // find out how many NUL Bytes are at the end
+    int length = 0;
+    for (int i = 7; i >= 0; i--) {
+        if (buffer[i] != '\0') {
+            length = i+1;
+            break;
+        }
+    }
+
+    // create string without the extra NUL bytes
+    string temp (buffer.begin(), buffer.begin() + length);
+    return temp;
 }
 
 

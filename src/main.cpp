@@ -21,6 +21,7 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <vector>
 
 #include "cmdline.h"
 #include "extractor.h"
@@ -111,7 +112,8 @@ int main(int argc, char** argv) {
         cout << "VERBOSE: successfully read wad header" << endl;
     }
 
-    // TODO work with header, continue stuff
+    // TODO do something with the lump headers
+    vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, 3);
 
     wad_file.close();
     if (cmdline.verbose) {
