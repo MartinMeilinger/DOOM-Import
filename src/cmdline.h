@@ -26,6 +26,7 @@ using std::string;
  */
 struct cmdline {
     bool verbose = false;
+    bool debug_output = false;
     string wad_file_path = "";
 };
 

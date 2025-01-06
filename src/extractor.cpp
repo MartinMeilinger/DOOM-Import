@@ -17,6 +17,7 @@
 
 #include <cstdint>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -47,29 +48,35 @@ Wad_header extract_header(ifstream &wad_file) {
     vector<uint8_t> buffer(4);
     wad_file.read((char*) &buffer[0], 4);
     string temp (buffer.begin(), buffer.end());
-    if (cmdline.verbose) {
-        cout << "VERBOSE: read '" << temp << "' as wad type" << endl;
+    if (cmdline.debug_output) {
+        cout << "DEBUG: read " << temp << " as wad type" << endl;
     }
     if (temp == "IWAD") {
         wad_header.wad_type = Wad_type::IWAD;
+        if (cmdline.verbose) {
+            cout << "VERBOSE: wad type is IWAD: \"internal\" wad (main game wad)" << endl;
+        }
     }
     else if (temp == "PWAD") {
         wad_header.wad_type = Wad_type::PWAD;
+        if (cmdline.verbose) {
+            cout << "VERBOSE: wad type is PWAD: \"patch\" wad (custom or additional data)" << endl;
+        }
     }
     else {
-        cerr << "ERROR: unrecognized wad type: '" << temp << "'" << endl;
+        cerr << "ERROR: unrecognized wad type: " << temp << endl;
         wad_header.wad_type = Wad_type::INVALID;
         return wad_header;
     }
 
     wad_header.number_of_entries = read_4_bytes_as_int(wad_file);
-    if (cmdline.verbose) {
-        cout << "VERBOSE: read '" << wad_header.number_of_entries << "' as number of entries" << endl;
+    if (cmdline.debug_output) {
+        cout << "DEBUG: read " << wad_header.number_of_entries << " as number of entries" << endl;
     }
 
     wad_header.directory_location = read_4_bytes_as_int(wad_file);
-    if (cmdline.verbose) {
-        cout << "VERBOSE: read '" << wad_header.directory_location << "' as directory location" << endl;
+    if (cmdline.debug_output) {
+        cout << "DEBUG: read " << wad_header.directory_location << " as directory location" << endl;
     }
 
     return wad_header;
@@ -78,7 +85,7 @@ Wad_header extract_header(ifstream &wad_file) {
 /*
  * Extracts a number of lump headers from the file.
  *
- * Each lump header is comprised of three parts:
+ * Each lump header is comprised of three parts (16 Bytes in total):
  * - The location of the lump (4 Bytes)
  * - The size of the lump (4 Bytes)
  * - The name of the lump (8 Bytes)
@@ -100,21 +107,23 @@ vector<Lump_header> extract_n_lump_headers(ifstream &wad_file, uint32_t director
     wad_file.seekg(directory_location + 16*offset, wad_file.beg);
 
     // read the requested amount of lump headers
+    if (cmdline.debug_output) {
+        cout << "DEBUG: reading " << n << " lump headers: " << offset << " to " << offset + n - 1 << " (both inclusive)" << endl;
+    }
     for (int i = 0; i < n; i++) {
         lump_headers[i].location = read_4_bytes_as_int(wad_file);
-        if (cmdline.verbose) {
-            cout << "VERBOSE: read '" << lump_headers[i].location << "' as lump location for lump " << i + offset << endl;
-        }
-
         lump_headers[i].size = read_4_bytes_as_int(wad_file);
-        if (cmdline.verbose) {
-            cout << "VERBOSE: read '" << lump_headers[i].size << "' as lump size for lump " << i + offset << endl;
-        }
-
         lump_headers[i].name = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
-        if (cmdline.verbose) {
-            cout << "VERBOSE: read '" << lump_headers[i].name << "' as lump name for lump " << i + offset << endl;
+        if (cmdline.debug_output) {
+            cout << "DEBUG: read lump header "
+                << std::right << setw(4) << i + offset << ":"
+                << " name " << std::left << setw(9) << (lump_headers[i].name + ",")
+                << " lump location " << std::right << setw(7) << lump_headers[i].location << ","
+                << " size " << std::right << setw(5) << lump_headers[i].size << endl;
         }
+    }
+    if (cmdline.debug_output) {
+        cout << "DEBUG: read " << n << " lump headers" << endl;
     }
 
     return lump_headers;

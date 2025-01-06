@@ -41,6 +41,7 @@ static char doc[] = "DOOM Import: Import data from DOOM or DOOM II and export it
 static struct argp_option options[] = {
     // --[opt]          short/const     arg-descr           flag    option-descr
     { "verbose",            'v',             0,                 0,  "Be verbose" },
+    { "debug-output",       'd',             0,                 0,  "Add full debug output" },
     { "wad",                'w',        "file",                 0,  "Specify which .wad file to read"},
     { "wad-file",             0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
     { 0 }
@@ -73,6 +74,10 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
             cmdline.verbose = true;
             break;
         }
+        case 'd': {
+            cmdline.debug_output = true;
+            break;
+        }
         default: return ARGP_ERR_UNKNOWN;
     }
     return 0;
@@ -93,14 +98,17 @@ int main(int argc, char** argv) {
     if (cmdline.verbose) {
         cout << "VERBOSE: using .wad file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
     }
+    if (cmdline.debug_output) {
+        cout << "DEBUG: using .wad file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
+    }
 
     ifstream wad_file(cmdline.wad_file_path, ifstream::binary);
     if (!wad_file.is_open()){
         cerr << "ERROR: file not found: " << cmdline.wad_file_path << endl;
         return EXIT_FAILURE;
     }
-    if (cmdline.verbose) {
-        cout << "VERBOSE: .wad file opened" << endl;
+    if (cmdline.debug_output) {
+        cout << "DEBUG: .wad file opened" << endl;
     }
 
     Wad_header wad_header = extract_header(wad_file);
@@ -108,16 +116,16 @@ int main(int argc, char** argv) {
         cerr << "ERROR: could not read wad header" << endl;
         return EXIT_FAILURE;
     }
-    if (cmdline.verbose) {
-        cout << "VERBOSE: successfully read wad header" << endl;
+    if (cmdline.debug_output) {
+        cout << "DEBUG: successfully read wad header" << endl;
     }
 
     // TODO do something with the lump headers
-    vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, 3);
+    vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, 10 /* wad_header.number_of_entries */);
 
     wad_file.close();
-    if (cmdline.verbose) {
-        cout << "VERBOSE: .wad file closed" << endl;
+    if (cmdline.debug_output) {
+        cout << "DEBUG: .wad file closed" << endl;
     }
 
     return ret;
