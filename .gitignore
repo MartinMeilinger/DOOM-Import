@@ -5,4 +5,18 @@
 /HSP\ DOOM\ Import
 
 # executable
+/src/doom_import
 /doom_import
+
+# autotools stuff
+/autom4te.cache
+/auxx
+/src/.deps
+*.o
+Makefile
+Makefile.in
+aclocal.m4
+config.log
+config.status
+configure
+configure~

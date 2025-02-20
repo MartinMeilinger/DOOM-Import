@@ -1,0 +1,7 @@
+## Process this file with automake to produce Makefile.in
+bin_PROGRAMS = doom_import
+
+AM_CPPFLAGS = -I$(top_srcdir)
+
+doom_import_SOURCES = main.cpp extractor.cpp
+noinst_HEADERS = cmdline.h extractor.h

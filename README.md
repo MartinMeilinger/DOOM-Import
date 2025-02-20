@@ -2,9 +2,13 @@
 
 With this project, you'll be able to export data from DOOM and DOOM II ``.wad`` files to the Wavefront ``.obj`` format, which can for example be used in rendering or opened in Blender.
 
-## Installation
+## Dependencies
 
-TODO: needed?; dependencies?
+C++17 is required, as well as the autotools chain.
+To build the executable, execute ``autoreconf --install``, followed by ``./configure`` and ``make``.
+``autoreconf`` additionally has to know the macro ``AX_CXX_COMPILE_STDCXX``.
+If there is an error message saying file '.in' not found, autoconf is likely stumbling on Windows-Style file endings (CRLF).
+To fix this, you can use ``sed -i -e 's/\r$//' configure.ac`` and then re-try with ``autoreconf``.
 
 ## Usage
 
