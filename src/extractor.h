@@ -26,13 +26,13 @@ using std::string, std::vector, std::ifstream;
 
 
 enum class Wad_type {
-    IWAD,   // internal wad, meaning main game wad
-    PWAD,   // patch wad, meaning custom data that can override main game data
-    INVALID // invalid wad type
+    IWAD,   // Internal WAD, meaning main game WAD
+    PWAD,   // Patch WAD, meaning custom data that can override main game data
+    INVALID // Invalid WAD type
 };
 
 /*
- * Stores the contents of the wad header.
+ * Stores the contents of the WAD header.
  */
 struct Wad_header {
     Wad_type wad_type = Wad_type::INVALID;

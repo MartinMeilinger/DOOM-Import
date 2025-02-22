@@ -85,7 +85,7 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
 
 static struct argp parser = { options, parse_options, args_doc, doc };
 
-const string DEFAULT_WAD_FILE_PATH = "wad_files/Doom1.wad";
+const string DEFAULT_WAD_FILE_PATH = "wad_files/DOOM.WAD";
 struct cmdline cmdline;
 
 int main(int argc, char** argv) {
@@ -93,13 +93,13 @@ int main(int argc, char** argv) {
 
     if (cmdline.wad_file_path.empty()) {
         cmdline.wad_file_path = DEFAULT_WAD_FILE_PATH;
-        cout << "INFO: no .wad file specified, using default: " << DEFAULT_WAD_FILE_PATH << endl;
+        cout << "INFO: no .WAD file specified, using default: " << DEFAULT_WAD_FILE_PATH << endl;
     }
     if (cmdline.verbose) {
-        cout << "VERBOSE: using .wad file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
+        cout << "VERBOSE: using .WAD file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
     }
     if (cmdline.debug_output) {
-        cout << "DEBUG: using .wad file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
+        cout << "DEBUG: using .WAD file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
     }
 
     ifstream wad_file(cmdline.wad_file_path, ifstream::binary);
@@ -108,16 +108,16 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
     if (cmdline.debug_output) {
-        cout << "DEBUG: .wad file opened" << endl;
+        cout << "DEBUG: .WAD file opened" << endl;
     }
 
     Wad_header wad_header = extract_header(wad_file);
     if (wad_header.wad_type == Wad_type::INVALID) {
-        cerr << "ERROR: could not read wad header" << endl;
+        cerr << "ERROR: could not read WAD header" << endl;
         return EXIT_FAILURE;
     }
     if (cmdline.debug_output) {
-        cout << "DEBUG: successfully read wad header" << endl;
+        cout << "DEBUG: successfully read WAD header" << endl;
     }
 
     // TODO do something with the lump headers
@@ -125,7 +125,7 @@ int main(int argc, char** argv) {
 
     wad_file.close();
     if (cmdline.debug_output) {
-        cout << "DEBUG: .wad file closed" << endl;
+        cout << "DEBUG: .WAD file closed" << endl;
     }
 
     return ret;

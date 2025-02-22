@@ -29,14 +29,14 @@ using namespace std;
 
 
 /*
- * Extracts the header of the .wad file.
+ * Extracts the header of the .WAD file.
  *
  * The header is comprised of three parts, each 4 Bytes long:
- * - The wad type (internal or patch wad, see Wad_type)
+ * - The WAD type (internal or patch WAD, see Wad_type)
  * - The number of entries in the directory index
  * - The starting location of the directory index
  *
- * The wad stores numbers in little endian format.
+ * The WAD stores numbers in little endian format.
  */
 Wad_header extract_header(ifstream &wad_file) {
     Wad_header wad_header;
@@ -44,27 +44,27 @@ Wad_header extract_header(ifstream &wad_file) {
     // make sure we're at the beginning of the file
     wad_file.seekg(0, wad_file.beg);
 
-    // read the wad type, which is 4 Bytes long
+    // read the WAD type, which is 4 Bytes long
     vector<uint8_t> buffer(4);
     wad_file.read((char*) &buffer[0], 4);
     string temp (buffer.begin(), buffer.end());
     if (cmdline.debug_output) {
-        cout << "DEBUG: read " << temp << " as wad type" << endl;
+        cout << "DEBUG: read " << temp << " as WAD type" << endl;
     }
     if (temp == "IWAD") {
         wad_header.wad_type = Wad_type::IWAD;
         if (cmdline.verbose) {
-            cout << "VERBOSE: wad type is IWAD: \"internal\" wad (main game wad)" << endl;
+            cout << "VERBOSE: WAD type is IWAD: \"Internal\" WAD (main game WAD)" << endl;
         }
     }
     else if (temp == "PWAD") {
         wad_header.wad_type = Wad_type::PWAD;
         if (cmdline.verbose) {
-            cout << "VERBOSE: wad type is PWAD: \"patch\" wad (custom or additional data)" << endl;
+            cout << "VERBOSE: WAD type is PWAD: \"Patch\" WAD (custom data)" << endl;
         }
     }
     else {
-        cerr << "ERROR: unrecognized wad type: " << temp << endl;
+        cerr << "ERROR: unrecognized WAD type: " << temp << endl;
         wad_header.wad_type = Wad_type::INVALID;
         return wad_header;
     }
@@ -96,7 +96,7 @@ Wad_header extract_header(ifstream &wad_file) {
  *
  * Arguments:
  * - wad_file               The file to read from.
- * - directory_location     The location of the directory in the given wad file. See extract_header(ifstream).
+ * - directory_location     The location of the directory in the given WAD file. See extract_header(ifstream).
  * - n                      The number of lump headers to read.
  * - offset                 The number of lump headers to skip from the beginning of the directory, before starting to read (default 0).
  */
@@ -133,7 +133,7 @@ vector<Lump_header> extract_n_lump_headers(ifstream &wad_file, uint32_t director
  * Reads 4 Bytes from the file as a 32-bit integer.
  *
  * This checks for system endianness and adapts, if needed.
- * The .wad file is expected to use little endian.
+ * The .WAD file is expected to use little endian.
  */
 uint32_t read_4_bytes_as_int(ifstream &wad_file) {
     uint32_t result;
