@@ -38,7 +38,7 @@ using namespace std;
  *
  * The WAD stores numbers in little endian format.
  */
-Wad_header extract_header(ifstream &wad_file) {
+Wad_header extract_header(ifstream& wad_file) {
     Wad_header wad_header;
 
     // make sure we're at the beginning of the file
@@ -88,8 +88,8 @@ Wad_header extract_header(ifstream &wad_file) {
  * - The name of the lump (8 Bytes)
  * The name of the lump is padded with NUL Bytes in the file.
  * This method strips those, so the returned names can be shorter than 8 Bytes.
- * I'm unsure if it's possible that all 8 Bytes of the name are used for characters, and no NUL Bytes.
- * If that can be the case, the extracted string would have 9 Bytes in length, due to its termination Byte.
+ * It is possible that all 8 Bytes of the name are used for characters, and no NUL Bytes.
+ * In that case, the extracted string has 9 Bytes in length, due to its termination Byte.
  *
  * Arguments:
  * - wad_file               The file to read from.
@@ -97,7 +97,7 @@ Wad_header extract_header(ifstream &wad_file) {
  * - n                      The number of lump headers to read.
  * - offset                 The number of lump headers to skip from the beginning of the directory, before starting to read (default 0).
  */
-vector<Lump_header> extract_n_lump_headers(ifstream &wad_file, uint32_t directory_location, int n, int offset) {
+vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t directory_location, int n, int offset) {
     vector<Lump_header> lump_headers(n);
 
     // go to right location in file
@@ -132,7 +132,7 @@ vector<Lump_header> extract_n_lump_headers(ifstream &wad_file, uint32_t director
  * This checks for system endianness and adapts, if needed.
  * The .WAD file is expected to use little endian.
  */
-uint32_t read_4_bytes_as_int(ifstream &wad_file) {
+uint32_t read_4_bytes_as_int(ifstream& wad_file) {
     uint32_t result;
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
     wad_file.read((char*) &result, 4);
@@ -147,7 +147,7 @@ uint32_t read_4_bytes_as_int(ifstream &wad_file) {
 /*
  * Reads 8 Bytes from the file as string and strips extra padding NUL Bytes at the end.
  */
-string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream &wad_file) {
+string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
     vector<uint8_t> buffer(8);
     wad_file.read((char*) &buffer[0], 8);
 

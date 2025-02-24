@@ -29,7 +29,7 @@
 using namespace std;
 
 
-const string argp_program_version_string = string("DOOM Import Version 0.5-dev\n")
+const string argp_program_version_string = string("DOOM Import Version 0.6-dev\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
@@ -49,7 +49,7 @@ static struct argp_option options[] = {
 /*
  * Replaces newline characters (both \n and \r) with a space.
  */
-string& replace_nl(string &s)
+string& replace_nl(string& s)
 {
     for (int i = 0; i < s.length(); ++i)
         if (s[i] == '\n' || s[i] == '\r')
