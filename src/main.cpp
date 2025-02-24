@@ -29,7 +29,7 @@
 using namespace std;
 
 
-const string argp_program_version_string = string("DOOM Import Version 0.4-dev\n")
+const string argp_program_version_string = string("DOOM Import Version 0.5-dev\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
@@ -40,8 +40,7 @@ static char doc[] = "DOOM Import: Import data from DOOM or DOOM II and export it
 
 static struct argp_option options[] = {
     // --[opt]          short/const     arg-descr           flag    option-descr
-    { "verbose",            'v',             0,                 0,  "Be verbose" },
-    { "debug-output",       'd',             0,                 0,  "Add full debug output" },
+    { "debug-output",       'd',             0,                 0,  "Increase debug output level, up to 3 times" },
     { "wad",                'w',        "file",                 0,  "Specify which .wad file to read"},
     { "wad-file",             0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
     { 0 }
@@ -70,12 +69,16 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
             cmdline.wad_file_path = arg_no_nl;
             break;
         }
-        case 'v': {
-            cmdline.verbose = true;
-            break;
-        }
         case 'd': {
-            cmdline.debug_output = true;
+            if (cmdline.debug_output < 3)
+                cmdline.debug_output++;
+            else if (cmdline.debug_output == 3) {
+                cout << "INFO: Maximum debug output level is 3, ignoring any surplus requests to increase it." << endl;
+                cmdline.debug_output++;
+                // This way the warning is only printed once.
+                // However, debug level needs to always be compared with '>=',
+                // to not lose debug level 3 output if the warning has been triggered.
+            }
             break;
         }
         default: return ARGP_ERR_UNKNOWN;
@@ -93,39 +96,30 @@ int main(int argc, char** argv) {
 
     if (cmdline.wad_file_path.empty()) {
         cmdline.wad_file_path = DEFAULT_WAD_FILE_PATH;
-        cout << "INFO: no .WAD file specified, using default: " << DEFAULT_WAD_FILE_PATH << endl;
+        cout << "INFO: No .WAD file specified, using default: " << DEFAULT_WAD_FILE_PATH << endl;
     }
-    if (cmdline.verbose) {
-        cout << "VERBOSE: using .WAD file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
-    }
-    if (cmdline.debug_output) {
-        cout << "DEBUG: using .WAD file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
+    if (cmdline.debug_output >= 1) {
+        cout << "DEBUG(1): Using .WAD file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
     }
 
     ifstream wad_file(cmdline.wad_file_path, ifstream::binary);
     if (!wad_file.is_open()){
-        cerr << "ERROR: file not found: " << cmdline.wad_file_path << endl;
+        cerr << "ERROR: File not found: " << cmdline.wad_file_path << endl;
         return EXIT_FAILURE;
-    }
-    if (cmdline.debug_output) {
-        cout << "DEBUG: .WAD file opened" << endl;
     }
 
     Wad_header wad_header = extract_header(wad_file);
     if (wad_header.wad_type == Wad_type::INVALID) {
-        cerr << "ERROR: could not read WAD header" << endl;
+        cerr << "ERROR: Could not read WAD header" << endl;
         return EXIT_FAILURE;
-    }
-    if (cmdline.debug_output) {
-        cout << "DEBUG: successfully read WAD header" << endl;
     }
 
     // TODO do something with the lump headers
-    vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, 10 /* wad_header.number_of_entries */);
+    vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
 
     wad_file.close();
-    if (cmdline.debug_output) {
-        cout << "DEBUG: .WAD file closed" << endl;
+    if (cmdline.debug_output >= 1) {
+        cout << "DEBUG(1): .WAD file closed" << endl;
     }
 
     return ret;
