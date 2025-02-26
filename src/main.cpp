@@ -116,6 +116,7 @@ int main(int argc, char** argv) {
 
     // TODO do something with the lump headers
     vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
+    Wad_structured wad_structured = structure_file(lump_headers);
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {

@@ -122,7 +122,19 @@ Wad_header extract_header(ifstream& wad_file);
 
 vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t directory_location, int n, int offset = 0);
 
-// Wad_structured structure_file(vector<Lump_header>& all_lump_headers);
+Wad_structured structure_file(vector<Lump_header>& all_lump_headers);
+
+
+
+bool is_assumed_screen(string& current_header);
+
+Map_lumps structure_map_lumps(vector<Lump_header>& all_lump_headers, int current_pos);
+
+int structure_sprites(vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites);
+
+int structure_wall_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_textures);
+
+int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures);
 
 uint32_t read_4_bytes_as_int(ifstream& wad_file);
 
@@ -130,7 +142,7 @@ string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 
 
 
-
+// void some_debug_stuff(Wad_structured& wad_structured);
 
 
 
