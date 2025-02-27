@@ -67,12 +67,12 @@ Wad_header extract_header(ifstream& wad_file) {
         return wad_header;
     }
 
-    wad_header.number_of_entries = read_4_bytes_as_int(wad_file);
+    wad_header.number_of_entries = read_4_bytes_as_uint(wad_file);
     if (cmdline.debug_output >= 1) {
         cout << "DEBUG(1): Directory has " << wad_header.number_of_entries << " entries" << endl;
     }
 
-    wad_header.directory_location = read_4_bytes_as_int(wad_file);
+    wad_header.directory_location = read_4_bytes_as_uint(wad_file);
     if (cmdline.debug_output >= 1) {
         cout << "DEBUG(1): Directory starts at location " << wad_header.directory_location << endl;
     }
@@ -109,8 +109,8 @@ vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t director
         cout << "DEBUG(2): Reading " << n << " lump headers: " << offset << " to " << offset + n - 1 << " (both inclusive)" << endl;
     }
     for (int i = 0; i < n; i++) {
-        lump_headers[i].location = read_4_bytes_as_int(wad_file);
-        lump_headers[i].size = read_4_bytes_as_int(wad_file);
+        lump_headers[i].location = read_4_bytes_as_uint(wad_file);
+        lump_headers[i].size = read_4_bytes_as_uint(wad_file);
         lump_headers[i].name = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
         if (cmdline.debug_output >= 3) {
             cout << "DEBUG(3): Read lump header "
@@ -450,12 +450,12 @@ void some_debug_stuff(Wad_structured& wad_structured) {
 } /* this makes (un)commenting easier */
 
 /*
- * Reads 4 Bytes from the file as a 32-bit integer.
+ * Reads 4 Bytes from the file as an unsigned 32-bit integer.
  *
  * This checks for system endianness and adapts, if needed.
  * The .WAD file is expected to use little endian.
  */
-uint32_t read_4_bytes_as_int(ifstream& wad_file) {
+uint32_t read_4_bytes_as_uint(ifstream& wad_file) {
     uint32_t result;
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
     wad_file.read((char*) &result, 4);

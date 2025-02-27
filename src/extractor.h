@@ -136,7 +136,7 @@ int structure_wall_textures(vector<Lump_header>& all_lump_headers, int current_p
 
 int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures);
 
-uint32_t read_4_bytes_as_int(ifstream& wad_file);
+uint32_t read_4_bytes_as_uint(ifstream& wad_file);
 
 string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 
