@@ -124,6 +124,8 @@ vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t director
 
 Wad_structured structure_file(vector<Lump_header>& all_lump_headers);
 
+vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lumps& map_lumps);
+
 
 
 bool is_assumed_screen(string& current_header);
@@ -135,6 +137,8 @@ int structure_sprites(vector<Lump_header>& all_lump_headers, int current_pos, ve
 int structure_wall_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_textures);
 
 int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures);
+
+int16_t read_2_bytes_as_short(ifstream& wad_file);
 
 uint32_t read_4_bytes_as_uint(ifstream& wad_file);
 

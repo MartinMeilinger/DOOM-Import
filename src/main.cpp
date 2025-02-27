@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -29,7 +30,7 @@
 using namespace std;
 
 
-const string argp_program_version_string = string("DOOM Import Version 0.6-dev\n")
+const string argp_program_version_string = string("DOOM Import Version 0.7-dev\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
@@ -117,6 +118,15 @@ int main(int argc, char** argv) {
     // TODO do something with the lump headers
     vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
     Wad_structured wad_structured = structure_file(lump_headers);
+
+    // TODO write the vertices into a file or something
+    vector<tuple<int16_t, int16_t>> vertices_E1M1 = get_vertices_for_map(wad_file, wad_structured.maps[0]);
+    if (cmdline.debug_output >= 3) {
+        cout << "DEBUG(3): Read " << vertices_E1M1.size() << " vertices from file for E1M1, the first 20 are:" << endl;
+        for (int i = 0; i < 20; i++) {
+            cout << "DEBUG(3): (x: " << setw(5) << get<0>(vertices_E1M1[i]) << ", y: " << setw(5) << get<1>(vertices_E1M1[i]) << ")" << endl;
+        }
+    }
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {

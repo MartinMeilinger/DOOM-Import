@@ -246,6 +246,29 @@ Wad_structured structure_file(vector<Lump_header>& all_lump_headers) {
     return wad_structured;
 }
 
+/*
+ * Reads the wall vertices for the given map from the WAD file.
+ *
+ * The walls in DOOM are never sloped.
+ * Therefore, the vertices are saved in top-down view and only have two coordinates.
+ * (Floor and ceiling heights are stored in the sectors themselves, not the vertices.)
+ * These coordinates are signed shorts (2 Bytes each).
+ */
+vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lumps& map_lumps) {
+    vector<tuple<int16_t, int16_t>> vertices;
+
+    // go to right location in file
+    wad_file.seekg(map_lumps.vertexes.location, wad_file.beg);
+
+    // each pair has two coordinates and the coordinates are 2 Byte signed shorts
+    int number_of_coord_pairs = map_lumps.vertexes.size / (2*2);
+    for (int i = 0; i < number_of_coord_pairs; i++) {
+        int16_t x = read_2_bytes_as_short(wad_file);
+        int16_t y = read_2_bytes_as_short(wad_file);
+        vertices.push_back({x, y});
+    }
+    return vertices;
+}
 
 
 /*
@@ -448,6 +471,25 @@ void some_debug_stuff(Wad_structured& wad_structured) {
              << " size " << std::right << setw(5) << wad_structured.other_stuff[i].size << endl;
     }
 } /* this makes (un)commenting easier */
+
+
+/*
+ * Reads 2 Bytes from the file as a signed 16-bit short.
+ *
+ * This checks for system endianness and adapts, if needed.
+ * The .WAD file is expected to use little endian.
+ */
+int16_t read_2_bytes_as_short(ifstream& wad_file) {
+    int16_t result;
+#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+    wad_file.read((char*) &result, 2);
+#else // big endian or undetermined
+    vector<uint8_t> buffer(2);
+    wad_file.read((char*) &buffer[0], 2);
+    result = buffer[0] | buffer[1]<<8;
+#endif
+    return result;
+}
 
 /*
  * Reads 4 Bytes from the file as an unsigned 32-bit integer.
