@@ -25,6 +25,7 @@
 
 #include "cmdline.h"
 #include "extractor.h"
+#include "wadio.h"
 
 using namespace std;
 
@@ -45,10 +46,8 @@ Wad_header extract_header(ifstream& wad_file) {
     // make sure we're at the beginning of the file
     wad_file.seekg(0, wad_file.beg);
 
-    // read the WAD type, which is 4 Bytes long
-    vector<uint8_t> buffer(4);
-    wad_file.read((char*) &buffer[0], 4);
-    string temp (buffer.begin(), buffer.end());
+    // read the WAD type
+    string temp = read_4_bytes_as_string(wad_file);
     if (temp == "IWAD") {
         wad_header.wad_type = Wad_type::IWAD;
         if (cmdline.debug_output >= 1) {
@@ -472,63 +471,6 @@ void some_debug_stuff(Wad_structured& wad_structured) {
     }
 } /* this makes (un)commenting easier */
 
-
-/*
- * Reads 2 Bytes from the file as a signed 16-bit short.
- *
- * This checks for system endianness and adapts, if needed.
- * The .WAD file is expected to use little endian.
- */
-int16_t read_2_bytes_as_short(ifstream& wad_file) {
-    int16_t result;
-#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
-    wad_file.read((char*) &result, 2);
-#else // big endian or undetermined
-    vector<uint8_t> buffer(2);
-    wad_file.read((char*) &buffer[0], 2);
-    result = buffer[0] | buffer[1]<<8;
-#endif
-    return result;
-}
-
-/*
- * Reads 4 Bytes from the file as an unsigned 32-bit integer.
- *
- * This checks for system endianness and adapts, if needed.
- * The .WAD file is expected to use little endian.
- */
-uint32_t read_4_bytes_as_uint(ifstream& wad_file) {
-    uint32_t result;
-#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
-    wad_file.read((char*) &result, 4);
-#else // big endian or undetermined
-    vector<uint8_t> buffer(4);
-    wad_file.read((char*) &buffer[0], 4);
-    result = buffer[0] | buffer[1]<<8 | buffer[2]<<16 | buffer[3]<<24;
-#endif
-    return result;
-}
-
-/*
- * Reads 8 Bytes from the file as string and strips extra padding NUL Bytes at the end.
- */
-string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
-    vector<uint8_t> buffer(8);
-    wad_file.read((char*) &buffer[0], 8);
-
-    // find out how many NUL Bytes are at the end
-    int length = 0;
-    for (int i = 7; i >= 0; i--) {
-        if (buffer[i] != '\0') {
-            length = i+1;
-            break;
-        }
-    }
-
-    // create string without the extra NUL bytes
-    string temp (buffer.begin(), buffer.begin() + length);
-    return temp;
-}
 
 
 

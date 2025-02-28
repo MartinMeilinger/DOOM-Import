@@ -18,7 +18,6 @@
 
 #include <cstdint>
 #include <fstream>
-#include <iostream>
 #include <string>
 #include <vector>
 
@@ -137,12 +136,6 @@ int structure_sprites(vector<Lump_header>& all_lump_headers, int current_pos, ve
 int structure_wall_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_textures);
 
 int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures);
-
-int16_t read_2_bytes_as_short(ifstream& wad_file);
-
-uint32_t read_4_bytes_as_uint(ifstream& wad_file);
-
-string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 
 
 
