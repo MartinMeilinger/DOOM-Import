@@ -139,9 +139,6 @@ int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_p
 
 
 
-// void some_debug_stuff(Wad_structured& wad_structured);
-
-
 
 
 
