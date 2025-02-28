@@ -109,7 +109,7 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    Wad_header wad_header = extract_header(wad_file);
+    Wad_header wad_header = extract_wad_header(wad_file);
     if (wad_header.wad_type == Wad_type::INVALID) {
         cerr << "ERROR: Could not read WAD header" << endl;
         return EXIT_FAILURE;
@@ -117,10 +117,10 @@ int main(int argc, char** argv) {
 
     // TODO do something with the lump headers
     vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
-    Wad_structured wad_structured = structure_file(lump_headers);
+    Lump_headers_structured lump_headers_structured = structure_lump_headers(lump_headers);
 
     // TODO write the vertices into a file or something
-    vector<tuple<int16_t, int16_t>> vertices_E1M1 = get_vertices_for_map(wad_file, wad_structured.maps[0]);
+    vector<tuple<int16_t, int16_t>> vertices_E1M1 = get_vertices_for_map(wad_file, lump_headers_structured.maps[0]);
     if (cmdline.debug_output >= 3) {
         cout << "DEBUG(3): Read " << vertices_E1M1.size() << " vertices from file for E1M1, the first 20 are:" << endl;
         for (int i = 0; i < 20; i++) {

@@ -3,5 +3,5 @@ bin_PROGRAMS = doom_import
 
 AM_CPPFLAGS = -I$(top_srcdir)
 
-doom_import_SOURCES = main.cpp extractor.cpp wadio.cpp debug_functions.cpp
-noinst_HEADERS = cmdline.h extractor.h wadio.h debug_functions.h
+doom_import_SOURCES = main.cpp extractor.cpp dataio.cpp debug_functions.cpp
+noinst_HEADERS = cmdline.h extractor.h dataio.h debug_functions.h

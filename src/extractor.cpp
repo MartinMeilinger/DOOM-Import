@@ -24,8 +24,8 @@
 #include <vector>
 
 #include "cmdline.h"
+#include "dataio.h"
 #include "extractor.h"
-#include "wadio.h"
 
 using namespace std;
 
@@ -40,7 +40,7 @@ using namespace std;
  *
  * The WAD stores numbers in little endian format.
  */
-Wad_header extract_header(ifstream& wad_file) {
+Wad_header extract_wad_header(ifstream& wad_file) {
     Wad_header wad_header;
 
     // make sure we're at the beginning of the file
@@ -93,7 +93,7 @@ Wad_header extract_header(ifstream& wad_file) {
  *
  * Arguments:
  * - wad_file               The file to read from.
- * - directory_location     The location of the directory in the given WAD file. See extract_header(ifstream).
+ * - directory_location     The location of the directory in the given WAD file. See extract_wad_header(ifstream).
  * - n                      The number of lump headers to read.
  * - offset                 The number of lump headers to skip from the beginning of the directory, before starting to read (default 0).
  */
@@ -128,14 +128,14 @@ vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t director
 
 
 /*
- * Structures the WAD headers in a Wad_structured.
+ * Structures the WAD headers in a Lump_headers_structured.
  *
  * The input is the vector of extracted WAD headers (obtained via extract_n_lump_headers).
  * This is expected to contain all headers in the directory.
- * For more information on the different parts, see Wad_structured.
+ * For more information on the different parts, see Lump_headers_structured.
  */
-Wad_structured structure_file(vector<Lump_header>& all_lump_headers) {
-    Wad_structured wad_structured;
+Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_headers) {
+    Lump_headers_structured lump_headers_structured;
 
     if (cmdline.debug_output >= 3) {
         cout << "DEBUG(3): Structuring WAD headers" << endl;
@@ -147,50 +147,50 @@ Wad_structured structure_file(vector<Lump_header>& all_lump_headers) {
         // this should generally follow the order of the lump headers
         string current_header = all_lump_headers[i].name;
         if      (current_header.compare("PLAYPAL") == 0)
-            wad_structured.playpal = all_lump_headers[i];
+            lump_headers_structured.playpal = all_lump_headers[i];
         else if (current_header.compare("COLORMAP") == 0)
-            wad_structured.colormap = all_lump_headers[i];
+            lump_headers_structured.colormap = all_lump_headers[i];
         else if (current_header.compare("ENDOOM") == 0)
-            wad_structured.endoom = all_lump_headers[i];
+            lump_headers_structured.endoom = all_lump_headers[i];
         else if (current_header.compare(0, 4, "DEMO") == 0)
-            wad_structured.demos.push_back(all_lump_headers[i]);
+            lump_headers_structured.demos.push_back(all_lump_headers[i]);
         else if (current_header.compare(0, 1, "E") == 0 && current_header.compare(2, 1, "M") == 0 // DOOM 1 map (e.g. E1M1)
                  || current_header.compare(0, 3, "MAP") == 0) { // or DOOM 2 map (e.g. MAP01)
-            wad_structured.maps.push_back(structure_map_lumps(all_lump_headers, i));
+            lump_headers_structured.maps.push_back(structure_lump_headers_as_map(all_lump_headers, i));
             i += 10;  // the map uses the next 10 lumps, we don't need to look at them a second time
         }
         else if (current_header.compare("TEXTURE1") == 0)
-            wad_structured.texture1 = all_lump_headers[i];
+            lump_headers_structured.texture1 = all_lump_headers[i];
         else if (current_header.compare("TEXTURE2") == 0)
-            wad_structured.texture2 = all_lump_headers[i];
+            lump_headers_structured.texture2 = all_lump_headers[i];
         else if (current_header.compare("PNAMES") == 0)
-            wad_structured.pnames = all_lump_headers[i];
+            lump_headers_structured.pnames = all_lump_headers[i];
         else if (current_header.compare("GENMIDI") == 0)
-            wad_structured.genmidi = all_lump_headers[i];
+            lump_headers_structured.genmidi = all_lump_headers[i];
         else if (current_header.compare("DMXGUS") == 0 || current_header.compare("DMXGUSC") == 0)
-            wad_structured.dmxgus = all_lump_headers[i];
+            lump_headers_structured.dmxgus = all_lump_headers[i];
         else if (current_header.compare(0, 2, "DP") == 0)
-            wad_structured.sound_effects_dp.push_back(all_lump_headers[i]);
+            lump_headers_structured.sound_effects_dp.push_back(all_lump_headers[i]);
         else if (current_header.compare(0, 2, "DS") == 0)
-            wad_structured.sound_effects_ds.push_back(all_lump_headers[i]);
+            lump_headers_structured.sound_effects_ds.push_back(all_lump_headers[i]);
         else if (current_header.compare(0, 2, "D_") == 0)
-            wad_structured.music.push_back(all_lump_headers[i]);
-        else if (is_assumed_screen(current_header))
-            wad_structured.screens.push_back(all_lump_headers[i]);
+            lump_headers_structured.music.push_back(all_lump_headers[i]);
+        else if (is_screen(current_header))
+            lump_headers_structured.screens.push_back(all_lump_headers[i]);
         else if (current_header.compare("S_START") == 0) {
-            int headers_to_advance = structure_sprites(all_lump_headers, i, wad_structured.sprites);
+            int headers_to_advance = structure_sprites(all_lump_headers, i, lump_headers_structured.sprites);
             i += headers_to_advance;
         }
         else if (current_header.compare("P_START") == 0) {
-            int headers_to_advance = structure_wall_textures(all_lump_headers, i, wad_structured.wall_textures);
+            int headers_to_advance = structure_wall_textures(all_lump_headers, i, lump_headers_structured.wall_textures);
             i += headers_to_advance;
         }
         else if (current_header.compare("F_START") == 0) {
-            int headers_to_advance = structure_flat_textures(all_lump_headers, i, wad_structured.flat_textures);
+            int headers_to_advance = structure_flat_textures(all_lump_headers, i, lump_headers_structured.flat_textures);
             i += headers_to_advance;
         }
         else
-            wad_structured.other_stuff.push_back(all_lump_headers[i]);
+            lump_headers_structured.other_stuff.push_back(all_lump_headers[i]);
     }
 
     if (cmdline.debug_output >= 1) {
@@ -198,51 +198,51 @@ Wad_structured structure_file(vector<Lump_header>& all_lump_headers) {
     }
     if (cmdline.debug_output >= 2) {
         cout << "DEBUG(2): After structuring the WAD headers, on top of single lump values, there were:" << endl;
-        cout << "DEBUG(2): " << wad_structured.demos.size() << " demos," << endl;
-        cout << "DEBUG(2): " << wad_structured.maps.size() << " maps," << endl;
-        cout << "DEBUG(2): " << wad_structured.sound_effects_dp.size() << " PC Speaker format sound effects," << endl;
-        cout << "DEBUG(2): " << wad_structured.sound_effects_ds.size() << " PCM Mono sound effects," << endl;
-        cout << "DEBUG(2): " << wad_structured.music.size() << " music tracks," << endl;
-        cout << "DEBUG(2): " << wad_structured.screens.size() << " screens," << endl;
-        cout << "DEBUG(2): " << wad_structured.sprites.size() << " sprites," << endl;
+        cout << "DEBUG(2): " << lump_headers_structured.demos.size() << " demos," << endl;
+        cout << "DEBUG(2): " << lump_headers_structured.maps.size() << " maps," << endl;
+        cout << "DEBUG(2): " << lump_headers_structured.sound_effects_dp.size() << " PC Speaker format sound effects," << endl;
+        cout << "DEBUG(2): " << lump_headers_structured.sound_effects_ds.size() << " PCM Mono sound effects," << endl;
+        cout << "DEBUG(2): " << lump_headers_structured.music.size() << " music tracks," << endl;
+        cout << "DEBUG(2): " << lump_headers_structured.screens.size() << " screens," << endl;
+        cout << "DEBUG(2): " << lump_headers_structured.sprites.size() << " sprites," << endl;
 
-        cout << "DEBUG(2): " << wad_structured.wall_textures.size() << " subsections of wall textures, containing ";
-        if (wad_structured.wall_textures.size() > 1) {
+        cout << "DEBUG(2): " << lump_headers_structured.wall_textures.size() << " subsections of wall textures, containing ";
+        if (lump_headers_structured.wall_textures.size() > 1) {
             int total = 0;
-            for (int i = 0; i < wad_structured.wall_textures.size() - 1; i++) {
-                cout << wad_structured.wall_textures[i].size() << " + ";
-                total += wad_structured.wall_textures[i].size();
+            for (int i = 0; i < lump_headers_structured.wall_textures.size() - 1; i++) {
+                cout << lump_headers_structured.wall_textures[i].size() << " + ";
+                total += lump_headers_structured.wall_textures[i].size();
             }
-            cout << wad_structured.wall_textures[wad_structured.wall_textures.size() - 1].size();
-            total += wad_structured.wall_textures[wad_structured.wall_textures.size() - 1].size();
+            cout << lump_headers_structured.wall_textures[lump_headers_structured.wall_textures.size() - 1].size();
+            total += lump_headers_structured.wall_textures[lump_headers_structured.wall_textures.size() - 1].size();
             cout << " = " << total << " total";
         }
         else {
-            cout << wad_structured.wall_textures[0].size();
+            cout << lump_headers_structured.wall_textures[0].size();
         }
         cout << " textures," << endl;
 
-        cout << "DEBUG(2): " << wad_structured.flat_textures.size() << " subsections of flat textures, containing ";
-        if (wad_structured.flat_textures.size() > 1) {
+        cout << "DEBUG(2): " << lump_headers_structured.flat_textures.size() << " subsections of flat textures, containing ";
+        if (lump_headers_structured.flat_textures.size() > 1) {
             int total = 0;
-            for (int i = 0; i < wad_structured.flat_textures.size() - 1; i++) {
-                cout << wad_structured.flat_textures[i].size() << " + ";
-                total += wad_structured.flat_textures[i].size();
+            for (int i = 0; i < lump_headers_structured.flat_textures.size() - 1; i++) {
+                cout << lump_headers_structured.flat_textures[i].size() << " + ";
+                total += lump_headers_structured.flat_textures[i].size();
             }
-            cout << wad_structured.flat_textures[wad_structured.flat_textures.size() - 1].size();
-            total += wad_structured.flat_textures[wad_structured.flat_textures.size() - 1].size();
+            cout << lump_headers_structured.flat_textures[lump_headers_structured.flat_textures.size() - 1].size();
+            total += lump_headers_structured.flat_textures[lump_headers_structured.flat_textures.size() - 1].size();
             cout << " = " << total << " total";
         }
         else {
-            cout << wad_structured.flat_textures[0].size();
+            cout << lump_headers_structured.flat_textures[0].size();
         }
         cout << " textures," << endl;
 
-        cout << "DEBUG(2): and " << wad_structured.other_stuff.size() << " uncategorized lump headers." << endl;
+        cout << "DEBUG(2): and " << lump_headers_structured.other_stuff.size() << " uncategorized lump headers." << endl;
         cout << "DEBUG(2): (duplicate lumps in the WAD file have not been de-duplicated)" << endl;
     }
 
-    return wad_structured;
+    return lump_headers_structured;
 }
 
 /*
@@ -253,14 +253,14 @@ Wad_structured structure_file(vector<Lump_header>& all_lump_headers) {
  * (Floor and ceiling heights are stored in the sectors themselves, not the vertices.)
  * These coordinates are signed shorts (2 Bytes each).
  */
-vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lumps& map_lumps) {
+vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
     vector<tuple<int16_t, int16_t>> vertices;
 
     // go to right location in file
-    wad_file.seekg(map_lumps.vertexes.location, wad_file.beg);
+    wad_file.seekg(map_lump_headers.vertexes.location, wad_file.beg);
 
     // each pair has two coordinates and the coordinates are 2 Byte signed shorts
-    int number_of_coord_pairs = map_lumps.vertexes.size / (2*2);
+    int number_of_coord_pairs = map_lump_headers.vertexes.size / (2*2);
     for (int i = 0; i < number_of_coord_pairs; i++) {
         int16_t x = read_2_bytes_as_short(wad_file);
         int16_t y = read_2_bytes_as_short(wad_file);
@@ -273,7 +273,7 @@ vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lum
 /*
  * Compares the name against the strings which I assume as screens.
  */
-bool is_assumed_screen(string& current_header) {
+bool is_screen(string& current_header) {
     return (current_header.compare(0, 4, "HELP") == 0
             || current_header.compare("CREDIT") == 0
             || current_header.compare("VICTORY2") == 0
@@ -285,11 +285,11 @@ bool is_assumed_screen(string& current_header) {
 }
 
 /*
- * Encapsulates the lump header at current_pos and the 10 following headers into a Map_lumps.
+ * Encapsulates the lump header at current_pos and the 10 following headers into a Map_lump_headers.
  */
-Map_lumps structure_map_lumps(vector<Lump_header>& all_lump_headers, int current_pos) {
-    Map_lumps map_lumps;
-    map_lumps.map_name = all_lump_headers[current_pos].name;
+Map_lump_headers structure_lump_headers_as_map(vector<Lump_header>& all_lump_headers, int current_pos) {
+    Map_lump_headers map_lump_headers;
+    map_lump_headers.map_name = all_lump_headers[current_pos].name;
 
     if (cmdline.debug_output >= 3) {
         cout << "DEBUG(3): Structuring map " << all_lump_headers[current_pos].name << endl;
@@ -317,18 +317,18 @@ Map_lumps structure_map_lumps(vector<Lump_header>& all_lump_headers, int current
     assert(all_lump_headers[current_pos + 10].name.compare("BLOCKMAP") == 0
            && "lump 10 steps after map name should be BLOCKMAP");
 
-    map_lumps.things    = all_lump_headers[current_pos + 1];
-    map_lumps.linedefs  = all_lump_headers[current_pos + 2];
-    map_lumps.sidedefs  = all_lump_headers[current_pos + 3];
-    map_lumps.vertexes  = all_lump_headers[current_pos + 4];
-    map_lumps.segs      = all_lump_headers[current_pos + 5];
-    map_lumps.ssectors  = all_lump_headers[current_pos + 6];
-    map_lumps.nodes     = all_lump_headers[current_pos + 7];
-    map_lumps.sectors   = all_lump_headers[current_pos + 8];
-    map_lumps.reject    = all_lump_headers[current_pos + 9];
-    map_lumps.blockmap  = all_lump_headers[current_pos + 10];
+    map_lump_headers.things    = all_lump_headers[current_pos + 1];
+    map_lump_headers.linedefs  = all_lump_headers[current_pos + 2];
+    map_lump_headers.sidedefs  = all_lump_headers[current_pos + 3];
+    map_lump_headers.vertexes  = all_lump_headers[current_pos + 4];
+    map_lump_headers.segs      = all_lump_headers[current_pos + 5];
+    map_lump_headers.ssectors  = all_lump_headers[current_pos + 6];
+    map_lump_headers.nodes     = all_lump_headers[current_pos + 7];
+    map_lump_headers.sectors   = all_lump_headers[current_pos + 8];
+    map_lump_headers.reject    = all_lump_headers[current_pos + 9];
+    map_lump_headers.blockmap  = all_lump_headers[current_pos + 10];
 
-    return map_lumps;
+    return map_lump_headers;
 }
 
 /*

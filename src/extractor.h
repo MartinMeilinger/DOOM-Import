@@ -55,7 +55,7 @@ struct Lump_header {
  * ISBN 9781099819773
  */
 
-struct Map_lumps {
+struct Map_lump_headers {
     string map_name;
     Lump_header things;                 // all monsters, weapons, ammo and spites in the current map
     Lump_header linedefs;               // all lines referenced by sectors
@@ -70,7 +70,7 @@ struct Map_lumps {
 };
 // I don't use all of these, but include them for sake of completeness.
 
-struct Wad_structured {
+struct Lump_headers_structured {
     Lump_header playpal;                // different color palettes used by DOOM at runtime
     Lump_header colormap;               // color table used in shading
     Lump_header endoom;                 // text-mode exit screen to entice players to buy the full version
@@ -78,8 +78,8 @@ struct Wad_structured {
     // recordings of game sessions, played on game startup as arcade style demo
     vector<Lump_header> demos = vector<Lump_header>{};
 
-    // the different maps and their data, see Map_lumps
-    vector<Map_lumps> maps = vector<Map_lumps>{};
+    // the different maps and their data, see Map_lump_headers
+    vector<Map_lump_headers> maps = vector<Map_lump_headers>{};
 
     Lump_header texture1;               // a dictionary of all wall texture lumps referenced by sidedefs
     Lump_header texture2;               // this one only appears in the full version of DOOM 1 and is not listed in the book
@@ -117,19 +117,19 @@ struct Wad_structured {
 
 
 
-Wad_header extract_header(ifstream& wad_file);
+Wad_header extract_wad_header(ifstream& wad_file);
 
 vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t directory_location, int n, int offset = 0);
 
-Wad_structured structure_file(vector<Lump_header>& all_lump_headers);
+Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_headers);
 
-vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lumps& map_lumps);
+vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 
 
-bool is_assumed_screen(string& current_header);
+bool is_screen(string& current_header);
 
-Map_lumps structure_map_lumps(vector<Lump_header>& all_lump_headers, int current_pos);
+Map_lump_headers structure_lump_headers_as_map(vector<Lump_header>& all_lump_headers, int current_pos);
 
 int structure_sprites(vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites);
 
