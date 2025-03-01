@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "cmdline.h"
+#include "dataio.h"
 #include "extractor.h"
 
 using namespace std;
@@ -115,16 +116,15 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    // TODO do something with the lump headers
     vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
     Lump_headers_structured lump_headers_structured = structure_lump_headers(lump_headers);
 
-    // TODO write the vertices into a file or something
-    vector<tuple<int16_t, int16_t>> vertices_E1M1 = get_vertices_for_map(wad_file, lump_headers_structured.maps[0]);
-    if (cmdline.debug_output >= 3) {
-        cout << "DEBUG(3): Read " << vertices_E1M1.size() << " vertices from file for E1M1, the first 20 are:" << endl;
-        for (int i = 0; i < 20; i++) {
-            cout << "DEBUG(3): (x: " << setw(5) << get<0>(vertices_E1M1[i]) << ", y: " << setw(5) << get<1>(vertices_E1M1[i]) << ")" << endl;
+    for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
+        vector<tuple<int16_t, int16_t>> vertices = get_vertices_for_map(wad_file, lump_headers_structured.maps[i]);
+        string vertex_file_name = write_vertices_to_file(vertices, lump_headers_structured.maps[i].map_name);
+        if (cmdline.debug_output >= 3) {
+            cout << "DEBUG(3): Wrote " << setw(4) << vertices.size() << " vertices for map " << lump_headers_structured.maps[i].map_name
+                 << " to file " << vertex_file_name << endl;
         }
     }
 

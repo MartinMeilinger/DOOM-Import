@@ -19,8 +19,9 @@
 #include <cstdint>
 #include <fstream>
 #include <string>
+#include <vector>
 
-using std::string, std::ifstream;
+using std::string, std::vector, std::ifstream;
 
 
 int16_t read_2_bytes_as_short(ifstream& wad_file);
@@ -30,3 +31,7 @@ uint32_t read_4_bytes_as_uint(ifstream& wad_file);
 string read_4_bytes_as_string(ifstream& wad_file);
 
 string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
+
+
+
+string write_vertices_to_file(vector<tuple<int16_t, int16_t>>& vertices, string map_name);

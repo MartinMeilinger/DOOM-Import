@@ -16,7 +16,10 @@
  */
 
 #include <cstdint>
+#include <ctime>
+#include <filesystem>
 #include <fstream>
+#include <iostream>
 #include <string>
 #include <vector>
 
@@ -91,6 +94,34 @@ string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
     string result (buffer.begin(), buffer.begin() + length);
     return result;
 }
+
+
+
+/*
+ * Writes the vertices for a map into a new file in the 'out/maps' folder.
+ *
+ * The filename is created using the map name and the current date and time.
+ * Returns the full (relative) generated filename to be able to append to it.
+ */
+string write_vertices_to_file(vector<tuple<int16_t, int16_t>>& vertices, string map_name) {
+    time_t now = time({});
+    char formatted[size("yyyy-mm-dd-hh-mm-ss")];
+    strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
+    string file_name = string("out/maps/vertices_") + map_name + "_" + formatted + ".obj";
+
+    filesystem::create_directories("out/maps");
+    ofstream out_file(file_name);
+
+    for (int i = 0; i < vertices.size(); i++) {
+        out_file << "v " << get<0>(vertices[i]) << " " << get<1>(vertices[i]) << "\n";
+    }
+    out_file << endl;
+
+    out_file.close();
+
+    return file_name;
+}
+
 
 
 

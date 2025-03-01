@@ -14,6 +14,10 @@ To fix this, you can use ``sed -i -e 's/\r$//' configure.ac`` and then re-try wi
 
 TODO
 
+Some of the maps (for example E1M1) are quite far away from the origin.
+If you import the ``.obj`` files into Blender and can't find the model,
+set your view distance to something high, like 10000, and keep zooming out.
+
 ## License
 
 Copyright (C) 2025 Martin Meilinger<br>

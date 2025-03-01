@@ -11,5 +11,8 @@ doom_import:
 
 .PHONY: doom_import
 
-clean-local:
+clean-local: clean-out-folder
 	rm -f ./doom_import
+
+clean-out-folder:
+	rm -fr out/*
