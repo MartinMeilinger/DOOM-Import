@@ -22,6 +22,8 @@
 #include <string>
 #include <vector>
 
+#include "extractor.h"
+
 using std::string, std::vector, std::ifstream;
 
 
@@ -36,3 +38,5 @@ string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 
 
 string write_vertices_to_file(vector<glm::tvec2<int16_t>>& vertices, string map_name);
+
+void write_linedefs_to_file(vector<Linedef> linedefs, string filename);

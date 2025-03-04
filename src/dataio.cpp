@@ -108,7 +108,7 @@ string write_vertices_to_file(vector<glm::tvec2<int16_t>>& vertices, string map_
     time_t now = time({});
     char formatted[size("yyyy-mm-dd-hh-mm-ss")];
     strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    string file_name = string("out/maps/vertices_") + map_name + "_" + formatted + ".obj";
+    string file_name = string("out/maps/") + map_name + "_" + formatted + ".obj";
 
     filesystem::create_directories("out/maps");
     ofstream out_file(file_name);
@@ -122,6 +122,30 @@ string write_vertices_to_file(vector<glm::tvec2<int16_t>>& vertices, string map_
 
     return file_name;
 }
+
+/*
+ * Writes the linedefs for a map into the given file that already contains the vertices.
+ *
+ * The filename is the full relative path obtained from write_vertices_to_file(...).
+ */
+void write_linedefs_to_file(vector<Linedef> linedefs, string filename) {
+    ofstream out_file(filename, ofstream::out | ofstream::app); // append
+    out_file << endl;
+
+    for (int i = 0; i < linedefs.size(); i++) {
+        // The vertex references from the WAD file are 0-based indices,
+        // while the .obj format expects 1-based indices.
+        // Therefore, all indices have to be incremented by 1.
+        out_file << "l " << (linedefs[i].vertex1 + 1) << " " << (linedefs[i].vertex2 + 1) << "\n";
+    }
+    out_file << endl;
+
+    out_file.close();
+}
+
+
+
+
 
 
 

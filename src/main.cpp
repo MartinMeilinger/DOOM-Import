@@ -120,12 +120,19 @@ int main(int argc, char** argv) {
     vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
     Lump_headers_structured lump_headers_structured = structure_lump_headers(lump_headers);
 
+    vector<string> map_filenames(lump_headers_structured.maps.size());
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
         vector<glm::tvec2<int16_t>> vertices = get_vertices_for_map(wad_file, lump_headers_structured.maps[i]);
-        string vertex_file_name = write_vertices_to_file(vertices, lump_headers_structured.maps[i].map_name);
+        map_filenames[i] = write_vertices_to_file(vertices, lump_headers_structured.maps[i].map_name);
+
+        vector<Linedef> linedefs = get_linedefs_for_map(wad_file, lump_headers_structured.maps[i]);
+        write_linedefs_to_file(linedefs, map_filenames[i]);
+
         if (cmdline.debug_output >= 3) {
-            cout << "DEBUG(3): Wrote " << setw(4) << vertices.size() << " vertices for map " << lump_headers_structured.maps[i].map_name
-                 << " to file " << vertex_file_name << endl;
+            cout << "DEBUG(3): Wrote " << setw(4) << vertices.size() << " vertices"
+                 << " and " << setw(4) << linedefs.size() << " linedefs"
+                 << " for map " << lump_headers_structured.maps[i].map_name
+                 << " to file " << map_filenames[i] << endl;
         }
     }
 

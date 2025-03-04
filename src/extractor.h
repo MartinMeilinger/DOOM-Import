@@ -117,6 +117,16 @@ struct Lump_headers_structured {
 // Again, I don't use all of these.
 
 
+struct Linedef {
+    int16_t vertex1;        // reference to start vertex (0-based index)
+    int16_t vertex2;        // reference to end vertex (0-based index)
+    int16_t flags;          // attribute bits
+    int16_t special;        // used for actions or behaviors
+    int16_t tag;            // tags the line to be targeted by actions
+    int16_t sidedef_front;  // reference to front sidedef (to the right)
+    int16_t sidedef_back;   // reference to back sidedef (to the left), -1 if one-sided
+};
+
 
 Wad_header extract_wad_header(ifstream& wad_file);
 
@@ -125,6 +135,8 @@ vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t director
 Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_headers);
 
 vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
+
+vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 
 

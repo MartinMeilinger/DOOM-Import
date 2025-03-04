@@ -255,19 +255,47 @@ Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_hea
  * These coordinates are signed shorts (2 Bytes each).
  */
 vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
-    vector<glm::tvec2<int16_t>> vertices;
-
     // go to right location in file
     wad_file.seekg(map_lump_headers.vertexes.location, wad_file.beg);
 
     // each pair has two coordinates and the coordinates are 2 Byte signed shorts
     int number_of_coord_pairs = map_lump_headers.vertexes.size / (2*2);
+    vector<glm::tvec2<int16_t>> vertices(number_of_coord_pairs);
+
     for (int i = 0; i < number_of_coord_pairs; i++) {
         int16_t x = read_2_bytes_as_short(wad_file);
         int16_t y = read_2_bytes_as_short(wad_file);
-        vertices.push_back(glm::tvec2<int16_t>(x, y));
+        vertices[i] = glm::tvec2<int16_t>(x, y);
     }
     return vertices;
+}
+
+/*
+ * Reads the linedefs of the walls for the given map from the WAD file.
+ *
+ * A Linedef references its start and end vertices, as well as one or two sidedefs.
+ * For more details, see the struct definition(s).
+ */
+vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+    // go to right location in file
+    wad_file.seekg(map_lump_headers.linedefs.location, wad_file.beg);
+
+    int number_of_linedefs = map_lump_headers.linedefs.size / sizeof(Linedef);
+    vector<Linedef> linedefs(number_of_linedefs);
+
+    for (int i = 0; i < number_of_linedefs; i++) {
+        Linedef linedef;
+        linedef.vertex1         = read_2_bytes_as_short(wad_file);
+        linedef.vertex2         = read_2_bytes_as_short(wad_file);
+        linedef.flags           = read_2_bytes_as_short(wad_file);
+        linedef.special         = read_2_bytes_as_short(wad_file);
+        linedef.tag             = read_2_bytes_as_short(wad_file);
+        linedef.sidedef_front   = read_2_bytes_as_short(wad_file);
+        linedef.sidedef_back    = read_2_bytes_as_short(wad_file);
+        linedefs[i] = linedef;
+    }
+
+    return linedefs;
 }
 
 
