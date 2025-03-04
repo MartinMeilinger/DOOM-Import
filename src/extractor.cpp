@@ -18,6 +18,7 @@
 #include <cassert>
 #include <cstdint>
 #include <fstream>
+#include <glm/glm.hpp>
 #include <iomanip>
 #include <iostream>
 #include <string>
@@ -253,8 +254,8 @@ Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_hea
  * (Floor and ceiling heights are stored in the sectors themselves, not the vertices.)
  * These coordinates are signed shorts (2 Bytes each).
  */
-vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
-    vector<tuple<int16_t, int16_t>> vertices;
+vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+    vector<glm::tvec2<int16_t>> vertices;
 
     // go to right location in file
     wad_file.seekg(map_lump_headers.vertexes.location, wad_file.beg);
@@ -264,7 +265,7 @@ vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lum
     for (int i = 0; i < number_of_coord_pairs; i++) {
         int16_t x = read_2_bytes_as_short(wad_file);
         int16_t y = read_2_bytes_as_short(wad_file);
-        vertices.push_back({x, y});
+        vertices.push_back(glm::tvec2<int16_t>(x, y));
     }
     return vertices;
 }

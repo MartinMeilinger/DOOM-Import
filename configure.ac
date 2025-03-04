@@ -14,6 +14,8 @@ AC_CHECK_HEADER_STDBOOL
 AC_TYPE_UINT8_T
 AC_TYPE_UINT32_T
 
+AC_CHECK_HEADER([glm/glm.hpp],   [], [AC_MSG_ERROR([You need to install glm. On Debian-style distros this is libglm-dev.])])
+
 AC_PROG_LN_S
 
 AC_CONFIG_FILES([

@@ -19,6 +19,7 @@
 #include <ctime>
 #include <filesystem>
 #include <fstream>
+#include <glm/glm.hpp>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -103,7 +104,7 @@ string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
  * The filename is created using the map name and the current date and time.
  * Returns the full (relative) generated filename to be able to append to it.
  */
-string write_vertices_to_file(vector<tuple<int16_t, int16_t>>& vertices, string map_name) {
+string write_vertices_to_file(vector<glm::tvec2<int16_t>>& vertices, string map_name) {
     time_t now = time({});
     char formatted[size("yyyy-mm-dd-hh-mm-ss")];
     strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
@@ -113,7 +114,7 @@ string write_vertices_to_file(vector<tuple<int16_t, int16_t>>& vertices, string 
     ofstream out_file(file_name);
 
     for (int i = 0; i < vertices.size(); i++) {
-        out_file << "v " << get<0>(vertices[i]) << " " << get<1>(vertices[i]) << "\n";
+        out_file << "v " << vertices[i].x << " " << vertices[i].y << "\n";
     }
     out_file << endl;
 

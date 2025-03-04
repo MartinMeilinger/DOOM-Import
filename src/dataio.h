@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <fstream>
+#include <glm/glm.hpp>
 #include <string>
 #include <vector>
 
@@ -34,4 +35,4 @@ string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 
 
 
-string write_vertices_to_file(vector<tuple<int16_t, int16_t>>& vertices, string map_name);
+string write_vertices_to_file(vector<glm::tvec2<int16_t>>& vertices, string map_name);

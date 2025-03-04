@@ -18,6 +18,7 @@
 
 #include <cstdint>
 #include <fstream>
+#include <glm/glm.hpp>
 #include <string>
 #include <vector>
 
@@ -123,7 +124,7 @@ vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t director
 
 Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_headers);
 
-vector<tuple<int16_t, int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
+vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 
 
