@@ -122,7 +122,7 @@ struct Linedef {
     int16_t vertex2;        // reference to end vertex (0-based index)
     int16_t flags;          // attribute bits
     int16_t special;        // used for actions or behaviors
-    int16_t tag;            // tags the line to be targeted by actions
+    int16_t tag;            // tag to allow the line to be targeted by actions
     int16_t sidedef_front;  // reference to front sidedef (to the right)
     int16_t sidedef_back;   // reference to back sidedef (to the left), -1 if one-sided
 };
@@ -134,6 +134,16 @@ struct Sidedef {
     string lower_texture;       // name of the texture used where neighboring sector has higher floor
     string middle_texture;      // name of the texture displayed on this wall or "portal" (two-sided line)
     int16_t sector;             // reference to the sector this sidedef faces
+};
+
+struct Sector {
+    int16_t floor_height;       // floor height
+    int16_t ceiling_height;     // ceiling height
+    string floor_texture;       // floor texture
+    string ceiling_texture;     // ceiling texture
+    int16_t light_level;        // light level in this sector
+    int16_t special_type;       // special properties, like damaging floor
+    int16_t tag;                // tag to allow the sector to be targeted by actions
 };
 
 
@@ -148,6 +158,8 @@ vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_he
 vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
+
+vector<Sector> get_sectors_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 
 
