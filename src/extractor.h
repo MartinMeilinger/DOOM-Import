@@ -137,13 +137,21 @@ struct Sidedef {
 };
 
 struct Sector {
-    int16_t floor_height;       // floor height
-    int16_t ceiling_height;     // ceiling height
-    string floor_texture;       // floor texture
-    string ceiling_texture;     // ceiling texture
+    int16_t floor_height;
+    int16_t ceiling_height;
+    string floor_texture;
+    string ceiling_texture;
     int16_t light_level;        // light level in this sector
     int16_t special_type;       // special properties, like damaging floor
     int16_t tag;                // tag to allow the sector to be targeted by actions
+};
+
+struct Map_geom_data {
+    string map_name;
+    vector<glm::tvec2<int16_t>> vertices;
+    vector<Linedef> linedefs;
+    vector<Sidedef> sidedefs;
+    vector<Sector> sectors;
 };
 
 
@@ -153,13 +161,7 @@ vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t director
 
 Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_headers);
 
-vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
-
-vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
-
-vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
-
-vector<Sector> get_sectors_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
+Map_geom_data get_map_geom_data(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 
 
@@ -175,7 +177,13 @@ int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_p
 
 
 
+vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
+vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
+
+vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
+
+vector<Sector> get_sectors_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 
 

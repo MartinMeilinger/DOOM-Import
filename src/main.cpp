@@ -122,22 +122,18 @@ int main(int argc, char** argv) {
 
     vector<string> map_filenames(lump_headers_structured.maps.size());
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
-        vector<glm::tvec2<int16_t>> vertices = get_vertices_for_map(wad_file, lump_headers_structured.maps[i]);
-        map_filenames[i] = write_vertices_to_file(vertices, lump_headers_structured.maps[i].map_name);
+        Map_geom_data map_geom_data = get_map_geom_data(wad_file, lump_headers_structured.maps[i]);
 
-        vector<Linedef> linedefs = get_linedefs_for_map(wad_file, lump_headers_structured.maps[i]);
-        write_linedefs_to_file(linedefs, map_filenames[i]);
-
-        vector<Sidedef> sidedefs = get_sidedefs_for_map(wad_file, lump_headers_structured.maps[i]);
-        vector<Sector> sectors = get_sectors_for_map(wad_file, lump_headers_structured.maps[i]);
+        map_filenames[i] = write_vertices_to_file(map_geom_data.vertices, map_geom_data.map_name);
+        write_linedefs_to_file(map_geom_data.linedefs, map_filenames[i]);
 
         if (cmdline.debug_output >= 3) {
-            cout << "DEBUG(3): Wrote " << setw(4) << vertices.size() << " vertices"
-                 << " and " << setw(4) << linedefs.size() << " linedefs"
-                 << " for map " << lump_headers_structured.maps[i].map_name
-                 << " to file " << map_filenames[i] << "."
-                 << " Found " << setw(4) << sidedefs.size() << " sidedefs"
-                 << " and " << setw(3) << sectors.size() << " sectors." << endl;
+            cout << "DEBUG(3): Wrote " << setw(4) << map_geom_data.vertices.size() << " vertices"
+                 << " and " << setw(4) << map_geom_data.linedefs.size() << " linedefs"
+                 << " for map " << map_geom_data.map_name
+                 << " to file '" << map_filenames[i] << "'."
+                 << " Found " << setw(4) << map_geom_data.sidedefs.size() << " sidedefs"
+                 << " and " << setw(3) << map_geom_data.sectors.size() << " sectors." << endl;
         }
     }
 

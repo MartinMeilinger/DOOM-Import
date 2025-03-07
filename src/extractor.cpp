@@ -247,115 +247,21 @@ Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_hea
 }
 
 /*
- * Reads the wall vertices for the given map from the WAD file.
+ * Reads the geometric data for the given map from the WAD file.
  *
- * The walls in DOOM are never sloped.
- * Therefore, the vertices are saved in top-down view and only have two coordinates.
- * (Floor and ceiling heights are stored in the sectors themselves, not the vertices.)
- * These coordinates are signed shorts (2 Bytes each).
+ * This includes the vertices, linedefs, sidedefs and sectors.
+ * For more info, see the respective sub-functions and struct definitions.
  */
-vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
-    // go to right location in file
-    wad_file.seekg(map_lump_headers.vertexes.location, wad_file.beg);
+Map_geom_data get_map_geom_data(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+    Map_geom_data map_geom_data;
 
-    // each pair has two coordinates and the coordinates are 2 Byte signed shorts
-    int number_of_coord_pairs = map_lump_headers.vertexes.size / (2*2);
-    vector<glm::tvec2<int16_t>> vertices(number_of_coord_pairs);
+    map_geom_data.map_name = map_lump_headers.map_name;
+    map_geom_data.vertices = get_vertices_for_map(wad_file, map_lump_headers);
+    map_geom_data.linedefs = get_linedefs_for_map(wad_file, map_lump_headers);
+    map_geom_data.sidedefs = get_sidedefs_for_map(wad_file, map_lump_headers);
+    map_geom_data.sectors  = get_sectors_for_map(wad_file, map_lump_headers);
 
-    for (int i = 0; i < number_of_coord_pairs; i++) {
-        int16_t x = read_2_bytes_as_short(wad_file);
-        int16_t y = read_2_bytes_as_short(wad_file);
-        vertices[i] = glm::tvec2<int16_t>(x, y);
-    }
-    return vertices;
-}
-
-/*
- * Reads the linedefs of the walls for the given map from the WAD file.
- *
- * A Linedef references its start and end vertices, as well as one or two sidedefs.
- * For more details, see the struct definition(s).
- */
-vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
-    // go to right location in file
-    wad_file.seekg(map_lump_headers.linedefs.location, wad_file.beg);
-
-    int size_of_linedef = 7*2;
-    int number_of_linedefs = map_lump_headers.linedefs.size / size_of_linedef;
-    vector<Linedef> linedefs(number_of_linedefs);
-
-    for (int i = 0; i < number_of_linedefs; i++) {
-        Linedef linedef;
-        linedef.vertex1         = read_2_bytes_as_short(wad_file);
-        linedef.vertex2         = read_2_bytes_as_short(wad_file);
-        linedef.flags           = read_2_bytes_as_short(wad_file);
-        linedef.special         = read_2_bytes_as_short(wad_file);
-        linedef.tag             = read_2_bytes_as_short(wad_file);
-        linedef.sidedef_front   = read_2_bytes_as_short(wad_file);
-        linedef.sidedef_back    = read_2_bytes_as_short(wad_file);
-        linedefs[i] = linedef;
-    }
-
-    return linedefs;
-}
-
-/*
- * Reads the sidedefs of the walls for the given map from the WAD file.
- *
- * A Sidedef references its sector and contains the names of the texture(s)
- * for this wall and their offsets.
- * For more details, see the struct definition(s).
- */
-vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
-    // go to right location in file
-    wad_file.seekg(map_lump_headers.sidedefs.location, wad_file.beg);
-
-    int size_of_sidedef = 2*2 + 3*8 + 2;
-    int number_of_sidedefs = map_lump_headers.sidedefs.size / size_of_sidedef;
-    vector<Sidedef> sidedefs(number_of_sidedefs);
-
-    for (int i = 0; i < number_of_sidedefs; i++) {
-        Sidedef sidedef;
-        sidedef.horizontal_offset   = read_2_bytes_as_short(wad_file);
-        sidedef.vertical_offset     = read_2_bytes_as_short(wad_file);
-        sidedef.upper_texture       = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
-        sidedef.lower_texture       = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
-        sidedef.middle_texture      = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
-        sidedef.sector              = read_2_bytes_as_short(wad_file);
-        sidedefs[i] = sidedef;
-    }
-
-    return sidedefs;
-}
-
-/*
- * Reads the sectors for the given map from the WAD file.
- *
- * A Sector stores its floor/ceiling height and texture,
- * as well as its light level and any special attributes.
- * For more details, see the struct definition.
- */
-vector<Sector> get_sectors_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
-    // go to right location in file
-    wad_file.seekg(map_lump_headers.sectors.location, wad_file.beg);
-
-    int size_of_sector = 2*2 + 2*8 + 3*2;
-    int number_of_sectors = map_lump_headers.sectors.size / size_of_sector;
-    vector<Sector> sectors(number_of_sectors);
-
-    for (int i = 0; i < number_of_sectors; i++) {
-        Sector sector;
-        sector.floor_height     = read_2_bytes_as_short(wad_file);
-        sector.ceiling_height   = read_2_bytes_as_short(wad_file);
-        sector.floor_texture    = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
-        sector.ceiling_texture  = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
-        sector.light_level      = read_2_bytes_as_short(wad_file);
-        sector.special_type     = read_2_bytes_as_short(wad_file);
-        sector.tag              = read_2_bytes_as_short(wad_file);
-        sectors[i] = sector;
-    }
-
-    return sectors;
+    return map_geom_data;
 }
 
 
@@ -490,6 +396,119 @@ int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_p
     }
 
     return i;
+}
+
+
+/*
+ * Reads the wall vertices for the given map from the WAD file.
+ *
+ * The walls in DOOM are never sloped.
+ * Therefore, the vertices are saved in top-down view and only have two coordinates.
+ * (Floor and ceiling heights are stored in the sectors themselves, not the vertices.)
+ * These coordinates are signed shorts (2 Bytes each).
+ */
+vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+    // go to right location in file
+    wad_file.seekg(map_lump_headers.vertexes.location, wad_file.beg);
+
+    // each pair has two coordinates and the coordinates are 2 Byte signed shorts
+    int number_of_coord_pairs = map_lump_headers.vertexes.size / (2*2);
+    vector<glm::tvec2<int16_t>> vertices(number_of_coord_pairs);
+
+    for (int i = 0; i < number_of_coord_pairs; i++) {
+        int16_t x = read_2_bytes_as_short(wad_file);
+        int16_t y = read_2_bytes_as_short(wad_file);
+        vertices[i] = glm::tvec2<int16_t>(x, y);
+    }
+    return vertices;
+}
+
+/*
+ * Reads the linedefs of the walls for the given map from the WAD file.
+ *
+ * A Linedef references its start and end vertices, as well as one or two sidedefs.
+ * For more details, see the struct definition(s).
+ */
+vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+    // go to right location in file
+    wad_file.seekg(map_lump_headers.linedefs.location, wad_file.beg);
+
+    int size_of_linedef = 7*2;
+    int number_of_linedefs = map_lump_headers.linedefs.size / size_of_linedef;
+    vector<Linedef> linedefs(number_of_linedefs);
+
+    for (int i = 0; i < number_of_linedefs; i++) {
+        Linedef linedef;
+        linedef.vertex1         = read_2_bytes_as_short(wad_file);
+        linedef.vertex2         = read_2_bytes_as_short(wad_file);
+        linedef.flags           = read_2_bytes_as_short(wad_file);
+        linedef.special         = read_2_bytes_as_short(wad_file);
+        linedef.tag             = read_2_bytes_as_short(wad_file);
+        linedef.sidedef_front   = read_2_bytes_as_short(wad_file);
+        linedef.sidedef_back    = read_2_bytes_as_short(wad_file);
+        linedefs[i] = linedef;
+    }
+
+    return linedefs;
+}
+
+/*
+ * Reads the sidedefs of the walls for the given map from the WAD file.
+ *
+ * A Sidedef references its sector and contains the names of the texture(s)
+ * for this wall and their offsets.
+ * For more details, see the struct definition(s).
+ */
+vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+    // go to right location in file
+    wad_file.seekg(map_lump_headers.sidedefs.location, wad_file.beg);
+
+    int size_of_sidedef = 2*2 + 3*8 + 2;
+    int number_of_sidedefs = map_lump_headers.sidedefs.size / size_of_sidedef;
+    vector<Sidedef> sidedefs(number_of_sidedefs);
+
+    for (int i = 0; i < number_of_sidedefs; i++) {
+        Sidedef sidedef;
+        sidedef.horizontal_offset   = read_2_bytes_as_short(wad_file);
+        sidedef.vertical_offset     = read_2_bytes_as_short(wad_file);
+        sidedef.upper_texture       = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        sidedef.lower_texture       = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        sidedef.middle_texture      = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        sidedef.sector              = read_2_bytes_as_short(wad_file);
+        sidedefs[i] = sidedef;
+    }
+
+    return sidedefs;
+}
+
+/*
+ * Reads the sectors for the given map from the WAD file.
+ *
+ * A Sector stores its floor/ceiling height and texture,
+ * as well as its light level and any special attributes.
+ * For more details, see the struct definition.
+ */
+vector<Sector> get_sectors_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+    // go to right location in file
+    wad_file.seekg(map_lump_headers.sectors.location, wad_file.beg);
+
+    int size_of_sector = 2*2 + 2*8 + 3*2;
+    int number_of_sectors = map_lump_headers.sectors.size / size_of_sector;
+    vector<Sector> sectors(number_of_sectors);
+
+    for (int i = 0; i < number_of_sectors; i++) {
+        Sector sector;
+        sector.floor_height     = read_2_bytes_as_short(wad_file);
+        sector.ceiling_height   = read_2_bytes_as_short(wad_file);
+        sector.floor_texture    = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        sector.ceiling_texture  = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        sector.light_level      = read_2_bytes_as_short(wad_file);
+        sector.special_type     = read_2_bytes_as_short(wad_file);
+        sector.tag              = read_2_bytes_as_short(wad_file);
+        sectors[i] = sector;
+    }
+
+    return sectors;
 }
 
 
