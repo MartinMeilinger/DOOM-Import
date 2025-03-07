@@ -32,7 +32,7 @@ using namespace std;
  * Doesn't adhere to debug levels.
  * The checks are not exhaustive.
  */
-void check_what_lump_headers_are_there(Lump_headers_structured& lump_headers_structured) {
+void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured) {
     cout << "It is here?" << endl;
 
     // single values

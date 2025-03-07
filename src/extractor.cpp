@@ -48,7 +48,7 @@ Wad_header extract_wad_header(ifstream& wad_file) {
     wad_file.seekg(0, wad_file.beg);
 
     // read the WAD type
-    string temp = read_4_bytes_as_string(wad_file);
+    const string temp = read_4_bytes_as_string(wad_file);
     if (temp == "IWAD") {
         wad_header.wad_type = Wad_type::IWAD;
         if (cmdline.debug_output >= 1) {
@@ -98,7 +98,7 @@ Wad_header extract_wad_header(ifstream& wad_file) {
  * - n                      The number of lump headers to read.
  * - offset                 The number of lump headers to skip from the beginning of the directory, before starting to read (default 0).
  */
-vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t directory_location, int n, int offset) {
+vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, const uint32_t& directory_location, const int& n, const int& offset) {
     vector<Lump_header> lump_headers(n);
 
     // go to right location in file
@@ -133,7 +133,7 @@ vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t director
  * This includes the vertices, linedefs, sidedefs and sectors.
  * For more info, see the respective sub-functions and struct definitions.
  */
-Map_geom_data get_map_geom_data(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+Map_geom_data get_map_geom_data(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     Map_geom_data map_geom_data;
 
     map_geom_data.map_name = map_lump_headers.map_name;
@@ -154,17 +154,17 @@ Map_geom_data get_map_geom_data(ifstream& wad_file, Map_lump_headers& map_lump_h
  * (Floor and ceiling heights are stored in the sectors themselves, not the vertices.)
  * These coordinates are signed shorts (2 Bytes each).
  */
-vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     // go to right location in file
     wad_file.seekg(map_lump_headers.vertexes.location, wad_file.beg);
 
     // each pair has two coordinates and the coordinates are 2 Byte signed shorts
-    int number_of_coord_pairs = map_lump_headers.vertexes.size / (2*2);
+    const int number_of_coord_pairs = map_lump_headers.vertexes.size / (2*2);
     vector<glm::tvec2<int16_t>> vertices(number_of_coord_pairs);
 
     for (int i = 0; i < number_of_coord_pairs; i++) {
-        int16_t x = read_2_bytes_as_short(wad_file);
-        int16_t y = read_2_bytes_as_short(wad_file);
+        const int16_t x = read_2_bytes_as_short(wad_file);
+        const int16_t y = read_2_bytes_as_short(wad_file);
         vertices[i] = glm::tvec2<int16_t>(x, y);
     }
     return vertices;
@@ -176,12 +176,12 @@ vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_he
  * A Linedef references its start and end vertices, as well as one or two sidedefs.
  * For more details, see the struct definition(s).
  */
-vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     // go to right location in file
     wad_file.seekg(map_lump_headers.linedefs.location, wad_file.beg);
 
-    int size_of_linedef = 7*2;
-    int number_of_linedefs = map_lump_headers.linedefs.size / size_of_linedef;
+    const int size_of_linedef = 7*2;
+    const int number_of_linedefs = map_lump_headers.linedefs.size / size_of_linedef;
     vector<Linedef> linedefs(number_of_linedefs);
 
     for (int i = 0; i < number_of_linedefs; i++) {
@@ -206,12 +206,12 @@ vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_l
  * for this wall and their offsets.
  * For more details, see the struct definition(s).
  */
-vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     // go to right location in file
     wad_file.seekg(map_lump_headers.sidedefs.location, wad_file.beg);
 
-    int size_of_sidedef = 2*2 + 3*8 + 2;
-    int number_of_sidedefs = map_lump_headers.sidedefs.size / size_of_sidedef;
+    const int size_of_sidedef = 2*2 + 3*8 + 2;
+    const int number_of_sidedefs = map_lump_headers.sidedefs.size / size_of_sidedef;
     vector<Sidedef> sidedefs(number_of_sidedefs);
 
     for (int i = 0; i < number_of_sidedefs; i++) {
@@ -235,12 +235,12 @@ vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_l
  * as well as its light level and any special attributes.
  * For more details, see the struct definition.
  */
-vector<Sector> get_sectors_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     // go to right location in file
     wad_file.seekg(map_lump_headers.sectors.location, wad_file.beg);
 
-    int size_of_sector = 2*2 + 2*8 + 3*2;
-    int number_of_sectors = map_lump_headers.sectors.size / size_of_sector;
+    const int size_of_sector = 2*2 + 2*8 + 3*2;
+    const int number_of_sectors = map_lump_headers.sectors.size / size_of_sector;
     vector<Sector> sectors(number_of_sectors);
 
     for (int i = 0; i < number_of_sectors; i++) {

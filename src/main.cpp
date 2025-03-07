@@ -112,18 +112,18 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
 
-    Wad_header wad_header = extract_wad_header(wad_file);
+    const Wad_header wad_header = extract_wad_header(wad_file);
     if (wad_header.wad_type == Wad_type::INVALID) {
         cerr << "ERROR: Could not read WAD header" << endl;
         return EXIT_FAILURE;
     }
 
-    vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
-    Lump_headers_structured lump_headers_structured = structure_lump_headers(lump_headers);
+    const vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
+    const Lump_headers_structured lump_headers_structured = structure_lump_headers(lump_headers);
 
     vector<string> map_filenames(lump_headers_structured.maps.size());
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
-        Map_geom_data map_geom_data = get_map_geom_data(wad_file, lump_headers_structured.maps[i]);
+        const Map_geom_data map_geom_data = get_map_geom_data(wad_file, lump_headers_structured.maps[i]);
 
         map_filenames[i] = write_vertices_to_file(map_geom_data.vertices, map_geom_data.map_name);
         write_linedefs_to_file(map_geom_data.linedefs, map_filenames[i]);

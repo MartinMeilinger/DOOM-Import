@@ -80,16 +80,16 @@ struct Lump_headers_structured {
 // Again, I don't use all of these.
 
 
-Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_headers);
+Lump_headers_structured structure_lump_headers(const vector<Lump_header>& all_lump_headers);
 
 
-bool is_screen(string& current_header_name);
+bool is_screen(const string& current_header_name);
 
-Map_lump_headers structure_lump_headers_as_map(vector<Lump_header>& all_lump_headers, int current_pos);
+Map_lump_headers structure_lump_headers_as_map(const vector<Lump_header>& all_lump_headers, const int& current_pos);
 
-int structure_sprites(vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites);
+int structure_sprites(const vector<Lump_header>& all_lump_headers, const int& current_pos, vector<Lump_header>& sprites);
 
-int structure_wall_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_textures);
+int structure_wall_textures(const vector<Lump_header>& all_lump_headers, const int& current_pos, vector<vector<Lump_header>>& wall_textures);
 
-int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures);
+int structure_flat_textures(const vector<Lump_header>& all_lump_headers, const int& current_pos, vector<vector<Lump_header>>& flat_textures);
 

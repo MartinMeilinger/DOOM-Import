@@ -104,11 +104,11 @@ string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
  * The filename is created using the map name and the current date and time.
  * Returns the full (relative) generated filename to be able to append to it.
  */
-string write_vertices_to_file(vector<glm::tvec2<int16_t>>& vertices, string map_name) {
-    time_t now = time({});
+string write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name) {
+    const time_t now = time({});
     char formatted[size("yyyy-mm-dd-hh-mm-ss")];
     strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    string file_name = string("out/maps/") + map_name + "_" + formatted + ".obj";
+    const string file_name = string("out/maps/") + map_name + "_" + formatted + ".obj";
 
     filesystem::create_directories("out/maps");
     ofstream out_file(file_name);
@@ -128,7 +128,7 @@ string write_vertices_to_file(vector<glm::tvec2<int16_t>>& vertices, string map_
  *
  * The filename is the full relative path obtained from write_vertices_to_file(...).
  */
-void write_linedefs_to_file(vector<Linedef> linedefs, string filename) {
+void write_linedefs_to_file(const vector<Linedef>& linedefs, const string& filename) {
     ofstream out_file(filename, ofstream::out | ofstream::app); // append
     out_file << endl;
 

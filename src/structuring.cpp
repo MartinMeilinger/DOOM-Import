@@ -34,7 +34,7 @@ using namespace std;
  * This is expected to contain all headers in the directory.
  * For more information on the different parts, see Lump_headers_structured.
  */
-Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_headers) {
+Lump_headers_structured structure_lump_headers(const vector<Lump_header>& all_lump_headers) {
     Lump_headers_structured lump_headers_structured;
 
     if (cmdline.debug_output >= 3) {
@@ -45,7 +45,7 @@ Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_hea
         // i will also be modified when reading in multiple entries in one iteration
 
         // this should generally follow the order of the lump headers
-        string current_header_name = all_lump_headers[i].name;
+        const string current_header_name = all_lump_headers[i].name;
         if      (current_header_name.compare("PLAYPAL") == 0)
             lump_headers_structured.playpal = all_lump_headers[i];
         else if (current_header_name.compare("COLORMAP") == 0)
@@ -149,7 +149,7 @@ Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_hea
 /*
  * Compares the name against the strings which I assume as screens.
  */
-bool is_screen(string& current_header_name) {
+bool is_screen(const string& current_header_name) {
     return (current_header_name.compare(0, 4, "HELP") == 0
             || current_header_name.compare("CREDIT") == 0
             || current_header_name.compare("VICTORY2") == 0
@@ -163,7 +163,7 @@ bool is_screen(string& current_header_name) {
 /*
  * Encapsulates the lump header at current_pos and the 10 following headers into a Map_lump_headers.
  */
-Map_lump_headers structure_lump_headers_as_map(vector<Lump_header>& all_lump_headers, int current_pos) {
+Map_lump_headers structure_lump_headers_as_map(const vector<Lump_header>& all_lump_headers, const int& current_pos) {
     Map_lump_headers map_lump_headers;
     map_lump_headers.map_name = all_lump_headers[current_pos].name;
 
@@ -212,7 +212,7 @@ Map_lump_headers structure_lump_headers_as_map(vector<Lump_header>& all_lump_hea
  *
  * Returns how many further lump headers have been looked at and can now be skipped.
  */
-int structure_sprites(vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites) {
+int structure_sprites(const vector<Lump_header>& all_lump_headers, const int& current_pos, vector<Lump_header>& sprites) {
     int i = 1;
 
     while (all_lump_headers[current_pos + i].name.compare("S_END") != 0) {
@@ -228,7 +228,7 @@ int structure_sprites(vector<Lump_header>& all_lump_headers, int current_pos, ve
  *
  * Returns how many further lump headers have been looked at and can now be skipped.
  */
-int structure_wall_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_textures) {
+int structure_wall_textures(const vector<Lump_header>& all_lump_headers, const int& current_pos, vector<vector<Lump_header>>& wall_textures) {
     int i = 1;
 
     vector<Lump_header> subsection;
@@ -256,7 +256,7 @@ int structure_wall_textures(vector<Lump_header>& all_lump_headers, int current_p
  *
  * Returns how many further lump headers have been looked at and can now be skipped.
  */
-int structure_flat_textures(vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures) {
+int structure_flat_textures(const vector<Lump_header>& all_lump_headers, const int& current_pos, vector<vector<Lump_header>>& flat_textures) {
     int i = 1;
 
     vector<Lump_header> subsection;
