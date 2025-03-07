@@ -298,6 +298,35 @@ vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_l
     return linedefs;
 }
 
+/*
+ * Reads the sidedefs of the walls for the given map from the WAD file.
+ *
+ * A Sidedef references its sector and contains the names of the texture(s)
+ * for this wall and their offsets.
+ * For more details, see the struct definition(s).
+ */
+vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers) {
+    // go to right location in file
+    wad_file.seekg(map_lump_headers.sidedefs.location, wad_file.beg);
+
+    int size_of_sidedef = 2*2 + 3*8 + 2;
+    int number_of_sidedefs = map_lump_headers.sidedefs.size / size_of_sidedef;
+    vector<Sidedef> sidedefs(number_of_sidedefs);
+
+    for (int i = 0; i < number_of_sidedefs; i++) {
+        Sidedef sidedef;
+        sidedef.horizontal_offset   = read_2_bytes_as_short(wad_file);
+        sidedef.vertical_offset     = read_2_bytes_as_short(wad_file);
+        sidedef.upper_texture       = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        sidedef.lower_texture       = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        sidedef.middle_texture      = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        sidedef.sector              = read_2_bytes_as_short(wad_file);
+        sidedefs[i] = sidedef;
+    }
+
+    return sidedefs;
+}
+
 
 /*
  * Compares the name against the strings which I assume as screens.

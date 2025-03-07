@@ -127,6 +127,15 @@ struct Linedef {
     int16_t sidedef_back;   // reference to back sidedef (to the left), -1 if one-sided
 };
 
+struct Sidedef {
+    int16_t horizontal_offset;  // horizontal offset for textures on this wall
+    int16_t vertical_offset;    // vertical offset for textures on this wall
+    string upper_texture;       // name of the texture used where neighboring sector has lower ceiling
+    string lower_texture;       // name of the texture used where neighboring sector has higher floor
+    string middle_texture;      // name of the texture displayed on this wall or "portal" (two-sided line)
+    int16_t sector;             // reference to the sector this sidedef faces
+};
+
 
 Wad_header extract_wad_header(ifstream& wad_file);
 
@@ -137,6 +146,8 @@ Lump_headers_structured structure_lump_headers(vector<Lump_header>& all_lump_hea
 vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 vector<Linedef> get_linedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
+
+vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, Map_lump_headers& map_lump_headers);
 
 
 

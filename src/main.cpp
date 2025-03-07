@@ -128,11 +128,14 @@ int main(int argc, char** argv) {
         vector<Linedef> linedefs = get_linedefs_for_map(wad_file, lump_headers_structured.maps[i]);
         write_linedefs_to_file(linedefs, map_filenames[i]);
 
+        vector<Sidedef> sidedefs = get_sidedefs_for_map(wad_file, lump_headers_structured.maps[i]);
+
         if (cmdline.debug_output >= 3) {
             cout << "DEBUG(3): Wrote " << setw(4) << vertices.size() << " vertices"
                  << " and " << setw(4) << linedefs.size() << " linedefs"
                  << " for map " << lump_headers_structured.maps[i].map_name
-                 << " to file " << map_filenames[i] << endl;
+                 << " to file " << map_filenames[i]
+                 << " and found " << setw(4) << sidedefs.size() << " sidedefs" << endl;
         }
     }
 
