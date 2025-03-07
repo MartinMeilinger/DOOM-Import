@@ -28,6 +28,7 @@
 #include "cmdline.h"
 #include "dataio.h"
 #include "extractor.h"
+#include "structuring.h"
 
 using namespace std;
 

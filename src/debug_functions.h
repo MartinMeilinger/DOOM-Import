@@ -16,7 +16,7 @@
  */
 #pragma once
 
-#include "extractor.h"
+#include "structuring.h"
 #undef DEBUG_FUNCTIONS
 
 #ifdef DEBUG_FUNCTIONS

@@ -21,7 +21,7 @@
 #include <vector>
 
 #include "debug_functions.h"
-#include "extractor.h"
+#include "structuring.h"
 
 using namespace std;
 
