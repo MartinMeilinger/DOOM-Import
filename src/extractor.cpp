@@ -41,7 +41,7 @@ using namespace std;
  *
  * The WAD stores numbers in little endian format.
  */
-Wad_header extract_wad_header(ifstream& wad_file) {
+const Wad_header extract_wad_header(ifstream& wad_file) {
     Wad_header wad_header;
 
     // make sure we're at the beginning of the file
@@ -98,7 +98,7 @@ Wad_header extract_wad_header(ifstream& wad_file) {
  * - n                      The number of lump headers to read.
  * - offset                 The number of lump headers to skip from the beginning of the directory, before starting to read (default 0).
  */
-vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, const uint32_t& directory_location, const int& n, const int& offset) {
+const vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t directory_location, int n, int offset) {
     vector<Lump_header> lump_headers(n);
 
     // go to right location in file
@@ -133,7 +133,7 @@ vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, const uint32_t& d
  * This includes the vertices, linedefs, sidedefs and sectors.
  * For more info, see the respective sub-functions and struct definitions.
  */
-Map_geom_data get_map_geom_data(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
+const Map_geom_data get_map_geom_data(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     Map_geom_data map_geom_data;
 
     map_geom_data.map_name = map_lump_headers.map_name;
@@ -154,7 +154,7 @@ Map_geom_data get_map_geom_data(ifstream& wad_file, const Map_lump_headers& map_
  * (Floor and ceiling heights are stored in the sectors themselves, not the vertices.)
  * These coordinates are signed shorts (2 Bytes each).
  */
-vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
+const vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     // go to right location in file
     wad_file.seekg(map_lump_headers.vertexes.location, wad_file.beg);
 
@@ -176,7 +176,7 @@ vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, const Map_l
  * A Linedef references its start and end vertices, as well as one or two sidedefs.
  * For more details, see the struct definition(s).
  */
-vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
+const vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     // go to right location in file
     wad_file.seekg(map_lump_headers.linedefs.location, wad_file.beg);
 
@@ -206,7 +206,7 @@ vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_headers&
  * for this wall and their offsets.
  * For more details, see the struct definition(s).
  */
-vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
+const vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     // go to right location in file
     wad_file.seekg(map_lump_headers.sidedefs.location, wad_file.beg);
 
@@ -235,7 +235,7 @@ vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, const Map_lump_headers&
  * as well as its light level and any special attributes.
  * For more details, see the struct definition.
  */
-vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
+const vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers) {
     // go to right location in file
     wad_file.seekg(map_lump_headers.sectors.location, wad_file.beg);
 

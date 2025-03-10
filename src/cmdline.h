@@ -24,9 +24,9 @@ using std::string;
 /*
  * Stores command line parameters.
  */
-struct cmdline {
+struct Cmdline {
     int debug_output = 0;  // always compare with '>=' (see main argument handling as to why)
     string wad_file_path = "";
 };
 
-extern struct cmdline cmdline;
+extern Cmdline cmdline;

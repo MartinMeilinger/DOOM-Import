@@ -33,16 +33,16 @@
 using namespace std;
 
 
-const string argp_program_version_string = string("DOOM Import Version 0.7-dev\n")
+static const string argp_program_version_string = string("DOOM Import Version 0.7-dev\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
                                             + "There is NO WARRANTY, to the extent permitted by law.";
 const char* argp_program_version = argp_program_version_string.c_str();
-static char args_doc[] = "";
-static char doc[] = "DOOM Import: Import data from DOOM or DOOM II and export it as .obj files.";
+static const char args_doc[] = "";
+static const char doc[] = "DOOM Import: Import data from DOOM or DOOM II and export it as .obj files.";
 
-static struct argp_option options[] = {
+static const argp_option options[] = {
     // --[opt]          short/const     arg-descr           flag    option-descr
     { "debug-output",       'd',             0,                 0,  "Increase debug output level, up to 3 times" },
     { "wad",                'w',        "file",                 0,  "Specify which .wad file to read"},
@@ -90,13 +90,13 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
     return 0;
 }
 
-static struct argp parser = { options, parse_options, args_doc, doc };
+static const argp parser = { options, parse_options, args_doc, doc };
 
-const string DEFAULT_WAD_FILE_PATH = "wad_files/DOOM.WAD";
-struct cmdline cmdline;
+static const string DEFAULT_WAD_FILE_PATH = "wad_files/DOOM.WAD";
+Cmdline cmdline;
 
 int main(int argc, char** argv) {
-    int ret = argp_parse(&parser, argc, argv, 0, 0, 0);
+    const int ret = argp_parse(&parser, argc, argv, 0, 0, 0);
 
     if (cmdline.wad_file_path.empty()) {
         cmdline.wad_file_path = DEFAULT_WAD_FILE_PATH;

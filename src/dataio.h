@@ -27,16 +27,16 @@
 using std::string, std::vector, std::ifstream;
 
 
-int16_t read_2_bytes_as_short(ifstream& wad_file);
+const int16_t read_2_bytes_as_short(ifstream& wad_file);
 
-uint32_t read_4_bytes_as_uint(ifstream& wad_file);
+const uint32_t read_4_bytes_as_uint(ifstream& wad_file);
 
-string read_4_bytes_as_string(ifstream& wad_file);
+const string read_4_bytes_as_string(ifstream& wad_file);
 
-string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
+const string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 
 
 
-string write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name);
+const string write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name);
 
 void write_linedefs_to_file(const vector<Linedef>& linedefs, const string& filename);

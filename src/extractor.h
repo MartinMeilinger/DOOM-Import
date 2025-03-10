@@ -97,20 +97,20 @@ struct Map_geom_data {
 };
 
 
-Wad_header extract_wad_header(ifstream& wad_file);
+const Wad_header extract_wad_header(ifstream& wad_file);
 
-vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, const uint32_t& directory_location, const int& n, const int& offset = 0);
+const vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t directory_location, int n, int offset = 0);
 
-Map_geom_data get_map_geom_data(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
+const Map_geom_data get_map_geom_data(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
 
 
-vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
+const vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
 
-vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
+const vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
 
-vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
+const vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
 
-vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
+const vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
 
 
 

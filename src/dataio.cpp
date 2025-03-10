@@ -35,7 +35,7 @@ using namespace std;
  * This checks for system endianness and adapts, if needed.
  * The .WAD file is expected to use little endian.
  */
-int16_t read_2_bytes_as_short(ifstream& wad_file) {
+const int16_t read_2_bytes_as_short(ifstream& wad_file) {
     int16_t result;
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
     wad_file.read((char*) &result, 2);
@@ -53,7 +53,7 @@ int16_t read_2_bytes_as_short(ifstream& wad_file) {
  * This checks for system endianness and adapts, if needed.
  * The .WAD file is expected to use little endian.
  */
-uint32_t read_4_bytes_as_uint(ifstream& wad_file) {
+const uint32_t read_4_bytes_as_uint(ifstream& wad_file) {
     uint32_t result;
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
     wad_file.read((char*) &result, 4);
@@ -68,17 +68,17 @@ uint32_t read_4_bytes_as_uint(ifstream& wad_file) {
 /*
  * Reads 4 Bytes from the file as a string.
  */
-string read_4_bytes_as_string(ifstream& wad_file) {
+const string read_4_bytes_as_string(ifstream& wad_file) {
     vector<uint8_t> buffer(4);
     wad_file.read((char*) &buffer[0], 4);
-    string result (buffer.begin(), buffer.end());
+    const string result (buffer.begin(), buffer.end());
     return result;
 }
 
 /*
  * Reads 8 Bytes from the file as a string and strips extra padding NUL Bytes at the end.
  */
-string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
+const string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
     vector<uint8_t> buffer(8);
     wad_file.read((char*) &buffer[0], 8);
 
@@ -92,7 +92,7 @@ string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
     }
 
     // create string without the extra NUL bytes
-    string result (buffer.begin(), buffer.begin() + length);
+    const string result (buffer.begin(), buffer.begin() + length);
     return result;
 }
 
@@ -104,7 +104,7 @@ string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
  * The filename is created using the map name and the current date and time.
  * Returns the full (relative) generated filename to be able to append to it.
  */
-string write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name) {
+const string write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name) {
     const time_t now = time({});
     char formatted[size("yyyy-mm-dd-hh-mm-ss")];
     strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
