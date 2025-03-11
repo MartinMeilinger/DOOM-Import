@@ -104,14 +104,6 @@ const vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t di
 const Map_geom_data get_map_geom_data(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
 
 
-const vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
-
-const vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
-
-const vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
-
-const vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_headers& map_lump_headers);
-
 
 
 

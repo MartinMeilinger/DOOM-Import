@@ -26,6 +26,13 @@
 
 using namespace std;
 
+// "private" functions
+const bool is_screen(const string& current_header_name);
+const Map_lump_headers structure_lump_headers_as_map(const vector<Lump_header>& all_lump_headers, int current_pos);
+const int structure_sprites(const vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites);
+const int structure_wall_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_textures);
+const int structure_flat_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures);
+
 
 /*
  * Structures the WAD headers in a Lump_headers_structured.
@@ -144,6 +151,7 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
 
     return lump_headers_structured;
 }
+
 
 
 /*

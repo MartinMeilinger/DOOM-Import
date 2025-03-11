@@ -16,9 +16,12 @@
  */
 #pragma once
 
-#include "structuring.h"
 #undef DEBUG_FUNCTIONS
-
 #ifdef DEBUG_FUNCTIONS
+
+#include "structuring.h"
+
+
 void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured);
+
 #endif // DEBUG_FUNCTIONS
