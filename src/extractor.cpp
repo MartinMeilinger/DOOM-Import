@@ -167,12 +167,13 @@ const vector<glm::tvec2<int16_t>> get_vertices_for_map(ifstream& wad_file, const
 
     // each pair has two coordinates and the coordinates are 2 Byte signed shorts
     const int number_of_coord_pairs = map_lump_headers.vertexes.size / (2*2);
-    vector<glm::tvec2<int16_t>> vertices(number_of_coord_pairs);
+    vector<glm::tvec2<int16_t>> vertices;
+    vertices.reserve(number_of_coord_pairs);
 
     for (int i = 0; i < number_of_coord_pairs; i++) {
         const int16_t x = read_2_bytes_as_short(wad_file);
         const int16_t y = read_2_bytes_as_short(wad_file);
-        vertices[i] = glm::tvec2<int16_t>(x, y);
+        vertices.emplace_back(x, y);
     }
     return vertices;
 }
@@ -189,10 +190,12 @@ const vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_he
 
     const int size_of_linedef = 7*2;
     const int number_of_linedefs = map_lump_headers.linedefs.size / size_of_linedef;
-    vector<Linedef> linedefs(number_of_linedefs);
+    vector<Linedef> linedefs;
+    linedefs.reserve(number_of_linedefs);
 
     for (int i = 0; i < number_of_linedefs; i++) {
-        Linedef linedef;
+        Linedef& linedef = linedefs.emplace_back();
+
         linedef.vertex1         = read_2_bytes_as_short(wad_file);
         linedef.vertex2         = read_2_bytes_as_short(wad_file);
         linedef.flags           = read_2_bytes_as_short(wad_file);
@@ -200,7 +203,6 @@ const vector<Linedef> get_linedefs_for_map(ifstream& wad_file, const Map_lump_he
         linedef.tag             = read_2_bytes_as_short(wad_file);
         linedef.sidedef_front   = read_2_bytes_as_short(wad_file);
         linedef.sidedef_back    = read_2_bytes_as_short(wad_file);
-        linedefs[i] = linedef;
     }
 
     return linedefs;
@@ -219,17 +221,18 @@ const vector<Sidedef> get_sidedefs_for_map(ifstream& wad_file, const Map_lump_he
 
     const int size_of_sidedef = 2*2 + 3*8 + 2;
     const int number_of_sidedefs = map_lump_headers.sidedefs.size / size_of_sidedef;
-    vector<Sidedef> sidedefs(number_of_sidedefs);
+    vector<Sidedef> sidedefs;
+    sidedefs.reserve(number_of_sidedefs);
 
     for (int i = 0; i < number_of_sidedefs; i++) {
-        Sidedef sidedef;
+        Sidedef& sidedef = sidedefs.emplace_back();
+
         sidedef.horizontal_offset   = read_2_bytes_as_short(wad_file);
         sidedef.vertical_offset     = read_2_bytes_as_short(wad_file);
         sidedef.upper_texture       = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
         sidedef.lower_texture       = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
         sidedef.middle_texture      = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
         sidedef.sector              = read_2_bytes_as_short(wad_file);
-        sidedefs[i] = sidedef;
     }
 
     return sidedefs;
@@ -248,10 +251,12 @@ const vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_head
 
     const int size_of_sector = 2*2 + 2*8 + 3*2;
     const int number_of_sectors = map_lump_headers.sectors.size / size_of_sector;
-    vector<Sector> sectors(number_of_sectors);
+    vector<Sector> sectors;
+    sectors.reserve(number_of_sectors);
 
     for (int i = 0; i < number_of_sectors; i++) {
-        Sector sector;
+        Sector& sector = sectors.emplace_back();
+
         sector.floor_height     = read_2_bytes_as_short(wad_file);
         sector.ceiling_height   = read_2_bytes_as_short(wad_file);
         sector.floor_texture    = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
@@ -259,7 +264,6 @@ const vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_head
         sector.light_level      = read_2_bytes_as_short(wad_file);
         sector.special_type     = read_2_bytes_as_short(wad_file);
         sector.tag              = read_2_bytes_as_short(wad_file);
-        sectors[i] = sector;
     }
 
     return sectors;
