@@ -27,6 +27,7 @@
 #include "dataio.h"
 
 using namespace std;
+namespace fs = std::filesystem;
 
 
 /*
@@ -102,15 +103,15 @@ const string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
  * Writes the vertices for a map into a new file in the 'out/maps' folder.
  *
  * The filename is created using the map name and the current date and time.
- * Returns the full (relative) generated filename to be able to append to it.
+ * Returns the relative generated filename to be able to append to the file.
  */
-const string write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name) {
+const fs::path write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name) {
     const time_t now = time({});
     char formatted[size("yyyy-mm-dd-hh-mm-ss")];
     strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    const string file_name = string("out/maps/") + map_name + "_" + formatted + ".obj";
+    const fs::path file_name = fs::path(string("out/maps/") + map_name + "_" + formatted + ".obj");
 
-    filesystem::create_directories("out/maps");
+    fs::create_directories("out/maps");
     ofstream out_file(file_name);
 
     for (int i = 0; i < vertices.size(); i++) {
@@ -126,9 +127,9 @@ const string write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices,
 /*
  * Writes the linedefs for a map into the given file that already contains the vertices.
  *
- * The filename is the full relative path obtained from write_vertices_to_file(...).
+ * The filename is the relative path obtained from write_vertices_to_file(...).
  */
-void write_linedefs_to_file(const vector<Linedef>& linedefs, const string& filename) {
+void write_linedefs_to_file(const vector<Linedef>& linedefs, const fs::path& filename) {
     ofstream out_file(filename, ofstream::out | ofstream::app); // append
     out_file << endl;
 

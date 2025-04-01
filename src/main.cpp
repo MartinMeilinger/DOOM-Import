@@ -31,6 +31,7 @@
 #include "structuring.h"
 
 using namespace std;
+namespace fs = std::filesystem;
 
 
 static const string argp_program_version_string = string("DOOM Import Version 0.7-dev\n")
@@ -92,7 +93,7 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
 
 static const argp parser = { options, parse_options, args_doc, doc };
 
-static const string DEFAULT_WAD_FILE_PATH = "wad_files/DOOM.WAD";
+static const fs::path DEFAULT_WAD_FILE_PATH = "wad_files/DOOM.WAD";
 Cmdline cmdline;
 
 int main(int argc, char** argv) {
@@ -103,7 +104,7 @@ int main(int argc, char** argv) {
         cout << "INFO: No .WAD file specified, using default: " << DEFAULT_WAD_FILE_PATH << endl;
     }
     if (cmdline.debug_output >= 1) {
-        cout << "DEBUG(1): Using .WAD file: " << filesystem::absolute(filesystem::path(cmdline.wad_file_path)) << endl;
+        cout << "DEBUG(1): Using .WAD file: " << fs::absolute(cmdline.wad_file_path) << endl;
     }
 
     ifstream wad_file(cmdline.wad_file_path, ifstream::binary);
@@ -121,7 +122,7 @@ int main(int argc, char** argv) {
     const vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
     const Lump_headers_structured lump_headers_structured = structure_lump_headers(lump_headers);
 
-    vector<string> map_filenames(lump_headers_structured.maps.size());
+    vector<fs::path> map_filenames(lump_headers_structured.maps.size());
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
         const Map_geom_data map_geom_data = get_map_geom_data(wad_file, lump_headers_structured.maps[i]);
 

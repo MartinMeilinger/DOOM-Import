@@ -16,9 +16,9 @@
  */
 #pragma once
 
-#include <string>
+#include <filesystem>
 
-using std::string;
+namespace fs = std::filesystem;
 
 
 /*
@@ -26,7 +26,7 @@ using std::string;
  */
 struct Cmdline {
     int debug_output = 0;  // always compare with '>=' (see main argument handling as to why)
-    string wad_file_path = "";
+    fs::path wad_file_path = "";
 };
 
 extern Cmdline cmdline;

@@ -17,6 +17,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <glm/glm.hpp>
 #include <string>
@@ -25,6 +26,7 @@
 #include "extractor.h"
 
 using std::string, std::vector, std::ifstream;
+namespace fs = std::filesystem;
 
 
 const int16_t read_2_bytes_as_short(ifstream& wad_file);
@@ -37,6 +39,6 @@ const string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 
 
 
-const string write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name);
+const fs::path write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name);
 
-void write_linedefs_to_file(const vector<Linedef>& linedefs, const string& filename);
+void write_linedefs_to_file(const vector<Linedef>& linedefs, const fs::path& filename);
