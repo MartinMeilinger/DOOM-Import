@@ -16,6 +16,7 @@
  */
 
 #include <algorithm>
+#include <cassert>
 #include <glm/glm.hpp>
 #include <string>
 #include <vector>
@@ -24,6 +25,9 @@
 #include "geometry.h"
 
 using namespace std;
+
+// "private" function
+void rectangle_to_triangles(const vector<int>& rectangle_vertex_ids, glm::tvec3<int>& triangle1, glm::tvec3<int>& triangle2);
 
 
 /*
@@ -69,6 +73,23 @@ const vector<glm::tvec3<int>> Map_geom_3D::get_all_triangles() const {
  */
 const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
     return Map_geom_3D{}; // TODO
+}
+
+
+/*
+ * Splits the rectangle into two triangles.
+ * Expects the rectangle to be planar and have 4 vertices in anti-clockwise ordering.
+ */
+void rectangle_to_triangles(const vector<int>& rectangle_vertex_ids, glm::tvec3<int>& triangle1, glm::tvec3<int>& triangle2) {
+    assert(rectangle_vertex_ids.size() == 4 && "A rectangle should have 4 vertices!");
+
+    triangle1.x = rectangle_vertex_ids[0];
+    triangle1.y = rectangle_vertex_ids[1];
+    triangle1.z = rectangle_vertex_ids[2];
+
+    triangle2.x = rectangle_vertex_ids[2];
+    triangle2.y = rectangle_vertex_ids[3];
+    triangle2.z = rectangle_vertex_ids[0];
 }
 
 
