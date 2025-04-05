@@ -16,12 +16,19 @@
  */
 #pragma once
 
+#define DEBUG_FUNCTIONS
 #undef DEBUG_FUNCTIONS
 #ifdef DEBUG_FUNCTIONS
 
+#include "extractor.h"
+#include "geometry.h"
 #include "structuring.h"
 
 
 void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured);
+
+const Map_geom_data create_test_object();
+
+void print_Map_geom_3D(const Map_geom_3D map_geom_3D);
 
 #endif // DEBUG_FUNCTIONS

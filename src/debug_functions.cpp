@@ -15,15 +15,23 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <cstdint>
+#include <glm/glm.hpp>
 #include <iomanip>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #include "debug_functions.h"
+#include "extractor.h"
+#include "geometry.h"
 #include "structuring.h"
 
 using namespace std;
+
+// "private" functions
+ostream& operator<<(ostream& out, const glm::tvec3<int16_t> vec);
+ostream& operator<<(ostream& out, const glm::tvec3<int> vec);
 
 
 /*
@@ -92,7 +100,171 @@ void check_what_lump_headers_are_there(const Lump_headers_structured& lump_heade
     }
 }
 
+/*
+ * Returns a test Map_geom_data object.
+ *
+ * Only contains the values important for geometry
+ * and ignores everything else, for example textures.
+ */
+const Map_geom_data create_test_object() {
+    Map_geom_data test_object;
+    test_object.map_name = "test-object";
 
+    test_object.vertices.push_back(glm::tvec2<int16_t>{1, 1});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{3, 1});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{3, 4});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{1, 4});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{3, 2});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{4, 2});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{4, 3});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{3, 3});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{4, 1});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{6, 1});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{6, 4});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{4, 4});
+
+    Linedef linedef;
+    linedef.vertex1 = 0;
+    linedef.vertex2 = 1;
+    linedef.sidedef_front = 0;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 1;
+    linedef.vertex2 = 4;
+    linedef.sidedef_front = 1;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 4;
+    linedef.vertex2 = 7;
+    linedef.sidedef_front = 2;
+    linedef.sidedef_back = 3;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 7;
+    linedef.vertex2 = 2;
+    linedef.sidedef_front = 4;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 2;
+    linedef.vertex2 = 3;
+    linedef.sidedef_front = 5;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 3;
+    linedef.vertex2 = 0;
+    linedef.sidedef_front = 6;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+
+    linedef.vertex1 = 4;
+    linedef.vertex2 = 5;
+    linedef.sidedef_front = 7;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 5;
+    linedef.vertex2 = 6;
+    linedef.sidedef_front = 8;
+    linedef.sidedef_back = 9;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 6;
+    linedef.vertex2 = 7;
+    linedef.sidedef_front = 10;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+
+    linedef.vertex1 = 5;
+    linedef.vertex2 = 8;
+    linedef.sidedef_front = 11;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 8;
+    linedef.vertex2 = 9;
+    linedef.sidedef_front = 12;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 9;
+    linedef.vertex2 = 10;
+    linedef.sidedef_front = 13;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 10;
+    linedef.vertex2 = 11;
+    linedef.sidedef_front = 14;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 11;
+    linedef.vertex2 = 6;
+    linedef.sidedef_front = 15;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+
+    Sidedef sidedef;
+    sidedef.sector = 0; // sidedefs 0-2
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+    sidedef.sector = 1; // sidedef 3
+    test_object.sidedefs.push_back(sidedef);
+    sidedef.sector = 0; // sidedefs 4-6
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+    sidedef.sector = 1; // sidedefs 7-8
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+    sidedef.sector = 2; // sidedef 9
+    test_object.sidedefs.push_back(sidedef);
+    sidedef.sector = 1; // sidedef 10
+    test_object.sidedefs.push_back(sidedef);
+    sidedef.sector = 2; // sidedefs 11-15
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+    test_object.sidedefs.push_back(sidedef);
+
+    Sector sector;
+    sector.floor_height = 0;
+    sector.ceiling_height = 3;
+    test_object.sectors.push_back(sector);
+    sector.floor_height = 1;
+    sector.ceiling_height = 2;
+    test_object.sectors.push_back(sector);
+    sector.floor_height = 1;
+    sector.ceiling_height = 3;
+    test_object.sectors.push_back(sector);
+
+    return test_object;
+}
+
+/*
+ * Prints all vertices and triangles of the Map_geom_3D object.
+ */
+void print_Map_geom_3D(const Map_geom_3D map_geom_3D) {
+    cout << endl << "vertices:" << endl;
+    for (auto vert : map_geom_3D.get_all_vertices()) {
+        cout << vert << endl;
+    }
+    cout << endl << "triangles:" << endl;
+    for (auto tri : map_geom_3D.get_all_triangles()) {
+        cout << tri << endl;
+    }
+}
+
+/*
+ * Overloads operator<< for glm::tvec3<int16_t>.
+ */
+ostream& operator<<(ostream& out, const glm::tvec3<int16_t> vec) {
+    out << "(" << vec.x << ", " << vec.y << ", " << vec.z << ")";
+    return out;
+}
+
+/*
+ * Overloads operator<< for glm::tvec3<int>.
+ */
+ostream& operator<<(ostream& out, const glm::tvec3<int> vec) {
+    out << "(" << vec.x << ", " << vec.y << ", " << vec.z << ")";
+    return out;
+}
 
 
 

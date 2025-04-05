@@ -27,6 +27,7 @@
 
 #include "cmdline.h"
 #include "dataio.h"
+#include "debug_functions.h"
 #include "extractor.h"
 #include "geometry.h"
 #include "structuring.h"
@@ -142,6 +143,8 @@ int main(int argc, char** argv) {
 
     // TODO replace 2D stuff with 3D
     const Map_geom_3D test_E1M1 = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[0]));
+    // const Map_geom_3D test_object = make_3D(create_test_object());
+    // print_Map_geom_3D(test_object);
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {
