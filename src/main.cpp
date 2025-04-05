@@ -141,7 +141,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // TODO replace 2D stuff with 3D
+    // TODO replace 2D stuff with 3D and delete/rename 2D functions (maybe separate folders for 2d/3d?)
     const Map_geom_3D test_E1M1 = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[0]));
     // const Map_geom_3D test_object = make_3D(create_test_object());
     // print_Map_geom_3D(test_object);

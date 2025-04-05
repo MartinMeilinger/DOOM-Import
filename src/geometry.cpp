@@ -70,7 +70,7 @@ const vector<glm::tvec3<int>> Map_geom_3D::get_all_triangles() const {
 
 
 /*
- * TODO
+ * Creates a 3-D model of the walls, floors and ceilings as triangles.
  */
 const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
     Map_geom_3D map_geom_3D;
@@ -100,11 +100,70 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
             map_geom_3D.add_triangle(triangle2);
         }
         else {  // two-sided
-            // TODO
+            const int16_t sector_id_right = data_from_wad.sidedefs[linedef.sidedef_front].sector;
+            const int16_t sector_id_left = data_from_wad.sidedefs[linedef.sidedef_back].sector;
+
+            const int16_t floor_height_right = data_from_wad.sectors[sector_id_right].floor_height;
+            const int16_t ceiling_height_right = data_from_wad.sectors[sector_id_right].ceiling_height;
+            const int16_t floor_height_left = data_from_wad.sectors[sector_id_left].floor_height;
+            const int16_t ceiling_height_left = data_from_wad.sectors[sector_id_left].ceiling_height;
+
+            const glm::tvec2<int16_t> vertex1 = data_from_wad.vertices[linedef.vertex1];
+            const glm::tvec2<int16_t> vertex2 = data_from_wad.vertices[linedef.vertex2];
+
+            if (floor_height_right != floor_height_left) {  // floors are different height
+                int16_t lower_floor_height = min(floor_height_right, floor_height_left);
+                int16_t higher_floor_height = max(floor_height_right, floor_height_left);
+                vector<int> rectangle_vertex_ids(4);
+                glm::tvec3<int> triangle1, triangle2;
+
+                // important to have the triangles face the right way
+                const glm::tvec2<int16_t>& first_vertex = (floor_height_right < floor_height_left ? vertex1 : vertex2);
+                const glm::tvec2<int16_t>& second_vertex = (floor_height_right < floor_height_left ? vertex2 : vertex1);
+
+                rectangle_vertex_ids[0] =
+                    map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {first_vertex.x, first_vertex.y, higher_floor_height});
+                rectangle_vertex_ids[1] =
+                    map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {first_vertex.x, first_vertex.y, lower_floor_height});
+                rectangle_vertex_ids[2] =
+                    map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {second_vertex.x, second_vertex.y, lower_floor_height});
+                rectangle_vertex_ids[3] =
+                    map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {second_vertex.x, second_vertex.y, higher_floor_height});
+
+                rectangle_to_triangles(rectangle_vertex_ids, triangle1, triangle2);
+                map_geom_3D.add_triangle(triangle1);
+                map_geom_3D.add_triangle(triangle2);
+            }
+
+            if (ceiling_height_right != ceiling_height_left) {  // ceilings are different height
+                int16_t lower_ceiling_height = min(ceiling_height_right, ceiling_height_left);
+                int16_t higher_ceiling_height = max(ceiling_height_right, ceiling_height_left);
+                vector<int> rectangle_vertex_ids(4);
+                glm::tvec3<int> triangle1, triangle2;
+
+                // important to have the triangles face the right way, n.b. the '<' switched for '>' (no typo)
+                const glm::tvec2<int16_t>& first_vertex = (ceiling_height_right > ceiling_height_left ? vertex1 : vertex2);
+                const glm::tvec2<int16_t>& second_vertex = (ceiling_height_right > ceiling_height_left ? vertex2 : vertex1);
+
+                rectangle_vertex_ids[0] =
+                    map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {first_vertex.x, first_vertex.y, higher_ceiling_height});
+                rectangle_vertex_ids[1] =
+                    map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {first_vertex.x, first_vertex.y, lower_ceiling_height});
+                rectangle_vertex_ids[2] =
+                    map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {second_vertex.x, second_vertex.y, lower_ceiling_height});
+                rectangle_vertex_ids[3] =
+                    map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {second_vertex.x, second_vertex.y, higher_ceiling_height});
+
+                rectangle_to_triangles(rectangle_vertex_ids, triangle1, triangle2);
+                map_geom_3D.add_triangle(triangle1);
+                map_geom_3D.add_triangle(triangle2);
+            }
         }
     }
 
-    // TODO sector ceilings and floors
+    for (const Sector sector : data_from_wad.sectors) {
+        // TODO sector ceilings and floors
+    }
 
     return map_geom_3D;
 }
