@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cstdint>
 #include <glm/glm.hpp>
 #include <string>
 #include <vector>
@@ -72,7 +73,40 @@ const vector<glm::tvec3<int>> Map_geom_3D::get_all_triangles() const {
  * TODO
  */
 const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
-    return Map_geom_3D{}; // TODO
+    Map_geom_3D map_geom_3D;
+    map_geom_3D.map_name = data_from_wad.map_name;
+
+    for (const Linedef linedef : data_from_wad.linedefs) {
+        if (linedef.sidedef_back == -1) {  // one-sided
+            const int16_t sector_id = data_from_wad.sidedefs[linedef.sidedef_front].sector;
+            const int16_t floor_height = data_from_wad.sectors[sector_id].floor_height;
+            const int16_t ceiling_height = data_from_wad.sectors[sector_id].ceiling_height;
+            const glm::tvec2<int16_t> vertex1 = data_from_wad.vertices[linedef.vertex1];
+            const glm::tvec2<int16_t> vertex2 = data_from_wad.vertices[linedef.vertex2];
+
+            vector<int> rectangle_vertex_ids(4);
+            rectangle_vertex_ids[0] =
+                map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {vertex1.x, vertex1.y, ceiling_height});
+            rectangle_vertex_ids[1] =
+                map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {vertex1.x, vertex1.y, floor_height});
+            rectangle_vertex_ids[2] =
+                map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {vertex2.x, vertex2.y, floor_height});
+            rectangle_vertex_ids[3] =
+                map_geom_3D.get_or_create_id_for_vertex(glm::tvec3<int16_t> {vertex2.x, vertex2.y, ceiling_height});
+
+            glm::tvec3<int> triangle1, triangle2;
+            rectangle_to_triangles(rectangle_vertex_ids, triangle1, triangle2);
+            map_geom_3D.add_triangle(triangle1);
+            map_geom_3D.add_triangle(triangle2);
+        }
+        else {  // two-sided
+            // TODO
+        }
+    }
+
+    // TODO sector ceilings and floors
+
+    return map_geom_3D;
 }
 
 
