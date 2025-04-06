@@ -145,6 +145,37 @@ void write_linedefs_to_file(const vector<Linedef>& linedefs, const fs::path& fil
 }
 
 
+/*
+ * Writes the 3D vertices and triangles into a new file in the 'out/maps/3D' folder.
+ *
+ * The filename is created using the map name and the current date and time.
+ */
+void write_3D_to_file(const Map_geom_3D& map_geom_3D) {
+    const time_t now = time({});
+    char formatted[size("yyyy-mm-dd-hh-mm-ss")];
+    strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
+    const fs::path file_name = fs::path(string("out/maps/3D/") + map_geom_3D.map_name + "_" + formatted + ".obj");
+
+    fs::create_directories("out/maps/3D");
+    ofstream out_file(file_name);
+
+    for (const glm::tvec3<int16_t> vertex : map_geom_3D.get_all_vertices()) {
+        out_file << "v " << vertex.x << " " << vertex.y << " " << vertex.z << "\n";
+    }
+    out_file << endl;
+
+    for (const glm::tvec3<int> triangle : map_geom_3D.get_all_triangles()) {
+        // The vertex references from the 3D object are 0-based indices,
+        // while the .obj format expects 1-based indices.
+        // Therefore, all indices have to be incremented by 1.
+        out_file << "f " << (triangle.x + 1) << " " << (triangle.y + 1) << " " << (triangle.z + 1) << "\n";
+    }
+    out_file << endl;
+
+    out_file.close();
+}
+
+
 
 
 
