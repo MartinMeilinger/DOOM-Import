@@ -74,13 +74,10 @@ const Wad_header extract_wad_header(ifstream& wad_file) {
     }
 
     wad_header.number_of_entries = read_4_bytes_as_uint(wad_file);
-    if (cmdline.debug_output >= 1) {
-        cout << "DEBUG(1): Directory has " << wad_header.number_of_entries << " entries" << endl;
-    }
-
     wad_header.directory_location = read_4_bytes_as_uint(wad_file);
-    if (cmdline.debug_output >= 1) {
-        cout << "DEBUG(1): Directory starts at location " << wad_header.directory_location << endl;
+    if (cmdline.debug_output >= 2) {
+        cout << "DEBUG(2): Directory has " << wad_header.number_of_entries << " entries"
+             << " and starts at location " << wad_header.directory_location << endl;
     }
 
     return wad_header;
@@ -120,14 +117,11 @@ const vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t di
         lump_headers[i].name = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
         if (cmdline.debug_output >= 3) {
             cout << "DEBUG(3): Read lump header "
-                << std::right << setw(4) << i + offset << ":"
-                << " name " << std::left << setw(9) << (lump_headers[i].name + ",")
-                << " lump location " << std::right << setw(8) << lump_headers[i].location << ","
-                << " size " << std::right << setw(5) << lump_headers[i].size << endl;
+                 << std::right << setw(4) << i + offset << ":"
+                 << " name " << std::left << setw(9) << (lump_headers[i].name + ",")
+                 << " lump location " << std::right << setw(8) << lump_headers[i].location << ","
+                 << " size " << std::right << setw(5) << lump_headers[i].size << endl;
         }
-    }
-    if (cmdline.debug_output >= 1) {
-        cout << "DEBUG(1): Read " << n << " lump headers" << endl;
     }
 
     return lump_headers;

@@ -124,6 +124,9 @@ int main(int argc, char** argv) {
     const vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
     const Lump_headers_structured lump_headers_structured = structure_lump_headers(lump_headers);
 
+    if (cmdline.debug_output >= 1) {
+        cout << "DEBUG(1): Writing the 2D geometry of the maps to files" << endl;
+    }
     vector<fs::path> map_filenames(lump_headers_structured.maps.size());
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
         const Map_geom_data map_geom_data = get_map_geom_data(wad_file, lump_headers_structured.maps[i]);
@@ -135,7 +138,7 @@ int main(int argc, char** argv) {
             cout << "DEBUG(3): Wrote " << setw(4) << map_geom_data.vertices.size() << " vertices"
                  << " and " << setw(4) << map_geom_data.linedefs.size() << " linedefs"
                  << " for map " << map_geom_data.map_name
-                 << " to file '" << map_filenames[i] << "'."
+                 << " to file " << map_filenames[i] << "."
                  << " Found " << setw(4) << map_geom_data.sidedefs.size() << " sidedefs"
                  << " and " << setw(3) << map_geom_data.sectors.size() << " sectors." << endl;
         }

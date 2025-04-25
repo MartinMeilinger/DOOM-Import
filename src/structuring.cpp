@@ -44,8 +44,8 @@ const int structure_flat_textures(const vector<Lump_header>& all_lump_headers, i
 const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& all_lump_headers) {
     Lump_headers_structured lump_headers_structured;
 
-    if (cmdline.debug_output >= 3) {
-        cout << "DEBUG(3): Structuring WAD headers" << endl;
+    if (cmdline.debug_output >= 2) {
+        cout << "DEBUG(2): Structuring WAD headers" << endl;
     }
 
     for (int i = 0; i < all_lump_headers.size(); i++) {
@@ -100,20 +100,17 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
             lump_headers_structured.other_stuff.push_back(all_lump_headers[i]);
     }
 
-    if (cmdline.debug_output >= 1) {
-        cout << "DEBUG(1): WAD headers structured" << endl;
-    }
     if (cmdline.debug_output >= 2) {
         cout << "DEBUG(2): After structuring the WAD headers, on top of single lump values, there were:" << endl;
-        cout << "DEBUG(2): " << lump_headers_structured.demos.size() << " demos," << endl;
-        cout << "DEBUG(2): " << lump_headers_structured.maps.size() << " maps," << endl;
-        cout << "DEBUG(2): " << lump_headers_structured.sound_effects_dp.size() << " PC Speaker format sound effects," << endl;
-        cout << "DEBUG(2): " << lump_headers_structured.sound_effects_ds.size() << " PCM Mono sound effects," << endl;
-        cout << "DEBUG(2): " << lump_headers_structured.music.size() << " music tracks," << endl;
-        cout << "DEBUG(2): " << lump_headers_structured.screens.size() << " screens," << endl;
-        cout << "DEBUG(2): " << lump_headers_structured.sprites.size() << " sprites," << endl;
+        cout << "DEBUG(2):\t " << lump_headers_structured.demos.size() << " demos," << endl;
+        cout << "DEBUG(2):\t " << lump_headers_structured.maps.size() << " maps," << endl;
+        cout << "DEBUG(2):\t " << lump_headers_structured.sound_effects_dp.size() << " PC Speaker format sound effects," << endl;
+        cout << "DEBUG(2):\t " << lump_headers_structured.sound_effects_ds.size() << " PCM Mono sound effects," << endl;
+        cout << "DEBUG(2):\t " << lump_headers_structured.music.size() << " music tracks," << endl;
+        cout << "DEBUG(2):\t " << lump_headers_structured.screens.size() << " screens," << endl;
+        cout << "DEBUG(2):\t " << lump_headers_structured.sprites.size() << " sprites," << endl;
 
-        cout << "DEBUG(2): " << lump_headers_structured.wall_textures.size() << " subsections of wall textures, containing ";
+        cout << "DEBUG(2):\t " << lump_headers_structured.wall_textures.size() << " subsections of wall textures, containing ";
         if (lump_headers_structured.wall_textures.size() > 1) {
             int total = 0;
             for (int i = 0; i < lump_headers_structured.wall_textures.size() - 1; i++) {
@@ -129,7 +126,7 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
         }
         cout << " textures," << endl;
 
-        cout << "DEBUG(2): " << lump_headers_structured.flat_textures.size() << " subsections of flat textures, containing ";
+        cout << "DEBUG(2):\t " << lump_headers_structured.flat_textures.size() << " subsections of flat textures, containing ";
         if (lump_headers_structured.flat_textures.size() > 1) {
             int total = 0;
             for (int i = 0; i < lump_headers_structured.flat_textures.size() - 1; i++) {
@@ -145,8 +142,8 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
         }
         cout << " textures," << endl;
 
-        cout << "DEBUG(2): and " << lump_headers_structured.other_stuff.size() << " uncategorized lump headers." << endl;
-        cout << "DEBUG(2): (duplicate lumps in the WAD file have not been de-duplicated)" << endl;
+        cout << "DEBUG(2):\t and " << lump_headers_structured.other_stuff.size() << " uncategorized lump headers." << endl;
+        cout << "DEBUG(2):\t (duplicate lumps in the WAD file have not been de-duplicated)" << endl;
     }
 
     return lump_headers_structured;
