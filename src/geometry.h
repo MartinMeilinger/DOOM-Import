@@ -24,6 +24,7 @@
 
 using std::string, std::vector;
 
+
 class Map_geom_3D {
 private:
     vector<glm::tvec3<int16_t>> vertices;   // the 3D vertices for the .obj file, not the originals from the .wad file
@@ -33,8 +34,8 @@ public:
 
     const int get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex);
     void add_triangle(const glm::tvec3<int>& vertex_ids);
-    const vector<glm::tvec3<int16_t>> get_all_vertices() const;
-    const vector<glm::tvec3<int>> get_all_triangles() const;
+    const vector<glm::tvec3<int16_t>>& get_all_vertices() const;
+    const vector<glm::tvec3<int>>& get_all_triangles() const;
 };
 
 const Map_geom_3D make_3D(const Map_geom_data& data_from_wad);

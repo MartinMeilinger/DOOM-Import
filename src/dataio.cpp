@@ -159,12 +159,12 @@ void write_3D_to_file(const Map_geom_3D& map_geom_3D) {
     fs::create_directories("out/maps/3D");
     ofstream out_file(file_name);
 
-    for (const glm::tvec3<int16_t> vertex : map_geom_3D.get_all_vertices()) {
+    for (const glm::tvec3<int16_t>& vertex : map_geom_3D.get_all_vertices()) {
         out_file << "v " << vertex.x << " " << vertex.y << " " << vertex.z << "\n";
     }
     out_file << endl;
 
-    for (const glm::tvec3<int> triangle : map_geom_3D.get_all_triangles()) {
+    for (const glm::tvec3<int>& triangle : map_geom_3D.get_all_triangles()) {
         // The vertex references from the 3D object are 0-based indices,
         // while the .obj format expects 1-based indices.
         // Therefore, all indices have to be incremented by 1.

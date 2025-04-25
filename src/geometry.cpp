@@ -57,14 +57,14 @@ void Map_geom_3D::add_triangle(const glm::tvec3<int>& vertex_ids) {
 /*
  * Returns all 3D vertices.
  */
-const vector<glm::tvec3<int16_t>> Map_geom_3D::get_all_vertices() const {
+const vector<glm::tvec3<int16_t>>& Map_geom_3D::get_all_vertices() const {
     return vertices;
 }
 
 /*
  * Returns all triangles (0-based indexing on the vertices of this object).
  */
-const vector<glm::tvec3<int>> Map_geom_3D::get_all_triangles() const {
+const vector<glm::tvec3<int>>& Map_geom_3D::get_all_triangles() const {
     return triangles;
 }
 
