@@ -40,9 +40,9 @@ const string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 
 
 
-const fs::path write_vertices_to_file(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name);
+const fs::path write_vertices_to_file_2d(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name);
 
-void write_linedefs_to_file(const vector<Linedef>& linedefs, const fs::path& filename);
+void write_linedefs_to_file_2d(const vector<Linedef>& linedefs, const fs::path& filename);
 
 
 void write_3D_to_file(const Map_geom_3D& map_geom_3D);

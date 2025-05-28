@@ -136,8 +136,8 @@ int main(int argc, char** argv) {
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
         const Map_geom_data map_geom_data = get_map_geom_data(wad_file, lump_headers_structured.maps[i]);
 
-        map_filenames[i] = write_vertices_to_file(map_geom_data.vertices, map_geom_data.map_name);
-        write_linedefs_to_file(map_geom_data.linedefs, map_filenames[i]);
+        map_filenames[i] = write_vertices_to_file_2d(map_geom_data.vertices, map_geom_data.map_name);
+        write_linedefs_to_file_2d(map_geom_data.linedefs, map_filenames[i]);
 
         if (cmdline.debug_output >= 3) {
             cout << "DEBUG(3): Wrote " << setw(4) << map_geom_data.vertices.size() << " vertices"
@@ -149,7 +149,6 @@ int main(int argc, char** argv) {
         }
     }
 
-    // TODO replace 2D stuff with 3D and delete/rename 2D functions (maybe separate folders for 2d/3d?)
     const Map_geom_3D test_E1M1 = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[0]));
     write_3D_to_file(test_E1M1);
     // const Map_geom_3D test_object = make_3D(create_test_object());
