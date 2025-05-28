@@ -46,10 +46,11 @@ static const char args_doc[] = "";
 static const char doc[] = "DOOM Import: Import data from DOOM or DOOM II and export it as .obj files.";
 
 static const argp_option options[] = {
-    // --[opt]          short/const     arg-descr           flag    option-descr
-    { "debug-output",       'd',             0,                 0,  "Increase debug output level, up to 3 times" },
-    { "wad",                'w',        "file",                 0,  "Specify which .wad file to read"},
-    { "wad-file",             0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
+    // --[opt]                      short/const     arg descr            flag   option description
+    { "debug-output",                   'd',             0,                 0,  "Increase debug output level, up to 3 times" },
+    { "print-directory-content",        'c',             0,                 0,  "Print the content of the WAD directory" },
+    { "wad",                            'w',        "file",                 0,  "Specify which .WAD file to read" },
+    { "wad-file",                         0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
     { 0 }
 };
 
@@ -72,10 +73,6 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
     }
 
     switch (key) {
-        case 'w': {
-            cmdline.wad_file_path = arg_no_nl;
-            break;
-        }
         case 'd': {
             if (cmdline.debug_output < 3)
                 cmdline.debug_output++;
@@ -86,6 +83,14 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
                 // However, debug level needs to always be compared with '>=',
                 // to not lose debug level 3 output if the warning has been triggered.
             }
+            break;
+        }
+        case 'c': {
+            cmdline.print_wad_directory_content = true;
+            break;
+        }
+        case 'w': {
+            cmdline.wad_file_path = arg_no_nl;
             break;
         }
         default: return ARGP_ERR_UNKNOWN;

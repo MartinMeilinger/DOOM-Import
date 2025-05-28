@@ -26,6 +26,7 @@ namespace fs = std::filesystem;
  */
 struct Cmdline {
     int debug_output = 0;  // always compare with '>=' (see main argument handling as to why)
+    bool print_wad_directory_content = false;
     fs::path wad_file_path = "";
 };
 

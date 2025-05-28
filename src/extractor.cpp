@@ -115,8 +115,8 @@ const vector<Lump_header> extract_n_lump_headers(ifstream& wad_file, uint32_t di
         lump_headers[i].location = read_4_bytes_as_uint(wad_file);
         lump_headers[i].size = read_4_bytes_as_uint(wad_file);
         lump_headers[i].name = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
-        if (cmdline.debug_output >= 3) {
-            cout << "DEBUG(3): Read lump header "
+        if (cmdline.print_wad_directory_content) {
+            cout << "WAD DIRECTORY CONTENT: Lump header "
                  << std::right << setw(4) << i + offset << ":"
                  << " name " << std::left << setw(9) << (lump_headers[i].name + ",")
                  << " lump location " << std::right << setw(8) << lump_headers[i].location << ","
