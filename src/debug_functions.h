@@ -22,13 +22,20 @@
 
 #include "extractor.h"
 #include "geometry.h"
+#include "polygon_triangulation.h"
 #include "structuring.h"
+
+namespace PT = Polygon_Triangulation;
 
 
 void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured);
 
 const Map_geom_data create_test_object();
 
-void print_Map_geom_3D(const Map_geom_3D map_geom_3D);
+void print_Map_geom_3D(const Map_geom_3D& map_geom_3D);
+
+const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper();
+
+void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list);
 
 #endif // DEBUG_FUNCTIONS

@@ -25,9 +25,11 @@
 #include "debug_functions.h"
 #include "extractor.h"
 #include "geometry.h"
+#include "polygon_triangulation.h"
 #include "structuring.h"
 
 using namespace std;
+namespace PT = Polygon_Triangulation;
 
 // "private" functions
 ostream& operator<<(ostream& out, const glm::tvec3<int16_t> vec);
@@ -239,7 +241,7 @@ const Map_geom_data create_test_object() {
 /*
  * Prints all vertices and triangles of the Map_geom_3D object.
  */
-void print_Map_geom_3D(const Map_geom_3D map_geom_3D) {
+void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) {
     cout << endl << "vertices:" << endl;
     for (auto vert : map_geom_3D.get_all_vertices()) {
         cout << vert << endl;
@@ -248,6 +250,90 @@ void print_Map_geom_3D(const Map_geom_3D map_geom_3D) {
     for (auto tri : map_geom_3D.get_all_triangles()) {
         cout << tri << endl;
     }
+}
+
+/*
+ * Creates an example Doubly_connected_edge_list_creation_helper.
+ */
+const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() {
+    PT::Doubly_connected_edge_list_creation_helper edge_list;
+
+    // begin 4-vertex hole, but don't finish it yet
+    edge_list.add_edge(glm::tvec2<int16_t>{ 7,  6}, glm::tvec2<int16_t>{ 6,  8});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 6,  8}, glm::tvec2<int16_t>{ 8,  8});
+
+    // main boundary
+    edge_list.add_edge(glm::tvec2<int16_t>{ 6, 10}, glm::tvec2<int16_t>{ 3,  8});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 3,  8}, glm::tvec2<int16_t>{ 5,  7});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 5,  7}, glm::tvec2<int16_t>{ 4,  5});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 4,  5}, glm::tvec2<int16_t>{ 2,  6});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 2,  6}, glm::tvec2<int16_t>{ 1,  3});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 1,  3}, glm::tvec2<int16_t>{ 3,  1});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 3,  1}, glm::tvec2<int16_t>{ 6,  2});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 6,  2}, glm::tvec2<int16_t>{ 9,  1});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 9,  1}, glm::tvec2<int16_t>{ 8,  4});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  4}, glm::tvec2<int16_t>{10,  3});
+    edge_list.add_edge(glm::tvec2<int16_t>{10,  3}, glm::tvec2<int16_t>{11,  5});
+    edge_list.add_edge(glm::tvec2<int16_t>{11,  5}, glm::tvec2<int16_t>{ 9,  6});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 9,  6}, glm::tvec2<int16_t>{10, 10});
+    edge_list.add_edge(glm::tvec2<int16_t>{10, 10}, glm::tvec2<int16_t>{ 8,  9});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  9}, glm::tvec2<int16_t>{ 6, 10});
+
+    // continue 4-vertex hole, but still don't finish it
+    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  8}, glm::tvec2<int16_t>{ 9,  7});
+
+    // 3-vertex hole
+    edge_list.add_edge(glm::tvec2<int16_t>{ 3,  4}, glm::tvec2<int16_t>{ 5,  3});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 5,  3}, glm::tvec2<int16_t>{ 4,  2});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 4,  2}, glm::tvec2<int16_t>{ 3,  4});
+
+    // finish 4-vertex hole
+    edge_list.add_edge(glm::tvec2<int16_t>{ 9,  7}, glm::tvec2<int16_t>{ 7,  6});
+
+    return edge_list;
+}
+
+/*
+ * Prints all contents of a Doubly_connected_edge_list.
+ */
+void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) {
+    cout << "doubly connected edge list:" << endl;
+    cout << "  vertices:" << endl;
+    const vector<PT::Vertex>& vertices = doubly_connected_edge_list.get_all_vertices();
+    for (int i = 0; i < vertices.size(); i++) {
+        cout << "\t id: " << setw(2) << i << ", coords: " << setw(5) << vertices[i].x << "/" << setw(5) << vertices[i].y << ","
+             << " incident edge id: " << setw(3) << vertices[i].incident_edge << endl;
+    }
+    cout << "  half edges:" << endl;
+    const vector<PT::Half_edge>& half_edges = doubly_connected_edge_list.get_all_half_edges();
+    for (int i = 0; i < half_edges.size(); i++) {
+        cout << "\t id: " << setw(3) << i << ", origin: " << setw(2) << half_edges[i].origin << ", twin: " << setw(3) << half_edges[i].twin << ","
+             << " next: " << setw(3) << half_edges[i].next << ", previous: " << setw(3) << half_edges[i].previous << ","
+             << " incident face: " << half_edges[i].incident_face << endl;
+    }
+    cout << "  faces:" << endl;
+    const vector<PT::Face>& faces = doubly_connected_edge_list.get_all_faces();
+    for (int i = 0; i < faces.size(); i++) {
+        cout << "\t id: " << i << ", outer component: " << setw(3) << faces[i].outer_component << ","
+             << " inner components: [";
+        const vector<int>& inner_components = faces[i].inner_components;
+        if (!inner_components.empty()) {
+            for (int i = 0; i < inner_components.size() - 1; i++) {
+                cout << setw(3) << inner_components[i] << ", ";
+            }
+            cout << setw(3) << inner_components[inner_components.size() - 1];
+        }
+        cout << "]" << endl;
+    }
+    cout << "  main faces: [";
+    const vector<int>& main_faces = doubly_connected_edge_list.get_main_faces();
+    if (!main_faces.empty()) {
+        for (int i = 0; i < main_faces.size() - 1; i++) {
+            cout << main_faces[i] << ", ";
+        }
+        cout << main_faces[main_faces.size() - 1];
+    }
+    cout << "]" << endl << endl;
 }
 
 /*

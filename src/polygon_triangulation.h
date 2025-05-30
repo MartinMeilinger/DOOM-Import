@@ -111,6 +111,7 @@ namespace Polygon_Triangulation {
         const vector<Vertex>& get_all_vertices() const { return vertices; };
         const vector<Face>& get_all_faces() const { return faces; };
         const vector<Half_edge>& get_all_half_edges() const { return half_edges; };
+        const vector<int> get_main_faces() const { return main_faces; };  // probably only needed for debugging, but whatever
         void add_edge(int origin_id, int destination_id);
     };
 }
