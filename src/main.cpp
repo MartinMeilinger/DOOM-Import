@@ -151,8 +151,9 @@ int main(int argc, char** argv) {
 
     const Map_geom_3D test_E1M1 = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[0]));
     write_3D_to_file(test_E1M1);
-    // const Map_geom_3D test_object = make_3D(create_test_object());
-    // print_Map_geom_3D(test_object);
+    // const Debug::Debug_functions debug;
+    // const Map_geom_3D test_object = make_3D(debug.create_test_object());
+    // debug.print_Map_geom_3D(test_object);
     // write_3D_to_file(test_object);
 
     wad_file.close();

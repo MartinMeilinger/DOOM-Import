@@ -31,10 +31,41 @@
 using namespace std;
 namespace PT = Polygon_Triangulation;
 
-// "private" functions
-ostream& operator<<(ostream& out, const glm::tvec3<int16_t> vec);
-ostream& operator<<(ostream& out, const glm::tvec3<int> vec);
+#ifndef DEBUG_FUNCTIONS
+namespace Debug {
+    // wrapped in a class, so it can be declared as a friend
+    class Debug_functions {
+    private:
+    public:
+        void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured) const;
 
+        const Map_geom_data create_test_object() const;
+
+        void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) const;
+
+        const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() const;
+
+        void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) const;
+    };
+}
+#endif // DEBUG_FUNCTIONS
+
+
+/*
+ * Overloads operator<< for glm::tvec3<int16_t>.
+ */
+ostream& operator<<(ostream& out, const glm::tvec3<int16_t> vec) {
+    out << "(" << vec.x << ", " << vec.y << ", " << vec.z << ")";
+    return out;
+}
+
+/*
+ * Overloads operator<< for glm::tvec3<int>.
+ */
+ostream& operator<<(ostream& out, const glm::tvec3<int> vec) {
+    out << "(" << vec.x << ", " << vec.y << ", " << vec.z << ")";
+    return out;
+}
 
 /*
  * Goes through the lump headers and prints whether they're present/which are present.
@@ -42,7 +73,7 @@ ostream& operator<<(ostream& out, const glm::tvec3<int> vec);
  * Doesn't adhere to debug levels.
  * The checks are not exhaustive.
  */
-void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured) {
+void Debug::Debug_functions::check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured) const {
     cout << "It is here?" << endl;
 
     // single values
@@ -108,7 +139,7 @@ void check_what_lump_headers_are_there(const Lump_headers_structured& lump_heade
  * Only contains the values important for geometry
  * and ignores everything else, for example textures.
  */
-const Map_geom_data create_test_object() {
+const Map_geom_data Debug::Debug_functions::create_test_object() const {
     Map_geom_data test_object;
     test_object.map_name = "test-object";
 
@@ -241,7 +272,7 @@ const Map_geom_data create_test_object() {
 /*
  * Prints all vertices and triangles of the Map_geom_3D object.
  */
-void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) {
+void Debug::Debug_functions::print_Map_geom_3D(const Map_geom_3D& map_geom_3D) const {
     cout << endl << "vertices:" << endl;
     for (auto vert : map_geom_3D.get_all_vertices()) {
         cout << vert << endl;
@@ -255,7 +286,7 @@ void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) {
 /*
  * Creates an example Doubly_connected_edge_list_creation_helper.
  */
-const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() {
+const PT::Doubly_connected_edge_list_creation_helper Debug::Debug_functions::create_test_edge_list_creation_helper() const {
     PT::Doubly_connected_edge_list_creation_helper edge_list;
 
     // begin 4-vertex hole, but don't finish it yet
@@ -296,7 +327,7 @@ const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creat
 /*
  * Prints all contents of a Doubly_connected_edge_list.
  */
-void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) {
+void Debug::Debug_functions::print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) const {
     cout << "doubly connected edge list:" << endl;
     cout << "  vertices:" << endl;
     const vector<PT::Vertex>& vertices = doubly_connected_edge_list.get_all_vertices();
@@ -336,21 +367,6 @@ void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge
     cout << "]" << endl << endl;
 }
 
-/*
- * Overloads operator<< for glm::tvec3<int16_t>.
- */
-ostream& operator<<(ostream& out, const glm::tvec3<int16_t> vec) {
-    out << "(" << vec.x << ", " << vec.y << ", " << vec.z << ")";
-    return out;
-}
-
-/*
- * Overloads operator<< for glm::tvec3<int>.
- */
-ostream& operator<<(ostream& out, const glm::tvec3<int> vec) {
-    out << "(" << vec.x << ", " << vec.y << ", " << vec.z << ")";
-    return out;
-}
 
 
 

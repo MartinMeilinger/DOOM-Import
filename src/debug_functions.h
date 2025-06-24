@@ -28,14 +28,21 @@
 namespace PT = Polygon_Triangulation;
 
 
-void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured);
+namespace Debug {
+    // wrapped in a class, so it can be declared as a friend
+    class Debug_functions {
+    private:
+    public:
+        void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured) const;
 
-const Map_geom_data create_test_object();
+        const Map_geom_data create_test_object() const;
 
-void print_Map_geom_3D(const Map_geom_3D& map_geom_3D);
+        void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) const;
 
-const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper();
+        const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() const;
 
-void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list);
+        void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) const;
+    };
+}
 
 #endif // DEBUG_FUNCTIONS
