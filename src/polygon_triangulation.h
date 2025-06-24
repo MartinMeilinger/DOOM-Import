@@ -29,6 +29,10 @@
 #include <vector>
 
 using std::vector;
+// so I can add debug stuff as a friend
+namespace Debug {
+    class Debug_functions;
+}
 
 
 // namespace PT = Polygon_Triangulation;
@@ -84,6 +88,7 @@ namespace Polygon_Triangulation {
         void split_face(int fresh_half_edge_id);
 
         friend Polygon_Triangulation::Doubly_connected_edge_list;
+        friend Debug::Debug_functions;
     public:
         Doubly_connected_edge_list_creation_helper() {
             // initially blank outer face
@@ -103,6 +108,10 @@ namespace Polygon_Triangulation {
         vector<int> main_faces;
 
         void calculate_vertex_types();
+        void add_edge(int origin_id, int destination_id);
+
+        friend Debug::Debug_functions;
+        const vector<int> get_main_faces() const { return main_faces; };
     public:
         Doubly_connected_edge_list(const Doubly_connected_edge_list_creation_helper& helper)
                 : vertices(helper.vertices), faces(helper.faces), half_edges(helper.half_edges), main_faces{helper.main_face} {
@@ -111,8 +120,7 @@ namespace Polygon_Triangulation {
         const vector<Vertex>& get_all_vertices() const { return vertices; };
         const vector<Face>& get_all_faces() const { return faces; };
         const vector<Half_edge>& get_all_half_edges() const { return half_edges; };
-        const vector<int> get_main_faces() const { return main_faces; };  // probably only needed for debugging, but whatever
-        void add_edge(int origin_id, int destination_id);
+        // void triangulate_and_add_result(Map_geom_3D& map_geom_3D); or something
     };
 }
 
