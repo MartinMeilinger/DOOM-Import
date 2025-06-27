@@ -26,9 +26,10 @@
 
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <utility>  // for std::pair
 #include <vector>
 
-using std::vector;
+using std::vector, std::pair;
 // so I can add debug stuff as a friend
 namespace Debug {
     class Debug_functions;
@@ -86,6 +87,8 @@ namespace Polygon_Triangulation {
         int get_or_create_id_for_vertex(const glm::tvec2<int16_t>& vertex);
         bool is_same_component(int edge1_id, int edge2_id);
         void split_face(int fresh_half_edge_id);
+        pair<bool, int> is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id);
+        bool is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level = true);
 
         friend Polygon_Triangulation::Doubly_connected_edge_list;
         friend Debug::Debug_functions;

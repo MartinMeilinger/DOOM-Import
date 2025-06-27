@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <utility>  // for std::pair
 #include <vector>
 
 #include "polygon_triangulation.h"
@@ -176,6 +177,167 @@ namespace Polygon_Triangulation {
             // as per the assumptions, the inner components of the outer (main) face
             // stay in the outer face, including the now closed edge chain
             /*no-op*/
+        }
+    }
+
+    /*
+     * Checks whether the given vertex is inside the AABB of the face with the given id.
+     * Returns a pair of whether the vertex is inside the AABB and the lowest x coordinate of the face.
+     */
+    pair<bool, int> Doubly_connected_edge_list_creation_helper::is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id) {
+        int x_min = INT_MAX;
+        int x_max = INT_MIN;
+        int y_min = INT_MAX;
+        int y_max = INT_MIN;
+        const int start_edge = faces[face_id].outer_component;
+        int next_edge = start_edge;
+        do {
+            const Vertex& temp_vert = vertices[half_edges[next_edge].origin];
+            x_min = min((int) temp_vert.x, x_min);
+            x_max = max((int) temp_vert.x, x_max);
+            y_min = min((int) temp_vert.y, y_min);
+            y_max = max((int) temp_vert.y, y_max);
+            next_edge = half_edges[next_edge].next;
+        } while (next_edge != start_edge);
+
+        bool is_inside = vertex.x >= x_min && vertex.x <= x_max && vertex.y >= y_min && vertex.y <= y_max;
+        return {is_inside, x_min};
+    }
+
+    /*
+     * Returns whether the given vertex is inside the face with the given id.
+     * If the vertex is inside a HOLE within the face (or a hole of the hole, etc), it is considered OUTSIDE the face.
+     * Since this function recursively calls itself to check the holes, but doesn't want to check the holes for holes,
+     * we have to keep track whether we're in the top-level call or a sub-call of it.
+     */
+    bool Doubly_connected_edge_list_creation_helper::is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level) {
+        // early return is possible if the vertex is guaranteed to be outside the face,
+        // but if it seems to be inside, we have to check whether it's inside a hole
+        // (done at end of method)
+        bool result = false;
+
+        // everything is inside a face without an outer boundary, unless it's inside a hole
+        if (faces[face_id].outer_component == -1) {
+            result = true;
+        }
+        else {
+            // AABB test for early out
+            auto [is_inside_AABB, x_min] = is_inside_AABB_of_face(vertex, face_id);
+            if (!is_inside_AABB) {
+                return false;
+            }
+
+            // ray cast from outside the polygon to the vertex in question:
+            // if an even number of edges are crossed, the vertex is outside,
+            // else it's inside
+            // special attention has to be put on cases where a vertex itself is intersected,
+            // because the ray doesn't intersect the boundary twice there
+            // (it might also not intersect the boundary at all in that point if
+            // it only touches a point, but stays inside/outside the polygon)
+            bool is_inside = false;
+            const glm::tvec2<int> start_point = {x_min - 1, vertex.y}; // point outside the polygon
+            // ray in linear equation standard form: a*x + b*y + c = 0
+            // see: https://en.wikipedia.org/wiki/Linear_equation#Two-point_form
+            const int ray_a = start_point.y - vertex.y;  // yes, that's always 0 here in this case
+            const int ray_b = vertex.x - start_point.x;  // (the order is no typo)
+            const int ray_c = start_point.x * vertex.y - vertex.x * start_point.y;
+            const int start_edge = faces[face_id].outer_component;
+            int next_edge = start_edge;
+            do {
+                // insert both points of the edge;
+                // if they have the same sign, they're on the same side of the ray
+                // and therefore can't intersect the ray;
+                // since checking for a direct hit on a vertex is done on the origin vertex,
+                // the destination vertex will be ignored to not check it twice (hence <= and >=)
+                const Vertex& origin = vertices[half_edges[next_edge].origin];
+                const Vertex& destination = vertices[half_edges[half_edges[next_edge].twin].origin];
+                const int sign_origin = ray_a * origin.x + ray_b * origin.y + ray_c;
+                const int sign_destination = ray_a * destination.x + ray_b * destination.y + ray_c;
+                if (   sign_origin  < 0 && sign_destination <= 0
+                    || sign_origin  > 0 && sign_destination >= 0     // doesn't intersect the edge
+                    || sign_origin == 0 && sign_destination == 0) {  // or is collinear (and penetration check goes to origin on another edge)
+                    next_edge = half_edges[next_edge].next;
+                    continue;  // no penetration
+                }
+
+                // now do the same with the edge as a ray and the search ray as a vector,
+                // because we don't want to count intersections that happen after
+                // the point (that may or may not be inside the polygon) is hit
+                const int edge_ray_a = origin.y - destination.y;
+                const int edge_ray_b = destination.x - origin.x;
+                const int edge_ray_c = origin.x * destination.y - destination.x * origin.y;
+                const int sign_start_point = edge_ray_a * start_point.x + edge_ray_b * start_point.y + edge_ray_c;
+                const int sign_vertex = edge_ray_a * vertex.x + edge_ray_b * vertex.y + edge_ray_c;
+                if (   sign_start_point < 0 && sign_vertex < 0
+                    || sign_start_point > 0 && sign_vertex > 0) {  // collinearity checked above already
+                    next_edge = half_edges[next_edge].next;
+                    continue;  // no penetration
+                }
+
+                // now we have to have exactly one intersection:
+                // - some part of the edge (excluding the destination vertex) has to be on the search ray
+                // - some part of the vector for the search ray has to be on the ray created from the edge
+                // - they are not collinear
+                // -> exactly one intersection
+                // the only special case remaining is a direct intersection with the origin vertex
+                if (sign_origin == 0) {
+                    // direct hit on the origin vertex
+                    // if the destination vertex (which we know is not on the ray at this point)
+                    // and the first vertex that's not on the ray anymore in the other direction
+                    // are both on the same side of the ray, the polygon border is only touched,
+                    // but not penetrated, else it is penetrated
+                    int previous_edge = half_edges[next_edge].previous;
+                    int sign_first_vertex_not_on_ray = 0;
+                    do {
+                        const Vertex& previous_vertex = vertices[half_edges[previous_edge].origin];
+                        sign_first_vertex_not_on_ray = ray_a * previous_vertex.x + ray_b * previous_vertex.y + ray_c;
+                        previous_edge = half_edges[previous_edge].previous;
+                    } while (sign_first_vertex_not_on_ray == 0);
+                    if (   sign_destination < 0 && sign_first_vertex_not_on_ray < 0
+                        || sign_destination > 0 && sign_first_vertex_not_on_ray > 0) {
+                        // polygon border touched, but not penetrated
+                        /* no-op */
+                    }
+                    else {
+                        // polygon border penetrated
+                        is_inside = !is_inside;
+                    }
+                }
+                else {
+                    // regular intersection
+                    is_inside = !is_inside;
+                }
+                next_edge = half_edges[next_edge].next;
+            } while (next_edge != start_edge);
+
+            result = is_inside;
+        }
+
+        if (!result || !top_level) {
+            // if we can say for sure that the vertex is outside, we can just return that
+            // or, if we are in a sub-call, we don't want to continue checking for recursive holes
+            return result;
+        }
+        else {
+            // if we think the vertex might be inside, we have to check the holes,
+            // but only on the top-level call to avoid checking holes for holes
+            // (because that hole of a hole is still a different face than the one we check in the top-level call)
+            for (const int inner_component : faces[face_id].inner_components) {
+                if (is_same_component(inner_component, half_edges[inner_component].twin)) {
+                    // if the edge is in the same component as its twin, it's an unclosed
+                    // edge chain that doesn't form a hole; skip them
+                    continue;
+                }
+                const int inner_face = half_edges[inner_component].incident_face != face_id
+                                ? half_edges[inner_component].incident_face
+                                : half_edges[half_edges[inner_component].twin].incident_face;
+                if (is_inside_polygon_face(vertex, inner_face, false)) {
+                    // if the vertex is inside a hole, it's not inside this face
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 
