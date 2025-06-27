@@ -42,7 +42,20 @@ namespace Debug {
         const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() const;
 
         void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) const;
+
+        void test_is_inside_polygon_face() const;
     };
 }
 
 #endif // DEBUG_FUNCTIONS
+
+
+
+
+
+
+
+
+
+
+

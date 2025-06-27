@@ -155,6 +155,7 @@ int main(int argc, char** argv) {
     // const Map_geom_3D test_object = make_3D(debug.create_test_object());
     // debug.print_Map_geom_3D(test_object);
     // write_3D_to_file(test_object);
+    // debug.test_is_inside_polygon_face();
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {

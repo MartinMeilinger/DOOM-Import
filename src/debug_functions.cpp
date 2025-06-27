@@ -46,6 +46,8 @@ namespace Debug {
         const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() const;
 
         void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) const;
+
+        void test_is_inside_polygon_face() const;
     };
 }
 #endif // DEBUG_FUNCTIONS
@@ -366,6 +368,56 @@ void Debug::Debug_functions::print_edge_list(const PT::Doubly_connected_edge_lis
     }
     cout << "]" << endl << endl;
 }
+
+/*
+ * Tests the member function is_inside_polygon_face() of Doubly_connected_edge_list_creation_helper.
+ */
+void Debug::Debug_functions::test_is_inside_polygon_face() const {
+    PT::Doubly_connected_edge_list_creation_helper edge_list;
+
+    // outer boundary
+    edge_list.add_edge(glm::tvec2<int16_t>{ 5, 10}, glm::tvec2<int16_t>{ 2,  6});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 2,  6}, glm::tvec2<int16_t>{ 2,  4});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 2,  4}, glm::tvec2<int16_t>{ 5,  4});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 5,  4}, glm::tvec2<int16_t>{ 8,  2});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  2}, glm::tvec2<int16_t>{ 8,  4});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  4}, glm::tvec2<int16_t>{ 8,  6});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  6}, glm::tvec2<int16_t>{ 5, 10});
+
+    // hole
+    edge_list.add_edge(glm::tvec2<int16_t>{ 5,  8}, glm::tvec2<int16_t>{ 6,  6});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 6,  6}, glm::tvec2<int16_t>{ 4,  6});
+    edge_list.add_edge(glm::tvec2<int16_t>{ 4,  6}, glm::tvec2<int16_t>{ 5,  8});
+
+    vector<glm::tvec2<int16_t>> test_points(12);
+    vector<bool> expected_results(12);
+    test_points[0] = {3, 9};   expected_results[0]  = false;
+    test_points[1] = {5, 9};   expected_results[1]  = true;
+    test_points[2] = {7, 9};   expected_results[2]  = false;
+    test_points[3] = {5, 7};   expected_results[3]  = false;
+    test_points[4] = {10, 6};  expected_results[4]  = false;
+    test_points[5] = {3, 5};   expected_results[5]  = true;
+    test_points[6] = {5, 5};   expected_results[6]  = true;
+    test_points[7] = {1, 4};   expected_results[7]  = false;
+    test_points[8] = {7, 4};   expected_results[8]  = true;
+    test_points[9] = {10, 4};  expected_results[9]  = false;
+    test_points[10] = {4, 3};  expected_results[10] = false;
+    test_points[11] = {4, 1};  expected_results[11] = false;
+
+    for (int i = 0; i < test_points.size(); i++) {
+        const bool result = edge_list.is_inside_polygon_face(test_points[i], edge_list.main_face);
+        cout << "point (" << setw(2) << test_points[i].x << ", " << setw(2) << test_points[i].y
+             << ") is " << (result ? "inside  " : "outside ") << "the polygon, which is "
+             << (result == expected_results[i] ? "correct." : "NOT CORRECT!!!") << endl;
+    }
+}
+
+
+
+
+
+
+
 
 
 
