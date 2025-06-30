@@ -85,11 +85,11 @@ namespace Polygon_Triangulation {
         int main_face = -1;
 
         int get_or_create_id_for_vertex(const glm::tvec2<int16_t>& vertex);
-        bool is_same_component(int edge1_id, int edge2_id);
+        bool is_same_component(int edge1_id, int edge2_id) const;
         void split_face(int fresh_half_edge_id);
-        pair<bool, int> is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id);
-        bool is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level = true);
-        int get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex, int next_face_to_check = 0);
+        pair<bool, int> is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id) const;
+        bool is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level = true) const;
+        int get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex, int next_face_to_check = 0) const;
 
         friend Polygon_Triangulation::Doubly_connected_edge_list;
         friend Debug::Debug_functions;

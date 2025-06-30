@@ -62,7 +62,7 @@ namespace Polygon_Triangulation {
      * this method will only be called in situations where this is not the case,
      * or where this behavior is intentional/acceptable.
      */
-    bool Doubly_connected_edge_list_creation_helper::is_same_component(int edge1_id, int edge2_id) {
+    bool Doubly_connected_edge_list_creation_helper::is_same_component(int edge1_id, int edge2_id) const {
         if (edge1_id == edge2_id)
             return true;
         if (edge1_id == -1 || edge2_id == -1) {
@@ -184,7 +184,7 @@ namespace Polygon_Triangulation {
      * Checks whether the given vertex is inside the AABB of the face with the given id.
      * Returns a pair of whether the vertex is inside the AABB and the lowest x coordinate of the face.
      */
-    pair<bool, int> Doubly_connected_edge_list_creation_helper::is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id) {
+    pair<bool, int> Doubly_connected_edge_list_creation_helper::is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id) const {
         int x_min = INT_MAX;
         int x_max = INT_MIN;
         int y_min = INT_MAX;
@@ -210,7 +210,7 @@ namespace Polygon_Triangulation {
      * Since this function recursively calls itself to check the holes, but doesn't want to check the holes for holes,
      * we have to keep track whether we're in the top-level call or a sub-call of it.
      */
-    bool Doubly_connected_edge_list_creation_helper::is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level) {
+    bool Doubly_connected_edge_list_creation_helper::is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level) const {
         // early return is possible if the vertex is guaranteed to be outside the face,
         // but if it seems to be inside, we have to check whether it's inside a hole
         // (done at end of method)
@@ -346,7 +346,7 @@ namespace Polygon_Triangulation {
      * next_face_to_check (defaults to 0) is used to recursively descend through the possible faces
      * with depth-first search that is prefaced with AABB tests to cull unnecessary branches.
      */
-    int Doubly_connected_edge_list_creation_helper::get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex, int next_face_to_check) {
+    int Doubly_connected_edge_list_creation_helper::get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex, int next_face_to_check) const {
         // is it inside this face
         if (is_inside_polygon_face(vertex, next_face_to_check)) {
             return next_face_to_check;
