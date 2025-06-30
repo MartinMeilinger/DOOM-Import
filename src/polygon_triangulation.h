@@ -79,10 +79,9 @@ namespace Polygon_Triangulation {
         vector<Face> faces;
         vector<Half_edge> half_edges;
 
-        // the ID for the face that we want to triangulate
+        // the ID(s) of the face(s) that we want to triangulate
         // will be set based on the direction of the edges in add_edge(...)
-        // -1 if its boundary hasn't been completed yet
-        int main_face = -1;
+        vector<int> main_faces;
 
         int get_or_create_id_for_vertex(const glm::tvec2<int16_t>& vertex);
         bool is_same_component(int edge1_id, int edge2_id) const;
@@ -107,8 +106,8 @@ namespace Polygon_Triangulation {
         vector<Face> faces;
         vector<Half_edge> half_edges;
 
-        // the IDs for the face(s) that we want to triangulate
-        // might contain multiple IDs after splitting the polygon into monotone pieces
+        // the IDs for the faces that we want to triangulate
+        // can increase in size due to splitting the polygon into monotone pieces
         vector<int> main_faces;
 
         void calculate_vertex_types();
@@ -118,7 +117,7 @@ namespace Polygon_Triangulation {
         const vector<int> get_main_faces() const { return main_faces; };
     public:
         Doubly_connected_edge_list(const Doubly_connected_edge_list_creation_helper& helper)
-                : vertices(helper.vertices), faces(helper.faces), half_edges(helper.half_edges), main_faces{helper.main_face} {
+                : vertices(helper.vertices), faces(helper.faces), half_edges(helper.half_edges), main_faces(helper.main_faces) {
             calculate_vertex_types();
         };
         const vector<Vertex>& get_all_vertices() const { return vertices; };

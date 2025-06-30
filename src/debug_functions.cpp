@@ -405,7 +405,7 @@ void Debug::Debug_functions::test_is_inside_polygon_face() const {
     test_points[11] = {4, 1};  expected_results[11] = false;
 
     for (int i = 0; i < test_points.size(); i++) {
-        const bool result = edge_list.is_inside_polygon_face(test_points[i], edge_list.main_face);
+        const bool result = edge_list.is_inside_polygon_face(test_points[i], edge_list.main_faces[0]);
         cout << "point (" << setw(2) << test_points[i].x << ", " << setw(2) << test_points[i].y
              << ") is " << (result ? "inside  " : "outside ") << "the polygon, which is "
              << (result == expected_results[i] ? "correct." : "NOT CORRECT!!!") << endl;

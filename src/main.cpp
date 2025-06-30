@@ -154,6 +154,10 @@ int main(int argc, char** argv) {
     // const Debug::Debug_functions debug;
     // const Map_geom_3D test_object = make_3D(debug.create_test_object());
     // debug.print_Map_geom_3D(test_object);
+    // cout << endl;
+    // const Polygon_Triangulation::Doubly_connected_edge_list edge_list(debug.create_test_edge_list_creation_helper());
+    // debug.print_edge_list(edge_list);
+    // cout << endl;
     // write_3D_to_file(test_object);
     // debug.test_is_inside_polygon_face();
 
