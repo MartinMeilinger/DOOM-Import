@@ -342,6 +342,38 @@ namespace Polygon_Triangulation {
     }
 
     /*
+     * Returns the id of the face that the vertex is in.
+     * next_face_to_check (defaults to 0) is used to recursively descend through the possible faces
+     * with depth-first search that is prefaced with AABB tests to cull unnecessary branches.
+     */
+    int Doubly_connected_edge_list_creation_helper::get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex, int next_face_to_check) {
+        // is it inside this face
+        if (is_inside_polygon_face(vertex, next_face_to_check)) {
+            return next_face_to_check;
+        }
+
+        // depth-first search through this face's holes
+        for (const int component : faces[next_face_to_check].inner_components) {
+            if (is_same_component(component, half_edges[component].twin)) {
+                // if the edge is in the same component as its twin, it's an unclosed
+                // edge chain that doesn't form a hole; skip them
+                continue;
+            }
+            const int face_id = half_edges[component].incident_face == next_face_to_check
+                                ? half_edges[half_edges[component].twin].incident_face
+                                : half_edges[component].incident_face;
+            if (is_inside_AABB_of_face(vertex, face_id).first) {
+                const int id = get_face_id_for_vertex(vertex, face_id);
+                if (id != -1) {
+                    return id;
+                }
+            }
+        }
+
+        return -1; // not inside this face or any of its holes
+    }
+
+    /*
      * Adds the edge as twin half-edges.
      *
      * IMPORTANT ASSUMPTIONS:
