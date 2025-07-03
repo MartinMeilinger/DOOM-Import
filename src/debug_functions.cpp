@@ -15,6 +15,7 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <iomanip>
@@ -44,6 +45,8 @@ namespace Debug {
         void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) const;
 
         const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() const;
+
+        void test_edge_list_creation() const;
 
         void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) const;
 
@@ -287,6 +290,9 @@ void Debug::Debug_functions::print_Map_geom_3D(const Map_geom_3D& map_geom_3D) c
 
 /*
  * Creates an example Doubly_connected_edge_list_creation_helper.
+ * If you want to visualize the result,
+ * I recommend using squared paper to draw the vertices and edges.
+ * The dimensions are ca. 25x18 units and all coordinates are in the positive.
  */
 const PT::Doubly_connected_edge_list_creation_helper Debug::Debug_functions::create_test_edge_list_creation_helper() const {
     PT::Doubly_connected_edge_list_creation_helper edge_list;
@@ -294,6 +300,30 @@ const PT::Doubly_connected_edge_list_creation_helper Debug::Debug_functions::cre
     // begin 4-vertex hole, but don't finish it yet
     edge_list.add_edge(glm::tvec2<int16_t>{ 7,  6}, glm::tvec2<int16_t>{ 6,  8});
     edge_list.add_edge(glm::tvec2<int16_t>{ 6,  8}, glm::tvec2<int16_t>{ 8,  8});
+
+    // begin outer boundary of the surrounding polygon on the right
+    // in two different parts to test merging them later
+    // part 1
+    edge_list.add_edge(glm::tvec2<int16_t>{12, 11}, glm::tvec2<int16_t>{12,  9});
+    edge_list.add_edge(glm::tvec2<int16_t>{12,  9}, glm::tvec2<int16_t>{12,  7});
+    // part 2
+    edge_list.add_edge(glm::tvec2<int16_t>{23,  7}, glm::tvec2<int16_t>{19, 11});
+    edge_list.add_edge(glm::tvec2<int16_t>{19, 11}, glm::tvec2<int16_t>{19, 13});
+    edge_list.add_edge(glm::tvec2<int16_t>{19, 13}, glm::tvec2<int16_t>{18, 16});
+
+    // surrounded polygon on the right
+    edge_list.add_edge(glm::tvec2<int16_t>{15, 10}, glm::tvec2<int16_t>{17, 10});
+    edge_list.add_edge(glm::tvec2<int16_t>{17, 10}, glm::tvec2<int16_t>{17, 12});
+    edge_list.add_edge(glm::tvec2<int16_t>{17, 12}, glm::tvec2<int16_t>{16, 13});
+    edge_list.add_edge(glm::tvec2<int16_t>{16, 13}, glm::tvec2<int16_t>{15, 12});
+    edge_list.add_edge(glm::tvec2<int16_t>{15, 12}, glm::tvec2<int16_t>{15, 10});
+
+    // hole between the polygons on the right
+    edge_list.add_edge(glm::tvec2<int16_t>{18,  9}, glm::tvec2<int16_t>{14,  9});
+    edge_list.add_edge(glm::tvec2<int16_t>{14,  9}, glm::tvec2<int16_t>{14, 11});
+    edge_list.add_edge(glm::tvec2<int16_t>{14, 11}, glm::tvec2<int16_t>{14, 14});
+    edge_list.add_edge(glm::tvec2<int16_t>{14, 14}, glm::tvec2<int16_t>{17, 15});
+    edge_list.add_edge(glm::tvec2<int16_t>{17, 15}, glm::tvec2<int16_t>{18,  9});
 
     // main boundary
     edge_list.add_edge(glm::tvec2<int16_t>{ 6, 10}, glm::tvec2<int16_t>{ 3,  8});
@@ -323,7 +353,209 @@ const PT::Doubly_connected_edge_list_creation_helper Debug::Debug_functions::cre
     // finish 4-vertex hole
     edge_list.add_edge(glm::tvec2<int16_t>{ 9,  7}, glm::tvec2<int16_t>{ 7,  6});
 
+    // finish surrounding polygon on the right
+    // merge at top
+    edge_list.add_edge(glm::tvec2<int16_t>{18, 16}, glm::tvec2<int16_t>{15, 16});
+    edge_list.add_edge(glm::tvec2<int16_t>{15, 16}, glm::tvec2<int16_t>{13, 16});
+    edge_list.add_edge(glm::tvec2<int16_t>{13, 16}, glm::tvec2<int16_t>{12, 11});
+    // close at its bottom
+    // the multiple vertices in a row a for testing collinearity stuff
+    edge_list.add_edge(glm::tvec2<int16_t>{12,  7}, glm::tvec2<int16_t>{14,  7});
+    edge_list.add_edge(glm::tvec2<int16_t>{14,  7}, glm::tvec2<int16_t>{16,  7});
+    edge_list.add_edge(glm::tvec2<int16_t>{16,  7}, glm::tvec2<int16_t>{18,  7});
+    edge_list.add_edge(glm::tvec2<int16_t>{18,  7}, glm::tvec2<int16_t>{20,  7});
+    edge_list.add_edge(glm::tvec2<int16_t>{20,  7}, glm::tvec2<int16_t>{22,  6});
+    edge_list.add_edge(glm::tvec2<int16_t>{22,  6}, glm::tvec2<int16_t>{23,  7});
+
     return edge_list;
+}
+
+/*
+ * Tests the creation of a Doubly_connected_edge_list by using the helper returned from
+ * create_test_edge_list_creation_helper() and checking the resulting edge_list.
+ */
+void Debug::Debug_functions::test_edge_list_creation() const {
+    const PT::Doubly_connected_edge_list_creation_helper edge_list_helper = create_test_edge_list_creation_helper();
+    const PT::Doubly_connected_edge_list edge_list(edge_list_helper);
+
+    // print_edge_list(edge_list);
+    // cout << endl;
+
+    cout << "The test edge list has " << edge_list.vertices.size() << " vertices,\t\t\t\t\t which is "
+         << (edge_list.vertices.size() == 46 ? "correct." : "NOT CORRECT!!!") << endl;
+    cout << "The test edge list has " << edge_list.half_edges.size() << " half-edges,\t\t\t\t\t which is "
+         << (edge_list.half_edges.size() == 92 ? "correct." : "NOT CORRECT!!!") << endl;
+    cout << "The test edge list has " << edge_list.faces.size() << " faces (including the outer face),\t\t which is "
+         << (edge_list.faces.size() == 7 ? "correct." : "NOT CORRECT!!!") << endl;
+    cout << "Out of those faces, " << edge_list.main_faces.size() << " are main faces,\t\t\t\t\t which is "
+         << (edge_list.main_faces.size() == 3 ? "correct." : "NOT CORRECT!!!") << endl;
+    cout << "The outer face has " << edge_list.faces[0].inner_components.size() << " inner components,\t\t\t\t\t which is "
+         << (edge_list.faces[0].inner_components.size() == 2 ? "correct." : "NOT CORRECT!!!") << endl;
+
+    if (edge_list.main_faces.size() == 3) {
+        cout << "The main faces have "
+             << edge_list.faces[edge_list.main_faces[0]].inner_components.size() << ", "
+             << edge_list.faces[edge_list.main_faces[1]].inner_components.size() << " and "
+             << edge_list.faces[edge_list.main_faces[2]].inner_components.size()
+             << " inner components, respectively,\t\t which is ";
+        vector<int> inner_component_count(5);  // (initialized to zeros, with some buffer)
+        for (const int main_face : edge_list.main_faces) {
+            inner_component_count[edge_list.faces[main_face].inner_components.size()]++;
+        }
+        if (   inner_component_count[0] == 1
+            && inner_component_count[1] == 1
+            && inner_component_count[2] == 1
+            && inner_component_count[3] == 0
+            && inner_component_count[4] == 0) {
+            // one main face has 0 inner components, another 1, and the remaining face has 2
+            cout << "correct." << endl;
+        }
+        else {
+            cout << "NOT CORRECT!!!" << endl;
+        }
+    }
+
+    if (edge_list.faces.size() - edge_list.main_faces.size() == 4) {
+        vector<int> non_main_faces;
+        non_main_faces.reserve(4);
+        for (int face = 0; face < edge_list.faces.size(); face++) {
+            if (find(edge_list.main_faces.begin(), edge_list.main_faces.end(), face) != edge_list.main_faces.end()) {
+                continue;  // skip main faces
+            }
+            non_main_faces.emplace_back(face);
+        }
+        cout << "The non-main faces have "
+             << edge_list.faces[non_main_faces[0]].inner_components.size() << ", "
+             << edge_list.faces[non_main_faces[1]].inner_components.size() << ", "
+             << edge_list.faces[non_main_faces[2]].inner_components.size() << " and "
+             << edge_list.faces[non_main_faces[3]].inner_components.size()
+             << " inner components, respectively,\t which is ";
+        vector<int> inner_component_count(5);  // (initialized to zeros, with some buffer)
+        for (const int face : non_main_faces) {
+            inner_component_count[edge_list.faces[face].inner_components.size()]++;
+        }
+        if (   inner_component_count[0] == 2
+            && inner_component_count[1] == 1
+            && inner_component_count[2] == 1
+            && inner_component_count[3] == 0
+            && inner_component_count[4] == 0) {
+            // two non-main faces have 0 inner components, one has 1 and the other has 2
+            cout << "correct." << endl;
+        }
+        else {
+            cout << "NOT CORRECT!!!" << endl;
+        }
+    }
+
+    cout << endl;
+    cout << "Checking whether the incident edges of the vertices actually have that vertex as their origin... \t" << std::flush;
+    int fail_count = 0;
+    for (int vertex_id = 0; vertex_id < edge_list.vertices.size(); vertex_id++) {
+        const int incident_edge = edge_list.vertices[vertex_id].incident_edge;
+        const int origin = edge_list.half_edges[incident_edge].origin;
+        if (vertex_id != origin) {
+            cout << endl << "FAIL: Incident edge " << setw(2) << incident_edge << " of vertex " << setw(2) << vertex_id
+                 << " has vertex id " << setw(2) << origin << " as origin!" << std::flush;
+            fail_count++;
+        }
+    }
+    if (fail_count == 0) {
+        cout << "Success." << endl;
+    }
+    else {
+        cout << endl << "There were " << fail_count << " failures!!" << endl;
+    }
+
+    cout << "Checking whether the twin half-edge of the twin half-edge is the half-edge itself... \t\t\t" << std::flush;
+    fail_count = 0;
+    for (int edge_id = 0; edge_id < edge_list.half_edges.size(); edge_id++) {
+        const int twin_of_twin = edge_list.half_edges[edge_list.half_edges[edge_id].twin].twin;
+        if (edge_id != twin_of_twin) {
+            cout << endl << "FAIL: The twin of the twin of the half-edge " << setw(2) << edge_id
+                 << " is the half-edge with ID " << setw(2) << twin_of_twin << "!" << std::flush;
+            fail_count++;
+        }
+    }
+    if (fail_count == 0) {
+        cout << "Success." << endl;
+    }
+    else {
+        cout << endl << "There were " << fail_count << " failures!!" << endl;
+    }
+
+    cout << "Checking whether the previous half-edge of the next half-edge is the half-edge itself... \t\t" << std::flush;
+    fail_count = 0;
+    for (int edge_id = 0; edge_id < edge_list.half_edges.size(); edge_id++) {
+        const int previous_of_next = edge_list.half_edges[edge_list.half_edges[edge_id].next].previous;
+        if (edge_id != previous_of_next) {
+            cout << endl << "FAIL: The previous of the next of the half-edge " << setw(2) << edge_id
+                 << " is the half-edge with ID " << setw(2) << previous_of_next << "!" << std::flush;
+            fail_count++;
+        }
+    }
+    if (fail_count == 0) {
+        cout << "Success." << endl;
+    }
+    else {
+        cout << endl << "There were " << fail_count << " failures!!" << endl;
+    }
+
+    cout << "Checking whether the next half-edge of the previous half-edge is the half-edge itself... \t\t" << std::flush;
+    fail_count = 0;
+    for (int edge_id = 0; edge_id < edge_list.half_edges.size(); edge_id++) {
+        const int next_of_previous = edge_list.half_edges[edge_list.half_edges[edge_id].previous].next;
+        if (edge_id != next_of_previous) {
+            cout << endl << "FAIL: The next of the previous of the half-edge " << setw(2) << edge_id
+                 << " is the half-edge with ID " << setw(2) << next_of_previous << "!" << std::flush;
+            fail_count++;
+        }
+    }
+    if (fail_count == 0) {
+        cout << "Success." << endl;
+    }
+    else {
+        cout << endl << "There were " << fail_count << " failures!!" << endl;
+    }
+
+    // no unclosed components
+    cout << "Checking whether the incident face of the twin half-edge is a different face... \t\t\t" << std::flush;
+    fail_count = 0;
+    for (int edge_id = 0; edge_id < edge_list.half_edges.size(); edge_id++) {
+        const int incident_face = edge_list.half_edges[edge_id].incident_face;
+        const int incident_face_of_twin = edge_list.half_edges[edge_list.half_edges[edge_id].twin].incident_face;
+        if (incident_face == incident_face_of_twin) {
+            cout << endl << "FAIL: The incident face of the half-edge " << setw(2) << edge_id
+                 << " is " << incident_face << ", which is the same for the half-edge's twin!" << std::flush;
+            fail_count++;
+        }
+    }
+    if (fail_count == 0) {
+        cout << "Success." << endl;
+    }
+    else {
+        cout << endl << "There were " << fail_count << " failures!!" << endl;
+    }
+
+    cout << "Checking whether the faces don't include their boundary as an inner component... \t\t\t" << std::flush;
+    fail_count = 0;
+    for (int face = 0; face < edge_list.faces.size(); face++) {
+        for (const int component : edge_list.faces[face].inner_components) {
+            if (   edge_list_helper.is_same_component(component, edge_list.faces[face].outer_component)
+                || edge_list_helper.is_same_component(edge_list.half_edges[component].twin, edge_list.faces[face].outer_component)) {
+                cout << endl << "FAIL: The face " << face
+                     << " has its boundary as an inner component!" << std::flush;
+                fail_count++;
+            }
+        }
+    }
+    if (fail_count == 0) {
+        cout << "Success." << endl;
+    }
+    else {
+        cout << endl << "There were " << fail_count << " failures!!" << endl;
+    }
+
+    // TODO: check vertex types once that is implemented
 }
 
 /*
@@ -370,44 +602,63 @@ void Debug::Debug_functions::print_edge_list(const PT::Doubly_connected_edge_lis
 }
 
 /*
- * Tests the member function is_inside_polygon_face() of Doubly_connected_edge_list_creation_helper.
+ * Tests the member function is_inside_polygon_face() of Doubly_connected_edge_list_creation_helper,
+ * using create_test_edge_list_creation_helper() for the test cases.
  */
 void Debug::Debug_functions::test_is_inside_polygon_face() const {
-    PT::Doubly_connected_edge_list_creation_helper edge_list;
+    PT::Doubly_connected_edge_list_creation_helper edge_list = create_test_edge_list_creation_helper();
 
-    // outer boundary
-    edge_list.add_edge(glm::tvec2<int16_t>{ 5, 10}, glm::tvec2<int16_t>{ 2,  6});
-    edge_list.add_edge(glm::tvec2<int16_t>{ 2,  6}, glm::tvec2<int16_t>{ 2,  4});
-    edge_list.add_edge(glm::tvec2<int16_t>{ 2,  4}, glm::tvec2<int16_t>{ 5,  4});
-    edge_list.add_edge(glm::tvec2<int16_t>{ 5,  4}, glm::tvec2<int16_t>{ 8,  2});
-    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  2}, glm::tvec2<int16_t>{ 8,  4});
-    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  4}, glm::tvec2<int16_t>{ 8,  6});
-    edge_list.add_edge(glm::tvec2<int16_t>{ 8,  6}, glm::tvec2<int16_t>{ 5, 10});
+    vector<glm::tvec2<int16_t>> test_points(25);
+    vector<bool> expected_results(25);
+    // outside
+    test_points[0] =  { 3,  7};
+    test_points[1] =  { 4,  6};
+    test_points[2] =  { 5, 13};
+    test_points[3] =  { 6,  1};
+    test_points[4] =  { 9, 17};
+    test_points[5] =  {11,  1};
+    test_points[6] =  {11,  7};
+    test_points[7] =  {11,  9};
+    test_points[8] =  {12,  5};
+    test_points[9] =  {24,  4};
+    test_points[10] = {24,  7};
+    // in holes
+    test_points[11] = { 4,  3};
+    test_points[12] = { 7,  7};
+    test_points[13] = {16, 14};
 
-    // hole
-    edge_list.add_edge(glm::tvec2<int16_t>{ 5,  8}, glm::tvec2<int16_t>{ 6,  6});
-    edge_list.add_edge(glm::tvec2<int16_t>{ 6,  6}, glm::tvec2<int16_t>{ 4,  6});
-    edge_list.add_edge(glm::tvec2<int16_t>{ 4,  6}, glm::tvec2<int16_t>{ 5,  8});
+    for(int i = 0; i <= 13; i++) {
+        expected_results[i] = false;
+    }
 
-    vector<glm::tvec2<int16_t>> test_points(12);
-    vector<bool> expected_results(12);
-    test_points[0] = {3, 9};   expected_results[0]  = false;
-    test_points[1] = {5, 9};   expected_results[1]  = true;
-    test_points[2] = {7, 9};   expected_results[2]  = false;
-    test_points[3] = {5, 7};   expected_results[3]  = false;
-    test_points[4] = {10, 6};  expected_results[4]  = false;
-    test_points[5] = {3, 5};   expected_results[5]  = true;
-    test_points[6] = {5, 5};   expected_results[6]  = true;
-    test_points[7] = {1, 4};   expected_results[7]  = false;
-    test_points[8] = {7, 4};   expected_results[8]  = true;
-    test_points[9] = {10, 4};  expected_results[9]  = false;
-    test_points[10] = {4, 3};  expected_results[10] = false;
-    test_points[11] = {4, 1};  expected_results[11] = false;
+    // inside main polygons
+    test_points[14] = { 2,  3};
+    test_points[15] = { 5,  8};
+    test_points[16] = { 6,  4};
+    test_points[17] = { 9,  4};
+    test_points[18] = { 9,  8};
+    test_points[19] = {13,  9};
+    test_points[20] = {16,  8};
+    test_points[21] = {16, 11};
+    test_points[22] = {16, 12};
+    test_points[23] = {18, 12};
+    test_points[24] = {22,  7};
+
+    for(int i = 14; i < test_points.size(); i++) {
+        expected_results[i] = true;
+    }
 
     for (int i = 0; i < test_points.size(); i++) {
-        const bool result = edge_list.is_inside_polygon_face(test_points[i], edge_list.main_faces[0]);
-        cout << "point (" << setw(2) << test_points[i].x << ", " << setw(2) << test_points[i].y
-             << ") is " << (result ? "inside  " : "outside ") << "the polygon, which is "
+        bool result = false;
+        for (const int main_face : edge_list.main_faces) {
+            result = edge_list.is_inside_polygon_face(test_points[i], main_face);
+            if (result) {
+                break;
+            }
+        }
+
+        cout << "The test point (" << setw(2) << test_points[i].x << ", " << setw(2) << test_points[i].y
+             << ") is " << (result ? "inside    a main face  " : "outside all main faces ") << "of the test polygons, which is "
              << (result == expected_results[i] ? "correct." : "NOT CORRECT!!!") << endl;
     }
 }
