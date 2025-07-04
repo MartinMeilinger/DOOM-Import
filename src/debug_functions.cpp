@@ -20,6 +20,7 @@
 #include <glm/glm.hpp>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -69,6 +70,30 @@ ostream& operator<<(ostream& out, const glm::tvec3<int16_t> vec) {
  */
 ostream& operator<<(ostream& out, const glm::tvec3<int> vec) {
     out << "(" << vec.x << ", " << vec.y << ", " << vec.z << ")";
+    return out;
+}
+
+/*
+ * Overloads operator<< for Polygon_Triangulation::Vertex_type.
+ */
+ostream& operator<<(ostream& out, const PT::Vertex_type vertex_type) {
+    switch (vertex_type) {
+    case PT::Vertex_type::START:
+        out << "START";
+        break;
+    case PT::Vertex_type::END:
+        out << "END";
+        break;
+    case PT::Vertex_type::SPLIT:
+        out << "SPLIT";
+        break;
+    case PT::Vertex_type::MERGE:
+        out << "MERGE";
+        break;
+    case PT::Vertex_type::REGULAR:
+        out << "REGULAR";
+        break;
+    }
     return out;
 }
 
@@ -381,15 +406,15 @@ void Debug::Debug_functions::test_edge_list_creation() const {
     // print_edge_list(edge_list);
     // cout << endl;
 
-    cout << "The test edge list has " << edge_list.vertices.size() << " vertices,\t\t\t\t\t which is "
+    cout << "The test edge list has " << edge_list.vertices.size() << " vertices,\t\t\t\t\t\t\t\t\t which is "
          << (edge_list.vertices.size() == 46 ? "correct." : "NOT CORRECT!!!") << endl;
-    cout << "The test edge list has " << edge_list.half_edges.size() << " half-edges,\t\t\t\t\t which is "
+    cout << "The test edge list has " << edge_list.half_edges.size() << " half-edges,\t\t\t\t\t\t\t\t\t which is "
          << (edge_list.half_edges.size() == 92 ? "correct." : "NOT CORRECT!!!") << endl;
-    cout << "The test edge list has " << edge_list.faces.size() << " faces (including the outer face),\t\t which is "
+    cout << "The test edge list has " << edge_list.faces.size() << " faces (including the outer face),\t\t\t\t\t\t which is "
          << (edge_list.faces.size() == 7 ? "correct." : "NOT CORRECT!!!") << endl;
-    cout << "Out of those faces, " << edge_list.main_faces.size() << " are main faces,\t\t\t\t\t which is "
+    cout << "Out of those faces, " << edge_list.main_faces.size() << " are main faces,\t\t\t\t\t\t\t\t\t which is "
          << (edge_list.main_faces.size() == 3 ? "correct." : "NOT CORRECT!!!") << endl;
-    cout << "The outer face has " << edge_list.faces[0].inner_components.size() << " inner components,\t\t\t\t\t which is "
+    cout << "The outer face has " << edge_list.faces[0].inner_components.size() << " inner components,\t\t\t\t\t\t\t\t\t which is "
          << (edge_list.faces[0].inner_components.size() == 2 ? "correct." : "NOT CORRECT!!!") << endl;
 
     if (edge_list.main_faces.size() == 3) {
@@ -397,7 +422,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
              << edge_list.faces[edge_list.main_faces[0]].inner_components.size() << ", "
              << edge_list.faces[edge_list.main_faces[1]].inner_components.size() << " and "
              << edge_list.faces[edge_list.main_faces[2]].inner_components.size()
-             << " inner components, respectively,\t\t which is ";
+             << " inner components, respectively,\t\t\t\t\t\t which is ";
         vector<int> inner_component_count(5);  // (initialized to zeros, with some buffer)
         for (const int main_face : edge_list.main_faces) {
             inner_component_count[edge_list.faces[main_face].inner_components.size()]++;
@@ -429,7 +454,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
              << edge_list.faces[non_main_faces[1]].inner_components.size() << ", "
              << edge_list.faces[non_main_faces[2]].inner_components.size() << " and "
              << edge_list.faces[non_main_faces[3]].inner_components.size()
-             << " inner components, respectively,\t which is ";
+             << " inner components, respectively,\t\t\t\t\t which is ";
         vector<int> inner_component_count(5);  // (initialized to zeros, with some buffer)
         for (const int face : non_main_faces) {
             inner_component_count[edge_list.faces[face].inner_components.size()]++;
@@ -445,6 +470,32 @@ void Debug::Debug_functions::test_edge_list_creation() const {
         else {
             cout << "NOT CORRECT!!!" << endl;
         }
+    }
+
+    map<PT::Vertex_type, int> vertex_types{
+            {PT::Vertex_type::START, 0},
+            {PT::Vertex_type::END, 0},
+            {PT::Vertex_type::SPLIT, 0},
+            {PT::Vertex_type::MERGE, 0},
+            {PT::Vertex_type::REGULAR, 0}
+    };
+    for (const PT::Vertex& vertex : edge_list.vertices) {
+        vertex_types[vertex.vertex_type]++;
+    }
+    cout << "There are " << vertex_types[PT::Vertex_type::START] << " START vertices, "
+         << vertex_types[PT::Vertex_type::END] << " END vertices, "
+         << vertex_types[PT::Vertex_type::SPLIT] << " SPLIT vertices, "
+         << vertex_types[PT::Vertex_type::MERGE] << " MERGE vertices and "
+         << vertex_types[PT::Vertex_type::REGULAR] << " REGULAR vertices,\t which is ";
+    if (   vertex_types[PT::Vertex_type::START]   == 5
+        && vertex_types[PT::Vertex_type::END]     == 5
+        && vertex_types[PT::Vertex_type::SPLIT]   == 5
+        && vertex_types[PT::Vertex_type::MERGE]   == 5
+        && vertex_types[PT::Vertex_type::REGULAR] == 26) {
+        cout << "correct." << endl;
+    }
+    else {
+        cout << "NOT CORRECT!!!" << endl;
     }
 
     cout << endl;
@@ -554,8 +605,6 @@ void Debug::Debug_functions::test_edge_list_creation() const {
     else {
         cout << endl << "There were " << fail_count << " failures!!" << endl;
     }
-
-    // TODO: check vertex types once that is implemented
 }
 
 /*
@@ -567,7 +616,8 @@ void Debug::Debug_functions::print_edge_list(const PT::Doubly_connected_edge_lis
     const vector<PT::Vertex>& vertices = doubly_connected_edge_list.get_all_vertices();
     for (int i = 0; i < vertices.size(); i++) {
         cout << "\t id: " << setw(2) << i << ", coords: " << setw(5) << vertices[i].x << "/" << setw(5) << vertices[i].y << ","
-             << " incident edge id: " << setw(3) << vertices[i].incident_edge << endl;
+             << " incident edge id: " << setw(3) << vertices[i].incident_edge << ","
+             << " vertex type: " << vertices[i].vertex_type << endl;
     }
     cout << "  half edges:" << endl;
     const vector<PT::Half_edge>& half_edges = doubly_connected_edge_list.get_all_half_edges();
