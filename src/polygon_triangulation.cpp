@@ -531,10 +531,75 @@ namespace Polygon_Triangulation {
     }
 
     /*
-     * TODO
+     * Calculates the vertex type for all vertices.
+     * The different types are:
+     *
+     * START       both neighboring vertices lie below and interior angle is less than 180°
+     * END         both neighboring vertices lie above and interior angle is less than 180°
+     * SPLIT       both neighboring vertices lie below and interior angle is greater than 180°
+     * MERGE       both neighboring vertices lie above and interior angle is greater than 180°
+     * REGULAR     one neighbor lies above and one below
+     *
+     * since vertices with the same y coordinate are sorted to "above" or "below" by their x coordinate (same y + lower x = above),
+     * no vertex can be exactly "even" with another unless they're the same vertex
      */
     void Doubly_connected_edge_list::calculate_vertex_types() {
-        // TODO
+        for (Vertex& vertex : vertices) {
+            const Vertex& neighbor1 = vertices[half_edges[half_edges[vertex.incident_edge].twin].origin];
+            const Vertex& neighbor2 = vertices[half_edges[half_edges[vertex.incident_edge].previous].origin];
+            int neighbors_above_this_vertex = 0;
+            if (   neighbor1.y  > vertex.y
+                || neighbor1.y == vertex.y && neighbor1.x < vertex.x) {
+                neighbors_above_this_vertex++;
+            }
+            if (   neighbor2.y  > vertex.y
+                || neighbor2.y == vertex.y && neighbor2.x < vertex.x) {
+                neighbors_above_this_vertex++;
+            }
+
+            if (neighbors_above_this_vertex == 1) {  // one above, one below
+                vertex.vertex_type = Vertex_type::REGULAR;
+            }
+            else {
+                // find out whether neighbor2 is left or right of the edge vertex->neighbor1;
+                // if a main face is also in that direction from the edge,
+                // the angle has to be less than 180°
+                // (works, because the neighbors are either both above or both below the vertex)
+                const Vertex& a = vertex;
+                const Vertex& b = neighbor1;
+                const Vertex& c = neighbor2;
+                // using cross product
+                const bool neighbor2_is_to_the_left = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
+
+                // the incident face of the edge from vertex to neighbor1
+                // a.k.a. the face that is to the left of the edge vertex->neighbor1
+                // (compare assignment of neighbor1 above)
+                const int face_to_the_left = half_edges[vertex.incident_edge].incident_face;
+                const bool main_face_to_the_left =
+                        find(main_faces.begin(), main_faces.end(), face_to_the_left) != main_faces.end();
+
+                const bool angle_less_than_180_degrees =
+                            neighbor2_is_to_the_left &&  main_face_to_the_left
+                        || !neighbor2_is_to_the_left && !main_face_to_the_left;
+
+                if (neighbors_above_this_vertex == 0) {  // both below
+                    if (angle_less_than_180_degrees) {
+                        vertex.vertex_type = Vertex_type::START;
+                    }
+                    else {
+                        vertex.vertex_type = Vertex_type::SPLIT;
+                    }
+                }
+                else {  // both above
+                    if (angle_less_than_180_degrees) {
+                        vertex.vertex_type = Vertex_type::END;
+                    }
+                    else {
+                        vertex.vertex_type = Vertex_type::MERGE;
+                    }
+                }
+            }
+        }
     }
 
     /*
