@@ -38,32 +38,11 @@ using namespace std;
 namespace Polygon_Triangulation {
 
     /*
-     * Private member function for internal use.
-     * Returns the 0-based index for this vertex.
-     * Creates the vertex if it does not exist yet.
-     */
-    int Doubly_connected_edge_list_creation_helper::get_or_create_id_for_vertex(const glm::tvec2<int16_t>& vertex) {
-        auto it = find_if(vertices.begin(), vertices.end(), [&vertex] (const Vertex& other) {
-            return vertex.x == other.x && vertex.y == other.y;
-        });
-        if (it == vertices.end()) {  // doesn't exist -> add to list
-            Vertex& temp = vertices.emplace_back();
-            temp.x = vertex.x;
-            temp.y = vertex.y;
-            return vertices.size() - 1;
-        }
-        return std::distance(vertices.begin(), it);
-    }
-
-    /*
      * Returns whether two half-edges are part of the same edge chain.
      * If the edge chain is closed, the inner and outer half-edge chains
      * are considered separate components.
-     * However, according to the assumptions for this class (see add_edge(...)),
-     * this method will only be called in situations where this is not the case,
-     * or where this behavior is intentional/acceptable.
      */
-    bool Doubly_connected_edge_list_creation_helper::is_same_component(int edge1_id, int edge2_id) const {
+    bool Doubly_connected_edge_list_util::is_same_component(int edge1_id, int edge2_id) const {
         if (edge1_id == edge2_id)
             return true;
         if (edge1_id == -1 || edge2_id == -1) {
@@ -80,130 +59,10 @@ namespace Polygon_Triangulation {
     }
 
     /*
-     * Creates a new Face and splits it off.
-     * Assumes that the edge chain is closed
-     * (a.k.a. next and previous have been updated on all relevant edges)
-     * and a main face is to the left of the supplied edge
-     * (whether it's already completed or not).
-     */
-    void Doubly_connected_edge_list_creation_helper::split_face(int fresh_half_edge_id) {
-        const int new_face_id = faces.size();
-        Face& new_face = faces.emplace_back();
-
-        // set incident face of the two new half edges to the outer face;
-        // whichever half edge happens to be on the inside of the new face
-        // will be updated to the correct value further down
-        const int outer_face_id = half_edges[half_edges[fresh_half_edge_id].next].incident_face;
-        half_edges[fresh_half_edge_id].incident_face = outer_face_id;
-        half_edges[half_edges[fresh_half_edge_id].twin].incident_face = outer_face_id;
-
-        // search the bottom/bottom-left vertex
-        // doesn't matter whether we go along the inner or outer
-        // half-edge chain, as both visit all vertices
-        int bottom_left_vertex_id = half_edges[fresh_half_edge_id].origin;
-        glm::tvec2<int16_t> bottom_left_vertex_position =
-                glm::tvec2<int16_t>{vertices[bottom_left_vertex_id].x, vertices[bottom_left_vertex_id].y};
-        int next_edge = half_edges[fresh_half_edge_id].next;
-        while (next_edge != fresh_half_edge_id) {
-            const int next_vertex_id = half_edges[next_edge].origin;
-            if (    vertices[next_vertex_id].y <  bottom_left_vertex_position.y
-                || (vertices[next_vertex_id].y == bottom_left_vertex_position.y && vertices[next_vertex_id].x < bottom_left_vertex_position.x)) {
-                bottom_left_vertex_id = next_vertex_id;
-                bottom_left_vertex_position = glm::tvec2<int16_t>{vertices[bottom_left_vertex_id].x, vertices[bottom_left_vertex_id].y};
-            }
-            next_edge = half_edges[next_edge].next;
-        }
-
-        // now every vertex is either higher or directly to the right of the found vertex (a),
-        // including its two neighbors (b and c), meaning the face can also only be above (or directly right);
-        // the incident edge of the bottom-left vertex obviously points to one of its neighbors (a->b);
-        // due to having a half-edge (a->b) and the second neighbor (c), we can compute whether the second neighbor (c)
-        // and consequently the face is left or right of that half-edge (a->b);
-        // if its to the left, the face is incident to the half-edge (a->b),
-        // else the face is incident to the twin of the half-edge (meaning a<-b)
-        const glm::tvec2<int16_t>& a = bottom_left_vertex_position;
-        const int b_id = half_edges[half_edges[vertices[bottom_left_vertex_id].incident_edge].twin].origin;
-        const glm::tvec2<int16_t> b = glm::tvec2<int16_t>{vertices[b_id].x, vertices[b_id].y};
-        const int c_id = half_edges[half_edges[vertices[bottom_left_vertex_id].incident_edge].previous].origin;
-        const glm::tvec2<int16_t> c = glm::tvec2<int16_t>{vertices[c_id].x, vertices[c_id].y};
-        // using cross product
-        const bool face_is_left_of_edge = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
-        const int edge_id_the_face_is_incident_to = face_is_left_of_edge
-                ? vertices[bottom_left_vertex_id].incident_edge
-                : half_edges[vertices[bottom_left_vertex_id].incident_edge].twin;
-
-        new_face.outer_component = edge_id_the_face_is_incident_to;
-
-        // set incident face of the edge chain
-        next_edge = edge_id_the_face_is_incident_to;
-        do {
-            half_edges[next_edge].incident_face = new_face_id;
-            next_edge = half_edges[next_edge].next;
-        } while (next_edge != edge_id_the_face_is_incident_to);
-
-        // check if the boundary of a main face has been completed by this
-        if (is_same_component(edge_id_the_face_is_incident_to, fresh_half_edge_id)) {
-            // both half-edges are on the inside, the new face is a main face
-            main_faces.emplace_back(new_face_id);
-        }
-        // else the new face is a hole of a main face
-
-        // move all inner components of the outer face that are inside the new inner face into it
-        // (any components that are already inside other faces don't have to be moved, because they're already an inner component of their face)
-        // also remove this component from the list beforehand to not screw up anything
-        // and add it as an inner component to the outer face again after
-        vector<int>& outer_face_inner_components = faces[outer_face_id].inner_components;
-        for (vector<int>::iterator it  = outer_face_inner_components.begin();
-                                   it != outer_face_inner_components.end();
-                                   it++) {
-            if (   is_same_component(*it, fresh_half_edge_id)
-                || is_same_component(*it, half_edges[fresh_half_edge_id].twin)) {
-                // delete this component
-                outer_face_inner_components.erase(it);
-                break;
-            }
-        }
-        for (const int component : outer_face_inner_components) {
-            const Vertex& component_vertex = vertices[half_edges[component].origin];
-            const glm::tvec2<int16_t> vertex_position = {component_vertex.x, component_vertex.y};
-            if (is_inside_polygon_face(vertex_position, new_face_id)) {
-                new_face.inner_components.emplace_back(component);
-            }
-        }
-        // remove the moved components from the outer face
-        vector<int>& moved_components = new_face.inner_components;
-        outer_face_inner_components.erase(
-                remove_if(outer_face_inner_components.begin(),
-                          outer_face_inner_components.end(),
-                          [&moved_components](int component) {
-                                return find(moved_components.begin(), moved_components.end(), component) != moved_components.end();
-                          }),
-                outer_face_inner_components.end());
-        // add this component back as an inner component to the outer face
-        outer_face_inner_components.emplace_back(half_edges[edge_id_the_face_is_incident_to].twin);
-
-        // update the incident face indices of the inner components of the new face
-        for (const int component : new_face.inner_components) {
-            // all references to the outer face now need to be redirected to the new face;
-            // component either refers to an unclosed edge chain, where we need to change all incident faces,
-            // or a closed edge chain, where only the outer part has changed faces;
-            // so, if the incident face of component isn't the outer face, we take its twin to be on the outside again
-            const int start_edge = (half_edges[component].incident_face != outer_face_id)
-                                    ? half_edges[component].twin
-                                    : component;
-            next_edge = start_edge;
-            do {
-                half_edges[next_edge].incident_face = new_face_id;
-                next_edge = half_edges[next_edge].next;
-            } while (next_edge != start_edge);
-        }
-    }
-
-    /*
      * Checks whether the given vertex is inside the AABB of the face with the given id.
      * Returns a pair of whether the vertex is inside the AABB and the lowest x coordinate of the face.
      */
-    pair<bool, int> Doubly_connected_edge_list_creation_helper::is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id) const {
+    pair<bool, int> Doubly_connected_edge_list_util::is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id) const {
         int x_min = INT_MAX;
         int x_max = INT_MIN;
         int y_min = INT_MAX;
@@ -229,7 +88,7 @@ namespace Polygon_Triangulation {
      * Since this function recursively calls itself to check the holes, but doesn't want to check the holes for holes,
      * we have to keep track whether we're in the top-level call or a sub-call of it.
      */
-    bool Doubly_connected_edge_list_creation_helper::is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level) const {
+    bool Doubly_connected_edge_list_util::is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level) const {
         // early return is possible if the vertex is guaranteed to be outside the face,
         // but if it seems to be inside, we have to check whether it's inside a hole
         // (done at end of method)
@@ -357,6 +216,146 @@ namespace Polygon_Triangulation {
             }
 
             return true;
+        }
+    }
+
+
+
+    /*
+     * Private member function for internal use.
+     * Returns the 0-based index for this vertex.
+     * Creates the vertex if it does not exist yet.
+     */
+    int Doubly_connected_edge_list_creation_helper::get_or_create_id_for_vertex(const glm::tvec2<int16_t>& vertex) {
+        auto it = find_if(vertices.begin(), vertices.end(), [&vertex] (const Vertex& other) {
+            return vertex.x == other.x && vertex.y == other.y;
+        });
+        if (it == vertices.end()) {  // doesn't exist -> add to list
+            Vertex& temp = vertices.emplace_back();
+            temp.x = vertex.x;
+            temp.y = vertex.y;
+            return vertices.size() - 1;
+        }
+        return std::distance(vertices.begin(), it);
+    }
+
+    /*
+     * Creates a new Face and splits it off.
+     * Assumes that the edge chain is closed
+     * (a.k.a. next and previous have been updated on all relevant edges)
+     * and a main face is to the left of the supplied edge
+     * (whether it's already completed or not).
+     */
+    void Doubly_connected_edge_list_creation_helper::split_face(int fresh_half_edge_id) {
+        const int new_face_id = faces.size();
+        Face& new_face = faces.emplace_back();
+
+        // set incident face of the two new half edges to the outer face;
+        // whichever half edge happens to be on the inside of the new face
+        // will be updated to the correct value further down
+        const int outer_face_id = half_edges[half_edges[fresh_half_edge_id].next].incident_face;
+        half_edges[fresh_half_edge_id].incident_face = outer_face_id;
+        half_edges[half_edges[fresh_half_edge_id].twin].incident_face = outer_face_id;
+
+        // search the bottom/bottom-left vertex
+        // doesn't matter whether we go along the inner or outer
+        // half-edge chain, as both visit all vertices
+        int bottom_left_vertex_id = half_edges[fresh_half_edge_id].origin;
+        glm::tvec2<int16_t> bottom_left_vertex_position =
+                glm::tvec2<int16_t>{vertices[bottom_left_vertex_id].x, vertices[bottom_left_vertex_id].y};
+        int next_edge = half_edges[fresh_half_edge_id].next;
+        while (next_edge != fresh_half_edge_id) {
+            const int next_vertex_id = half_edges[next_edge].origin;
+            if (    vertices[next_vertex_id].y <  bottom_left_vertex_position.y
+                || (vertices[next_vertex_id].y == bottom_left_vertex_position.y && vertices[next_vertex_id].x < bottom_left_vertex_position.x)) {
+                bottom_left_vertex_id = next_vertex_id;
+                bottom_left_vertex_position = glm::tvec2<int16_t>{vertices[bottom_left_vertex_id].x, vertices[bottom_left_vertex_id].y};
+            }
+            next_edge = half_edges[next_edge].next;
+        }
+
+        // now every vertex is either higher or directly to the right of the found vertex (a),
+        // including its two neighbors (b and c), meaning the face can also only be above (or directly right);
+        // the incident edge of the bottom-left vertex obviously points to one of its neighbors (a->b);
+        // due to having a half-edge (a->b) and the second neighbor (c), we can compute whether the second neighbor (c)
+        // and consequently the face is left or right of that half-edge (a->b);
+        // if its to the left, the face is incident to the half-edge (a->b),
+        // else the face is incident to the twin of the half-edge (meaning a<-b)
+        const glm::tvec2<int16_t>& a = bottom_left_vertex_position;
+        const int b_id = half_edges[half_edges[vertices[bottom_left_vertex_id].incident_edge].twin].origin;
+        const glm::tvec2<int16_t> b = glm::tvec2<int16_t>{vertices[b_id].x, vertices[b_id].y};
+        const int c_id = half_edges[half_edges[vertices[bottom_left_vertex_id].incident_edge].previous].origin;
+        const glm::tvec2<int16_t> c = glm::tvec2<int16_t>{vertices[c_id].x, vertices[c_id].y};
+        // using cross product
+        const bool face_is_left_of_edge = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
+        const int edge_id_the_face_is_incident_to = face_is_left_of_edge
+                ? vertices[bottom_left_vertex_id].incident_edge
+                : half_edges[vertices[bottom_left_vertex_id].incident_edge].twin;
+
+        new_face.outer_component = edge_id_the_face_is_incident_to;
+
+        // set incident face of the edge chain
+        next_edge = edge_id_the_face_is_incident_to;
+        do {
+            half_edges[next_edge].incident_face = new_face_id;
+            next_edge = half_edges[next_edge].next;
+        } while (next_edge != edge_id_the_face_is_incident_to);
+
+        // check if the boundary of a main face has been completed by this
+        if (is_same_component(edge_id_the_face_is_incident_to, fresh_half_edge_id)) {
+            // both half-edges are on the inside, the new face is a main face
+            main_faces.emplace_back(new_face_id);
+        }
+        // else the new face is a hole of a main face
+
+        // move all inner components of the outer face that are inside the new inner face into it
+        // (any components that are already inside other faces don't have to be moved, because they're already an inner component of their face)
+        // also remove this component from the list beforehand to not screw up anything
+        // and add it as an inner component to the outer face again after
+        vector<int>& outer_face_inner_components = faces[outer_face_id].inner_components;
+        for (vector<int>::iterator it  = outer_face_inner_components.begin();
+                                   it != outer_face_inner_components.end();
+                                   it++) {
+            if (   is_same_component(*it, fresh_half_edge_id)
+                || is_same_component(*it, half_edges[fresh_half_edge_id].twin)) {
+                // delete this component
+                outer_face_inner_components.erase(it);
+                break;
+            }
+        }
+        for (const int component : outer_face_inner_components) {
+            const Vertex& component_vertex = vertices[half_edges[component].origin];
+            const glm::tvec2<int16_t> vertex_position = {component_vertex.x, component_vertex.y};
+            if (is_inside_polygon_face(vertex_position, new_face_id)) {
+                new_face.inner_components.emplace_back(component);
+            }
+        }
+        // remove the moved components from the outer face
+        vector<int>& moved_components = new_face.inner_components;
+        outer_face_inner_components.erase(
+                remove_if(outer_face_inner_components.begin(),
+                          outer_face_inner_components.end(),
+                          [&moved_components](int component) {
+                                return find(moved_components.begin(), moved_components.end(), component) != moved_components.end();
+                          }),
+                outer_face_inner_components.end());
+        // add this component back as an inner component to the outer face
+        outer_face_inner_components.emplace_back(half_edges[edge_id_the_face_is_incident_to].twin);
+
+        // update the incident face indices of the inner components of the new face
+        for (const int component : new_face.inner_components) {
+            // all references to the outer face now need to be redirected to the new face;
+            // component either refers to an unclosed edge chain, where we need to change all incident faces,
+            // or a closed edge chain, where only the outer part has changed faces;
+            // so, if the incident face of component isn't the outer face, we take its twin to be on the outside again
+            const int start_edge = (half_edges[component].incident_face != outer_face_id)
+                                    ? half_edges[component].twin
+                                    : component;
+            next_edge = start_edge;
+            do {
+                half_edges[next_edge].incident_face = new_face_id;
+                next_edge = half_edges[next_edge].next;
+            } while (next_edge != start_edge);
         }
     }
 

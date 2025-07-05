@@ -400,8 +400,7 @@ const PT::Doubly_connected_edge_list_creation_helper Debug::Debug_functions::cre
  * create_test_edge_list_creation_helper() and checking the resulting edge_list.
  */
 void Debug::Debug_functions::test_edge_list_creation() const {
-    const PT::Doubly_connected_edge_list_creation_helper edge_list_helper = create_test_edge_list_creation_helper();
-    const PT::Doubly_connected_edge_list edge_list(edge_list_helper);
+    const PT::Doubly_connected_edge_list edge_list(create_test_edge_list_creation_helper());
 
     // print_edge_list(edge_list);
     // cout << endl;
@@ -591,8 +590,8 @@ void Debug::Debug_functions::test_edge_list_creation() const {
     fail_count = 0;
     for (int face = 0; face < edge_list.faces.size(); face++) {
         for (const int component : edge_list.faces[face].inner_components) {
-            if (   edge_list_helper.is_same_component(component, edge_list.faces[face].outer_component)
-                || edge_list_helper.is_same_component(edge_list.half_edges[component].twin, edge_list.faces[face].outer_component)) {
+            if (   edge_list.is_same_component(component, edge_list.faces[face].outer_component)
+                || edge_list.is_same_component(edge_list.half_edges[component].twin, edge_list.faces[face].outer_component)) {
                 cout << endl << "FAIL: The face " << face
                      << " has its boundary as an inner component!" << std::flush;
                 fail_count++;

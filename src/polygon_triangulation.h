@@ -70,46 +70,51 @@ namespace Polygon_Triangulation {
         // all are 0-based indices
     };
 
-    // forward declaration, because the compiler is being a little bitch
-    class Doubly_connected_edge_list;
-    // to help create the doubly connected edge list
-    class Doubly_connected_edge_list_creation_helper {
-    private:
+    class Doubly_connected_edge_list_util {
+    protected:
+        Doubly_connected_edge_list_util(vector<Vertex> vertices, vector<Face> faces, vector<Half_edge> half_edges, vector<int> main_faces)
+                : vertices(vertices), faces(faces), half_edges(half_edges), main_faces(main_faces) {};
+
         vector<Vertex> vertices;
         vector<Face> faces;
         vector<Half_edge> half_edges;
 
-        // the ID(s) of the face(s) that we want to triangulate
-        // will be set based on the direction of the edges in add_edge(...)
+        // the IDs of the faces that we want to triangulate;
+        // will be set based on the direction of the edges in add_edge(...) when building the edge list
+        // or when splitting the polygons into monotone pieces
         vector<int> main_faces;
 
-        int get_or_create_id_for_vertex(const glm::tvec2<int16_t>& vertex);
         bool is_same_component(int edge1_id, int edge2_id) const;
-        void split_face(int fresh_half_edge_id);
         pair<bool, int> is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id) const;
         bool is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level = true) const;
+        // the other functions are not moved into the super class as they have distinct implementations;
+        // I know that I could make them virtual and all,
+        // but I think this way it's more visible that they represent two different stages of the process
+        // and should not be used out of order or context
+    };
+
+    // forward declaration, because the compiler is being a little bitch
+    class Doubly_connected_edge_list;
+    // to help create the doubly connected edge list
+    class Doubly_connected_edge_list_creation_helper : public Doubly_connected_edge_list_util {
+    private:
+        int get_or_create_id_for_vertex(const glm::tvec2<int16_t>& vertex);
+        void split_face(int fresh_half_edge_id);
         int get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex, int next_face_to_check = 0) const;
 
         friend Polygon_Triangulation::Doubly_connected_edge_list;
         friend Debug::Debug_functions;
     public:
-        Doubly_connected_edge_list_creation_helper() {
+        Doubly_connected_edge_list_creation_helper()
+                : Doubly_connected_edge_list_util(vector<Vertex>{}, vector<Face>{}, vector<Half_edge>{}, vector<int>{}) {
             // initially blank outer face
             faces.emplace_back();
         };
         void add_edge(const glm::tvec2<int16_t>& origin, const glm::tvec2<int16_t>& destination);
     };
 
-    class Doubly_connected_edge_list {
+    class Doubly_connected_edge_list : public Doubly_connected_edge_list_util {
     private:
-        vector<Vertex> vertices;
-        vector<Face> faces;
-        vector<Half_edge> half_edges;
-
-        // the IDs for the faces that we want to triangulate
-        // can increase in size due to splitting the polygon into monotone pieces
-        vector<int> main_faces;
-
         void calculate_vertex_types();
         void add_edge(int origin_id, int destination_id);
 
@@ -117,7 +122,7 @@ namespace Polygon_Triangulation {
         const vector<int> get_main_faces() const { return main_faces; };
     public:
         Doubly_connected_edge_list(const Doubly_connected_edge_list_creation_helper& helper)
-                : vertices(helper.vertices), faces(helper.faces), half_edges(helper.half_edges), main_faces(helper.main_faces) {
+                : Doubly_connected_edge_list_util(helper.vertices, helper.faces, helper.half_edges, helper.main_faces) {
             calculate_vertex_types();
         };
         const vector<Vertex>& get_all_vertices() const { return vertices; };
