@@ -115,6 +115,7 @@ namespace Polygon_Triangulation {
 
     class Doubly_connected_edge_list : public Doubly_connected_edge_list_util {
     private:
+        int find_nearest_edge(int vertex_id, int reference_vertex_id, bool counter_clockwise) const;
         void calculate_vertex_types();
         void add_edge(int origin_id, int destination_id);
 
