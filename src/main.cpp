@@ -27,10 +27,15 @@
 
 #include "cmdline.h"
 #include "dataio.h"
-#include "debug_functions.h"
 #include "extractor.h"
 #include "geometry.h"
 #include "structuring.h"
+
+#define DEBUG_FUNCTIONS
+#undef DEBUG_FUNCTIONS
+#ifdef DEBUG_FUNCTIONS
+#include "debug_functions.h"
+#endif // DEBUG_FUNCTIONS
 
 using namespace std;
 namespace fs = std::filesystem;

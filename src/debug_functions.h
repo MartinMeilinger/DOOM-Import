@@ -16,10 +16,6 @@
  */
 #pragma once
 
-#define DEBUG_FUNCTIONS
-#undef DEBUG_FUNCTIONS
-#ifdef DEBUG_FUNCTIONS
-
 #include "extractor.h"
 #include "geometry.h"
 #include "polygon_triangulation.h"
@@ -48,8 +44,6 @@ namespace Debug {
         void test_is_inside_polygon_face() const;
     };
 }
-
-#endif // DEBUG_FUNCTIONS
 
 
 

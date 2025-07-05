@@ -33,29 +33,6 @@
 using namespace std;
 namespace PT = Polygon_Triangulation;
 
-#ifndef DEBUG_FUNCTIONS
-namespace Debug {
-    // wrapped in a class, so it can be declared as a friend
-    class Debug_functions {
-    private:
-    public:
-        void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured) const;
-
-        const Map_geom_data create_test_object() const;
-
-        void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) const;
-
-        const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() const;
-
-        void test_edge_list_creation() const;
-
-        void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) const;
-
-        void test_is_inside_polygon_face() const;
-    };
-}
-#endif // DEBUG_FUNCTIONS
-
 
 /*
  * Overloads operator<< for glm::tvec3<int16_t>.
