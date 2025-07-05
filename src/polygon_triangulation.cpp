@@ -678,10 +678,161 @@ namespace Polygon_Triangulation {
     }
 
     /*
-     * TODO
+     * Creates a new Face and splits it off.
+     * Assumes that the edge chain is closed
+     * (a.k.a. next and previous have been updated on all relevant edges).
+     * Only main faces can be split at this stage,
+     * meaning there is a main face on both sides of the new edge.
+     */
+    void Doubly_connected_edge_list::split_face(int fresh_half_edge_id) {
+        const int new_face_id = faces.size();
+        Face& new_face = faces.emplace_back();
+        main_faces.emplace_back(new_face_id);
+
+        // set incident face of the two new half edges:
+        // one is the face that is about to be split and the other is the new face;
+        // arbitrarily chosen: the new face is to the left of the edge
+        const int old_face_id = half_edges[half_edges[fresh_half_edge_id].next].incident_face;
+        half_edges[fresh_half_edge_id].incident_face = new_face_id;
+        half_edges[half_edges[fresh_half_edge_id].twin].incident_face = old_face_id;
+
+        // find the face that contains what was the boundary of the old face
+        // and make it contain both the new face and the old face;
+        // incident faces don't have to be updated for this one,
+        // since the outer face stays the same
+        const int old_outer_component = faces[old_face_id].outer_component;
+        for (Face& face : faces) {
+            for (vector<int>::iterator it  = face.inner_components.begin();
+                                       it != face.inner_components.end();
+                                       it++) {
+                if (   is_same_component(*it, old_outer_component)
+                    || is_same_component(*it, half_edges[old_outer_component].twin)) {
+                    // to make sure the outer face contains both faces once, not one face twice
+                    face.inner_components.erase(it);
+                    face.inner_components.emplace_back(fresh_half_edge_id);
+                    face.inner_components.emplace_back(half_edges[fresh_half_edge_id].twin);
+                    goto break_loops;
+                }
+            }
+        }
+        break_loops:
+
+        // set the outer component for the new face and update it for the old one
+        new_face.outer_component = fresh_half_edge_id;
+        faces[old_face_id].outer_component = half_edges[fresh_half_edge_id].twin;
+
+        // set incident face of the edge chain
+        int next_edge = fresh_half_edge_id;
+        do {
+            half_edges[next_edge].incident_face = new_face_id;
+            next_edge = half_edges[next_edge].next;
+        } while (next_edge != fresh_half_edge_id);
+
+        // move all inner components of the old face that are inside the new face into it
+        vector<int>& old_face_inner_components = faces[old_face_id].inner_components;
+        for (const int component : old_face_inner_components) {
+            const Vertex& component_vertex = vertices[half_edges[component].origin];
+            const glm::tvec2<int16_t> vertex_position = {component_vertex.x, component_vertex.y};
+            if (is_inside_polygon_face(vertex_position, new_face_id)) {
+                new_face.inner_components.emplace_back(component);
+            }
+        }
+        // remove the moved components from the old face
+        vector<int>& moved_components = new_face.inner_components;
+        old_face_inner_components.erase(
+                remove_if(old_face_inner_components.begin(),
+                          old_face_inner_components.end(),
+                          [&moved_components](int component) {
+                                return find(moved_components.begin(), moved_components.end(), component) != moved_components.end();
+                          }),
+                old_face_inner_components.end());
+
+        // update the incident face indices of the inner components of the new face
+        for (const int component : new_face.inner_components) {
+            // all references to the old face now need to be redirected to the new face;
+            // component can only be a closed edge chain, where only the outer part has changed faces;
+            // so, if the incident face of component isn't the old face, we take its twin to be on the outside again;
+            // since main faces can't be inside other main faces (they can only border them)
+            // and only main faces will be split during the partitioning into monotone pieces,
+            // this only deals with holes and therefore
+            // doesn't run into the case where an edge borders its own face on both sides
+            const int start_edge = (half_edges[component].incident_face != old_face_id)
+                                    ? half_edges[component].twin
+                                    : component;
+            next_edge = start_edge;
+            do {
+                half_edges[next_edge].incident_face = new_face_id;
+                next_edge = half_edges[next_edge].next;
+            } while (next_edge != start_edge);
+        }
+    }
+
+    /*
+     * Adds the edge as twin half-edges.
+     *
+     * Since this method is used in the next step of triangulating the polygons,
+     * namely the step of partitioning the polygons into monotone pieces,
+     * the assumptions made in Doubly_connected_edge_list_creation_helper are no longer binding.
+     * Instead, two main faces can now border each other and vertices can have more than two connections.
+     *
+     * However, EDGES can still NOT CROSS each other.
+     * This method can also ONLY be used to ADD EDGES INSIDE A MAIN FACE, but NO NEW VERTICES.
+     * These new edges can, but don't have to split the main face they're added in.
      */
     void Doubly_connected_edge_list::add_edge(int origin_id, int destination_id) {
-        // TODO
+        const int next_edge_index = half_edges.size();
+        half_edges.emplace_back();
+        Half_edge& edge2 = half_edges.emplace_back();
+        Half_edge& edge1 = half_edges[next_edge_index];
+        edge1.origin = origin_id;
+        edge2.origin = destination_id;
+        edge1.twin = next_edge_index + 1;
+        edge2.twin = next_edge_index;
+
+        const int previous_of_edge1_id = half_edges[find_nearest_edge(origin_id, destination_id, true)].twin;
+        const int next_of_edge2_id = find_nearest_edge(origin_id, destination_id, false);
+        const int previous_of_edge2_id = half_edges[find_nearest_edge(destination_id, origin_id, true)].twin;
+        const int next_of_edge1_id = find_nearest_edge(destination_id, origin_id, false);
+
+        // we're either splitting a face or connecting two components that weren't connected before
+        const bool splitting_a_face = is_same_component(next_of_edge1_id, next_of_edge2_id);
+
+        // set next and previous
+        Half_edge& next_of_edge1 = half_edges[next_of_edge1_id];
+        Half_edge& next_of_edge2 = half_edges[next_of_edge2_id];
+        Half_edge& previous_of_edge1 = half_edges[previous_of_edge1_id];
+        Half_edge& previous_of_edge2 = half_edges[previous_of_edge2_id];
+        edge1.next = next_of_edge1_id;
+        edge1.previous = previous_of_edge1_id;
+        edge2.next = next_of_edge2_id;
+        edge2.previous = previous_of_edge2_id;
+        next_of_edge1.previous = next_edge_index;
+        next_of_edge2.previous = next_edge_index + 1;
+        previous_of_edge1.next = next_edge_index;
+        previous_of_edge2.next = next_edge_index + 1;
+
+        if (splitting_a_face) {
+            split_face(next_edge_index);
+        }
+        else {
+            // connecting two components that weren't connected;
+            // incident faces stay the same
+            const int incident_face = next_of_edge1.incident_face;
+            edge1.incident_face = incident_face;
+            edge2.incident_face = incident_face;
+            // at least one component was the inner component of the incident face
+            // remove one instance of the now connected component
+            // if both were inner components of the face, it will only contain one reference to it afterwards
+            vector<int>& incident_face_inner_components = faces[incident_face].inner_components;
+            for (vector<int>::iterator it  = incident_face_inner_components.begin();
+                                       it != incident_face_inner_components.end();
+                                       it++) {
+                if (is_same_component(*it, next_edge_index)) {
+                    incident_face_inner_components.erase(it);
+                    break;
+                }
+            }
+        }
     }
 
 }

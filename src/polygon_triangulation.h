@@ -117,6 +117,7 @@ namespace Polygon_Triangulation {
     private:
         int find_nearest_edge(int vertex_id, int reference_vertex_id, bool counter_clockwise) const;
         void calculate_vertex_types();
+        void split_face(int fresh_half_edge_id);
         void add_edge(int origin_id, int destination_id);
 
         friend Debug::Debug_functions;
