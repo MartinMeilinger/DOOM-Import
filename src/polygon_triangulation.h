@@ -26,10 +26,13 @@
 
 #include <cstdint>
 #include <glm/glm.hpp>
+#include <map>
 #include <utility>  // for std::pair
 #include <vector>
 
-using std::vector, std::pair;
+#include "geometry.h"
+
+using std::vector, std::pair, std::map;
 // so I can add debug stuff as a friend
 namespace Debug {
     class Debug_functions;
@@ -113,14 +116,19 @@ namespace Polygon_Triangulation {
         void add_edge(const glm::tvec2<int16_t>& origin, const glm::tvec2<int16_t>& destination);
     };
 
+    // forward declaration for the compiler
+    class Active_edges_store;
+
     class Doubly_connected_edge_list : public Doubly_connected_edge_list_util {
     private:
         int find_nearest_edge(int vertex_id, int reference_vertex_id, bool counter_clockwise) const;
         void calculate_vertex_types();
         void split_face(int fresh_half_edge_id);
         void add_edge(int origin_id, int destination_id);
+        void partition_into_monotone_pieces();
 
         friend Debug::Debug_functions;
+        friend Polygon_Triangulation::Active_edges_store;
         const vector<Vertex>& get_all_vertices() const { return vertices; };
         const vector<Face>& get_all_faces() const { return faces; };
         const vector<Half_edge>& get_all_half_edges() const { return half_edges; };
@@ -130,7 +138,32 @@ namespace Polygon_Triangulation {
                 : Doubly_connected_edge_list_util(helper.vertices, helper.faces, helper.half_edges, helper.main_faces) {
             calculate_vertex_types();
         };
-        // void triangulate_and_add_result(Map_geom_3D& map_geom_3D); or something
+        void triangulate_and_add_to_geometry(Map_geom_3D& map_geom_3D);
+    };
+
+    // for keeping the active edges during the partitioning of the polygons into monotone pieces
+    class Active_edges_store {
+    private:
+        // binary tree stored as list:
+        // index 0 is root, index 1 is right successor of root, index 2 is left succ. of root
+        // index 3 is right succ. of right succ. of root, etc...
+        vector<int> active_edge_ids;
+        map<int, int> edge_to_helper;
+        const Doubly_connected_edge_list& edge_list;
+
+        pair<int, int> get_index(int vertex_id) const;
+        pair<int, int> get_index_and_allocate(int vertex_id);
+        void move_node_with_children(int source, int destination);
+    public:
+        Active_edges_store(const Doubly_connected_edge_list& doubly_connected_edge_list)
+                : edge_list(doubly_connected_edge_list) {};
+
+        void activate_edge(int edge_id);
+        int get_edge_to_the_left(int vertex_id) const;
+        void deactivate_edge(int edge_id);
+
+        void set_helper(int edge_id, int vertex_id);
+        int get_helper(int edge_id) const;  // get help... er
     };
 }
 

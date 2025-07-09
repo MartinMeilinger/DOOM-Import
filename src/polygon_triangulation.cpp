@@ -26,11 +26,13 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <deque>
 #include <glm/glm.hpp>
 #include <iostream>
 #include <utility>  // for std::pair
 #include <vector>
 
+#include "geometry.h"
 #include "polygon_triangulation.h"
 
 using namespace std;
@@ -835,6 +837,284 @@ namespace Polygon_Triangulation {
         }
     }
 
+    /*
+     * Partitions the polygons into monotone pieces.
+     */
+    void Doubly_connected_edge_list::partition_into_monotone_pieces() {
+        vector<int> vertex_order;
+        vertex_order.reserve(vertices.size());
+        for (int i = 0; i < vertices.size(); i++) {
+            vertex_order.emplace_back(i);
+        }
+        // sort the vertices by their y coordinate (highest first);
+        // on equal y, the vertex with lower x comes first
+        const vector<Vertex>& vertices_for_lambda = vertices;
+        std::sort(vertex_order.begin(), vertex_order.end(),
+                  [&vertices_for_lambda](int a, int b) {
+                      return    vertices_for_lambda[a].y  > vertices_for_lambda[b].y
+                             || vertices_for_lambda[a].y == vertices_for_lambda[b].y && vertices_for_lambda[a].x < vertices_for_lambda[b].x;
+                  });
+
+        Active_edges_store active_edges_store(*this);
+        for (const int vertex_id : vertex_order) {
+            const Vertex& vertex = vertices[vertex_id];
+            // in the vertices this algorithm runs over, main faces can't border each other yet;
+            // only after this algorithm is done with a vertex/edge can main faces border each other at that spot;
+            // the 'following edge' is the edge that comes after the current vertex:
+            // counter-clockwise for the boundary and clockwise for holes,
+            // i.e. always with a main face to the left;
+            // the 'previous edge' is the previous of the 'following edge'
+            const bool temp = find(main_faces.begin(), main_faces.end(),
+                                   half_edges[vertex.incident_edge].incident_face) != main_faces.end();
+            const int following_edge_id = temp
+                                    ? vertex.incident_edge
+                                    : half_edges[half_edges[vertex.incident_edge].previous].twin;
+            const int previous_edge_id = half_edges[following_edge_id].previous;
+            switch(vertex.vertex_type) {
+            case Vertex_type::START:
+                active_edges_store.activate_edge(following_edge_id);
+                active_edges_store.set_helper(following_edge_id, vertex_id);
+                break;
+            case Vertex_type::END:
+                {
+                    const int helper_id = active_edges_store.get_helper(previous_edge_id);
+                    if (vertices[helper_id].vertex_type == Vertex_type::MERGE) {
+                        add_edge(vertex_id, helper_id);
+                    }
+                    active_edges_store.deactivate_edge(previous_edge_id);
+                }
+                break;
+            case Vertex_type::SPLIT:
+                {
+                    const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
+                    add_edge(vertex_id, active_edges_store.get_helper(edge_to_the_left));
+                    active_edges_store.set_helper(edge_to_the_left, vertex_id);
+                    active_edges_store.activate_edge(following_edge_id);
+                    active_edges_store.set_helper(following_edge_id, vertex_id);
+                }
+                break;
+            case Vertex_type::MERGE:
+                {
+                    const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
+                    if (vertices[helper_id_prev_edge].vertex_type == Vertex_type::MERGE) {
+                        add_edge(vertex_id, helper_id_prev_edge);
+                    }
+                    active_edges_store.deactivate_edge(previous_edge_id);
+                    const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
+                    const int helper_id_left_edge = active_edges_store.get_helper(edge_to_the_left);
+                    if (vertices[helper_id_left_edge].vertex_type == Vertex_type::MERGE) {
+                        add_edge(vertex_id, helper_id_left_edge);
+                    }
+                    active_edges_store.set_helper(edge_to_the_left, vertex_id);
+                }
+                break;
+            case Vertex_type::REGULAR:
+                // regular vertices have exactly one edge pointing upwards and one pointing downwards;
+                // if the regular vertex is on the left (face is to the right of the vertex),
+                // then the 'following edge' points downwards, else it points upwards,
+                // as the face is always to the left of the edge (in view direction of the edge, of course)
+                {
+                    const Vertex& destination_of_following_edge = vertices[half_edges[half_edges[following_edge_id].twin].origin];
+                    const bool face_is_to_the_right_of_vertex =
+                               vertex.y  > destination_of_following_edge.y
+                            || vertex.y == destination_of_following_edge.y && vertex.x < destination_of_following_edge.x;
+                    if (face_is_to_the_right_of_vertex) {
+                        const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
+                        if (vertices[helper_id_prev_edge].vertex_type == Vertex_type::MERGE) {
+                            add_edge(vertex_id, helper_id_prev_edge);
+                        }
+                        active_edges_store.deactivate_edge(previous_edge_id);
+                        active_edges_store.activate_edge(following_edge_id);
+                        active_edges_store.set_helper(following_edge_id, vertex_id);
+                    }
+                    else {
+                        const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
+                        const int helper_id_left_edge = active_edges_store.get_helper(edge_to_the_left);
+                        if (vertices[helper_id_left_edge].vertex_type == Vertex_type::MERGE) {
+                            add_edge(vertex_id, helper_id_left_edge);
+                        }
+                        active_edges_store.set_helper(edge_to_the_left, vertex_id);
+                    }
+                }
+                break;
+            }
+        }
+    }
+
+    /*
+     * TODO
+     */
+    void Doubly_connected_edge_list::triangulate_and_add_to_geometry(Map_geom_3D& map_geom_3D) {
+        partition_into_monotone_pieces();
+        // TODO
+    }
+
+
+
+    /*
+     * Returns a pair of index and edge id.
+     * The index is either the index where an edge was hit directly (for deleting that edge)
+     * or the leaf where the new edge goes for insertion.
+     * The edge id is either the edge that was hit exactly
+     * or the closest edge to the left of the vertex (if any).
+     *
+     * Important: This method does not guarantee that the returned index is in range for the vector!
+     * If you need to be able to access that index, use get_index_and_allocate(vertex_id)
+     * (which then calls this method).
+     */
+    pair<int, int> Active_edges_store::get_index(int vertex_id) const {
+        int current_closest_edge_id = -1;
+        int index = 0;
+        while (active_edge_ids.size() > index && active_edge_ids[index] != -1) {
+            // the direction of the edge to compare with has to be switched, so that "left of the edge"
+            // actually refers to "left of the edge if positive y is up"
+            // (only downward edges can be active)
+            const Vertex& a = edge_list.vertices[edge_list.half_edges[edge_list.half_edges[active_edge_ids[index]].twin].origin];
+            const Vertex& b = edge_list.vertices[edge_list.half_edges[active_edge_ids[index]].origin];
+            const Vertex& c = edge_list.vertices[vertex_id];
+            const int cross_prod = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            if (cross_prod == 0) {
+                // direct hit on edge
+                current_closest_edge_id = active_edge_ids[index];
+                return {index, current_closest_edge_id};
+            }
+            else if (cross_prod > 0) {
+                // vertex is left of edge at index
+                // -> we are searching for an edge that is further left
+                // -> left successor
+                index = index * 2 + 1;
+            }
+            else {
+                // remember this edge, in case we don't find a closer one
+                current_closest_edge_id = active_edge_ids[index];
+                // vertex is right of edge at index
+                // -> we search if an edge that is further right exists
+                // -> right successor
+                index = index * 2 + 2;
+            }
+        }
+
+        return {index, current_closest_edge_id};
+    }
+
+    /*
+     * Calls get_index(vertex_id) and makes sure the returned index is in range for the vector
+     * and can be accessed without going out of bounds.
+     */
+    pair<int, int> Active_edges_store::get_index_and_allocate(int vertex_id) {
+        const auto [index, edge_id] = get_index(vertex_id);
+        if (active_edge_ids.size() <= index) {
+            active_edge_ids.reserve(index + 1);
+            for (int i = active_edge_ids.size(); i < index + 1; i++) {
+                active_edge_ids.emplace_back(-1);
+            }
+        }
+        return {index, edge_id};
+    }
+
+    /*
+     * Moves a node and its children.
+     */
+    void Active_edges_store::move_node_with_children(int source, int destination) {
+        deque<pair<int, int>> to_move;  // from, to
+        to_move.emplace_back(source, destination);
+
+        // breadth-first execution to avoid overwriting child elements too early
+        while (!to_move.empty()) {
+            const auto [from, to] = to_move.front();
+            to_move.pop_front();
+            if (active_edge_ids.size() <= from || active_edge_ids[from] == -1) {
+                // from is leaf
+                if (active_edge_ids.size() > to) {
+                    active_edge_ids[to] = -1;
+                }
+            }
+            else {
+                active_edge_ids[to] = active_edge_ids[from];
+                active_edge_ids[from] = -1;
+                // move children as well
+                to_move.emplace_back(from * 2 + 1, to * 2 + 1);
+                to_move.emplace_back(from * 2 + 2, to * 2 + 2);
+            }
+        }
+    }
+
+    /*
+     * Adds an edge to the active edges.
+     */
+    void Active_edges_store::activate_edge(int edge_id) {
+        // since edges are not allowed to cross each other,
+        // we can check if one edge is left of another by only looking at its top-most vertex (which is origin);
+        // for an edge to switch sides relative to another,
+        // they'd have to intersect (which is not allowed!)
+        // or one ends before they'd cross and is no longer active, making the problem obsolete
+        const int index = get_index_and_allocate(edge_list.half_edges[edge_id].origin).first;
+        active_edge_ids[index] = edge_id;
+    }
+
+    /*
+     * Returns the ID of the edge directly to the left of the vertex.
+     */
+    int Active_edges_store::get_edge_to_the_left(int vertex_id) const {
+        return get_index(vertex_id).second;
+    }
+
+    /*
+     * Removes an edge from the active edges.
+     */
+    void Active_edges_store::deactivate_edge(int edge_id) {
+        edge_to_helper.erase(edge_id);
+
+        // search index of edge to delete
+        const int index = get_index(edge_list.half_edges[edge_id].origin).first;
+        if (active_edge_ids.size() <= index || active_edge_ids[index] == -1) {
+            // edge not found
+            return;
+        }
+
+        // delete the edge from the tree
+        const int left_successor_index  = index * 2 + 1;
+        const int right_successor_index = index * 2 + 2;
+        const bool has_left_successor   = active_edge_ids.size() > left_successor_index  && active_edge_ids[left_successor_index]  != -1;
+        const bool has_right_successor  = active_edge_ids.size() > right_successor_index && active_edge_ids[right_successor_index] != -1;
+        if (!has_left_successor) {
+            // has no left successor
+            // -> replace edge to be deleted by its right successor if that exists
+            move_node_with_children(right_successor_index, index);
+        }
+        else if (!has_right_successor) {
+            // has no right successor
+            // -> replace edge to be deleted by its left successor
+            move_node_with_children(left_successor_index, index);
+        }
+        else {
+            // find in-order successor
+            int in_order_successor = right_successor_index;
+            int in_order_succ_left_succ = in_order_successor * 2 + 1;
+            while (active_edge_ids.size() > in_order_succ_left_succ && active_edge_ids[in_order_succ_left_succ] != -1) {
+                in_order_successor = in_order_succ_left_succ;
+                in_order_succ_left_succ = in_order_succ_left_succ * 2 + 1;
+            }
+
+            active_edge_ids[index] = active_edge_ids[in_order_successor];
+            int in_order_succ_right_succ = in_order_successor * 2 + 2;
+            move_node_with_children(in_order_succ_right_succ, in_order_successor);
+        }
+    }
+
+    /*
+     * Sets the helper vertex for the edge.
+     */
+    void Active_edges_store::set_helper(int edge_id, int vertex_id) {
+        edge_to_helper[edge_id] = vertex_id;
+    }
+
+    /*
+     * Returns the ID of the current helper vertex for the edge.
+     */
+    int Active_edges_store::get_helper(int edge_id) const {
+        return edge_to_helper.at(edge_id);
+    }
 }
 
 
