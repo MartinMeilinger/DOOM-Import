@@ -942,11 +942,171 @@ namespace Polygon_Triangulation {
     }
 
     /*
-     * TODO
+     * Adds the floor and ceiling triangles to the geometry object.
+     * Expects the vertices in the order dictated by the parameter names.
      */
-    void Doubly_connected_edge_list::triangulate_and_add_to_geometry(Map_geom_3D& map_geom_3D) {
+    void Doubly_connected_edge_list::add_triangles_to_geometry(Map_geom_3D& map_geom_3D, int floor_height, int ceiling_height,
+                                                               int last_popped_vertex, int popped_vertex, int vertices_of_face_i,
+                                                               bool vertex_is_from_left_chain) {
+        const int floor1 =
+            map_geom_3D.get_or_create_id_for_vertex({vertices[last_popped_vertex].x, vertices[last_popped_vertex].y, floor_height});
+        const int floor2 =
+            map_geom_3D.get_or_create_id_for_vertex({vertices[popped_vertex].x, vertices[popped_vertex].y, floor_height});
+        const int floor3 =
+            map_geom_3D.get_or_create_id_for_vertex({vertices[vertices_of_face_i].x, vertices[vertices_of_face_i].y, floor_height});
+
+        const int ceiling1 =
+            map_geom_3D.get_or_create_id_for_vertex({vertices[last_popped_vertex].x, vertices[last_popped_vertex].y, ceiling_height});
+        const int ceiling2 =
+            map_geom_3D.get_or_create_id_for_vertex({vertices[popped_vertex].x, vertices[popped_vertex].y, ceiling_height});
+        const int ceiling3 =
+            map_geom_3D.get_or_create_id_for_vertex({vertices[vertices_of_face_i].x, vertices[vertices_of_face_i].y, ceiling_height});
+
+        const glm::tvec3<int> tri_floor = vertex_is_from_left_chain
+                    ? glm::tvec3<int>{floor1, floor3, floor2}
+                    : glm::tvec3<int>{floor1, floor2, floor3};
+        const glm::tvec3<int> tri_ceiling = vertex_is_from_left_chain
+                    ? glm::tvec3<int>{ceiling1, ceiling2, ceiling3}
+                    : glm::tvec3<int>{ceiling1, ceiling3, ceiling2};
+
+        map_geom_3D.add_triangle(tri_floor);
+        map_geom_3D.add_triangle(tri_ceiling);
+    }
+
+    /*
+     * Triangulates the polygons by first partitioning them into monotone pieces and then creating the triangles.
+     * Adds the triangles for both the floor and ceiling to the geometry object.
+     */
+    void Doubly_connected_edge_list::triangulate_and_add_to_geometry(Map_geom_3D& map_geom_3D, int floor_height, int ceiling_height) {
         partition_into_monotone_pieces();
-        // TODO
+
+        for (const int face_id : main_faces) {
+            // find the top-most and bottom-most vertices to know which vertices are on the left chain
+            // and which are on the right, as well as in what order
+            // (reminder: same y, but lower x, is higher)
+            // guarantee the start edge is on the inside
+            const int start_edge = (half_edges[faces[face_id].outer_component].incident_face == face_id)
+                        ? faces[face_id].outer_component
+                        : half_edges[faces[face_id].outer_component].twin;
+            int next_edge = half_edges[start_edge].next;
+            int top_vertex_id = half_edges[start_edge].origin;
+            glm::tvec2<int> top_vertex_pos {vertices[top_vertex_id].x, vertices[top_vertex_id].y};
+            int edge_leaving_top_vertex = start_edge;
+            int bottom_vertex_id = half_edges[start_edge].origin;
+            glm::tvec2<int> bottom_vertex_pos {vertices[bottom_vertex_id].x, vertices[bottom_vertex_id].y};
+            while (next_edge != start_edge) {
+                const int next_vertex_id = half_edges[next_edge].origin;
+                if (   vertices[next_vertex_id].y  > top_vertex_pos.y
+                    || vertices[next_vertex_id].y == top_vertex_pos.y && vertices[next_vertex_id].x < top_vertex_pos.x) {
+                    // above current top vertex
+                    top_vertex_id = next_vertex_id;
+                    top_vertex_pos = {vertices[next_vertex_id].x, vertices[next_vertex_id].y};
+                    edge_leaving_top_vertex = next_edge;
+                }
+                if (   vertices[next_vertex_id].y  < bottom_vertex_pos.y
+                    || vertices[next_vertex_id].y == bottom_vertex_pos.y && vertices[next_vertex_id].x > bottom_vertex_pos.x) {
+                    // below current bottom vertex
+                    bottom_vertex_id = next_vertex_id;
+                    bottom_vertex_pos = {vertices[next_vertex_id].x, vertices[next_vertex_id].y};
+                }
+                next_edge = half_edges[next_edge].next;
+            }
+            // go down the left and right vertex chains and merge them in order from the highest to lowest
+            vector<int> vertices_of_face;
+            vector<bool> vertex_is_from_left_chain;  // (top and bottom vertices count towards left chain)
+            // next edge to visit on the respective edge chain, always on the inside of the polygon;
+            // -1 signals the chain's end is reached
+            int edge_to_left = edge_leaving_top_vertex;
+            int edge_from_right = half_edges[edge_leaving_top_vertex].previous;
+            if (half_edges[edge_from_right].origin == bottom_vertex_id) {
+                edge_from_right = -1;  // bottom vertex counts as on the left
+            }
+            vertices_of_face.emplace_back(top_vertex_id);
+            vertex_is_from_left_chain.emplace_back(true);
+            while (edge_to_left != -1 || edge_from_right != -1) {
+                const bool use_left_chain =
+                       edge_from_right == -1
+                    || edge_to_left    != -1 &&
+                       (   vertices[half_edges[half_edges[edge_to_left].next].origin].y  > vertices[half_edges[edge_from_right].origin].y
+                        || vertices[half_edges[half_edges[edge_to_left].next].origin].y == vertices[half_edges[edge_from_right].origin].y
+                            && vertices[half_edges[half_edges[edge_to_left].next].origin].x < vertices[half_edges[edge_from_right].origin].x);
+
+                if (use_left_chain) {
+                    // left chain vertex is higher or right chain is exhausted
+                    edge_to_left = half_edges[edge_to_left].next;
+                    vertices_of_face.emplace_back(half_edges[edge_to_left].origin);
+                    vertex_is_from_left_chain.emplace_back(true);
+                    if (half_edges[edge_to_left].origin == bottom_vertex_id) {
+                        edge_to_left = -1;
+                    }
+                }
+                else {
+                    // right chain vertex is higher or left chain is exhausted
+                    vertices_of_face.emplace_back(half_edges[edge_from_right].origin);
+                    vertex_is_from_left_chain.emplace_back(false);
+                    edge_from_right = half_edges[edge_from_right].previous;
+                    if (half_edges[edge_from_right].origin == bottom_vertex_id) {
+                        edge_from_right = -1;  // bottom vertex counts as on the left
+                    }
+                }
+            }
+
+            // go through the vertices in order and triangulate along the way
+            deque<int> vertex_stack;  // used as a stack, but I need to access the bottom/front for proper triangles (hence "stack")
+            vertex_stack.push_back(vertices_of_face[0]);
+            vertex_stack.push_back(vertices_of_face[1]);
+            bool last_vertex_was_on_left = vertex_is_from_left_chain[1];
+            for (int i = 2; i < vertices_of_face.size(); i++) {  // all vertices except the first two
+                if (last_vertex_was_on_left != vertex_is_from_left_chain[i]) {
+                    // different chains;
+                    // pop and triangulate all vertices (start at the bottom of the "stack" to get proper triangles),
+                    // then push the one that was at the top of the "stack" and the currently processing one back on it
+                    int last_popped_vertex = vertex_stack.front();
+                    vertex_stack.pop_front();
+                    for (int j = vertex_stack.size(); j > 0; j--) {
+                        const int popped_vertex = vertex_stack.front();
+                        vertex_stack.pop_front();
+                        add_triangles_to_geometry(map_geom_3D, floor_height, ceiling_height,
+                                                  last_popped_vertex, popped_vertex, vertices_of_face[i],
+                                                  vertex_is_from_left_chain[i]);
+                        last_popped_vertex = popped_vertex;
+                    }
+                    vertex_stack.push_back(last_popped_vertex);
+                    vertex_stack.push_back(vertices_of_face[i]);
+                    last_vertex_was_on_left = vertex_is_from_left_chain[i];
+                }
+                else {
+                    // same chain;
+                    // here, use the vertices from the top of the "stack" for proper triangles
+                    int last_popped_vertex = vertex_stack.back();
+                    vertex_stack.pop_back();
+                    glm::tvec2<int> a = {vertices[vertices_of_face[i]].x, vertices[vertices_of_face[i]].y};
+                    glm::tvec2<int> b = {vertices[last_popped_vertex].x, vertices[last_popped_vertex].y};
+                    glm::tvec2<int> c = {vertices[vertex_stack.back()].x, vertices[vertex_stack.back()].y};
+                    int cross_prod = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                    while (   cross_prod <= 0 &&  vertex_is_from_left_chain[i]
+                           || cross_prod >= 0 && !vertex_is_from_left_chain[i]) {
+                        const int popped_vertex = vertex_stack.back();
+                        vertex_stack.pop_back();
+                        if (cross_prod != 0) {
+                            // skip the triangle if the vertices are collinear, as it would be a line
+                            add_triangles_to_geometry(map_geom_3D, floor_height, ceiling_height,
+                                                      last_popped_vertex, popped_vertex, vertices_of_face[i],
+                                                      vertex_is_from_left_chain[i]);
+                        }
+                        last_popped_vertex = popped_vertex;
+                        if (vertex_stack.empty()) {
+                            break;
+                        }
+                        glm::tvec2<int> b = {vertices[last_popped_vertex].x, vertices[last_popped_vertex].y};
+                        glm::tvec2<int> c = {vertices[vertex_stack.back()].x, vertices[vertex_stack.back()].y};
+                        cross_prod = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                    }
+                    vertex_stack.push_back(last_popped_vertex);
+                    vertex_stack.push_back(vertices_of_face[i]);
+                }
+            }
+        }
     }
 
 

@@ -157,13 +157,19 @@ int main(int argc, char** argv) {
     const Map_geom_3D test_E1M1 = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[0]));
     write_3D_to_file(test_E1M1);
     // const Debug::Debug_functions debug;
-    // const Map_geom_3D test_object = make_3D(debug.create_test_object());
-    // debug.print_Map_geom_3D(test_object);
-    // write_3D_to_file(test_object);
-    // cout << endl;
-    // debug.test_edge_list_creation();
-    // cout << endl;
-    // debug.test_is_inside_polygon_face();
+    /* const Map_geom_3D test_object = make_3D(debug.create_test_object());
+    debug.print_Map_geom_3D(test_object);
+    write_3D_to_file(test_object); */
+    /* cout << endl;
+    debug.test_edge_list_creation(); */
+    /* cout << endl;
+    debug.test_is_inside_polygon_face(); */
+    /* Map_geom_3D map_geom_3D;
+    map_geom_3D.map_name = "test_triangulation";
+    Polygon_Triangulation::Doubly_connected_edge_list edge_list(debug.create_test_edge_list_creation_helper());
+    edge_list.triangulate_and_add_to_geometry(map_geom_3D, 10, 50);
+    debug.print_Map_geom_3D(map_geom_3D);
+    write_3D_to_file(map_geom_3D); */
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {
