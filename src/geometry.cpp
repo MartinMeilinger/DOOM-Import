@@ -24,8 +24,10 @@
 
 #include "extractor.h"
 #include "geometry.h"
+#include "polygon_triangulation.h"
 
 using namespace std;
+namespace PT = Polygon_Triangulation;
 
 // "private" function
 void rectangle_to_triangles(const vector<int>& rectangle_vertex_ids, glm::tvec3<int>& triangle1, glm::tvec3<int>& triangle2);
@@ -161,8 +163,36 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
         }
     }
 
-    for (const Sector sector : data_from_wad.sectors) {
-        // TODO sector ceilings and floors
+    // sector ceilings and floors
+    for (int sector_id = 0; sector_id < data_from_wad.sectors.size(); sector_id++) {
+        PT::Doubly_connected_edge_list_creation_helper edge_list_creation_helper;
+        for (int linedef_id = 0; linedef_id < data_from_wad.linedefs.size(); linedef_id++) {
+            const Linedef& linedef = data_from_wad.linedefs[linedef_id];
+            // check whether the same sector is on both sides of this linedef;
+            // if yes, skip it, as it is redundant and breaks my code
+            if (   linedef.sidedef_back != -1
+                && data_from_wad.sidedefs[linedef.sidedef_front].sector == data_from_wad.sidedefs[linedef.sidedef_back].sector) {
+                continue;
+            }
+
+            // in the wad data, the front edge is to the right (and the back one to the left),
+            // whereas in the edge list, all edges have the face they belong to on their left;
+            // therefore, the order of the vertices has to switched for the front, but not the back sidedef
+            if (data_from_wad.sidedefs[linedef.sidedef_front].sector == sector_id) {
+                // front edge
+                edge_list_creation_helper.add_edge(data_from_wad.vertices[linedef.vertex2],
+                                                   data_from_wad.vertices[linedef.vertex1]);
+            }
+            if (   linedef.sidedef_back != -1
+                && data_from_wad.sidedefs[linedef.sidedef_back].sector == sector_id) {
+                // back edge
+                edge_list_creation_helper.add_edge(data_from_wad.vertices[linedef.vertex1],
+                                                   data_from_wad.vertices[linedef.vertex2]);
+            }
+        }
+        PT::Doubly_connected_edge_list edge_list(edge_list_creation_helper);
+        const Sector& sector = data_from_wad.sectors[sector_id];
+        edge_list.triangulate_and_add_to_geometry(map_geom_3D, sector.floor_height, sector.ceiling_height);
     }
 
     return map_geom_3D;
