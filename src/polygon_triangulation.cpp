@@ -326,20 +326,28 @@ namespace Polygon_Triangulation {
                 break;
             }
         }
+        // incident faces are updated further down, but the point-in-polygon check assumes that
+        // all incident faces of the containing components are up-to-date;
+        // therefore, we temporarily store the components to move, in case we move multiple at the same face split
+        // and move them after the point-in-polygon checks are done
+        // (the components can't contain each other anyway, since they're inner components to the same face)
+        vector<int> components_to_move;
         for (const int component : outer_face_inner_components) {
             const Vertex& component_vertex = vertices[half_edges[component].origin];
             const glm::tvec2<int16_t> vertex_position = {component_vertex.x, component_vertex.y};
             if (is_inside_polygon_face(vertex_position, new_face_id)) {
-                new_face.inner_components.emplace_back(component);
+                components_to_move.emplace_back(component);
             }
         }
+        for (const int component_to_move : components_to_move) {
+            new_face.inner_components.emplace_back(component_to_move);
+        }
         // remove the moved components from the outer face
-        vector<int>& moved_components = new_face.inner_components;
         outer_face_inner_components.erase(
                 remove_if(outer_face_inner_components.begin(),
                           outer_face_inner_components.end(),
-                          [&moved_components](int component) {
-                                return find(moved_components.begin(), moved_components.end(), component) != moved_components.end();
+                          [&components_to_move](int component) {
+                                return find(components_to_move.begin(), components_to_move.end(), component) != components_to_move.end();
                           }),
                 outer_face_inner_components.end());
         // add this component back as an inner component to the outer face
