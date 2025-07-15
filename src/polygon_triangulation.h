@@ -27,12 +27,13 @@
 #include <cstdint>
 #include <glm/glm.hpp>
 #include <map>
+#include <tuple>
 #include <utility>  // for std::pair
 #include <vector>
 
 #include "geometry.h"
 
-using std::vector, std::pair, std::map;
+using std::vector, std::pair, std::tuple, std::map;
 // so I can add debug stuff as a friend
 namespace Debug {
     class Debug_functions;
@@ -55,7 +56,13 @@ namespace Polygon_Triangulation {
         int16_t x;                  // x coordinate
         int16_t y;                  // y coordinate
         int incident_edge = -1;     // one half-edge that has this vertex as origin; 0-based index (-1 if this vertex doesn't have any edges assigned yet)
-        Vertex_type vertex_type;    // the type of vertex for partitioning the polygon into monotone pieces; set by Doubly_connected_edge_list::calculate_vertex_types()
+
+        // the types the vertex has for partitioning the polygon into monotone pieces,
+        // together with the edge IDs the type counts for:
+        // the first edge points away from the vertex and the second towards it,
+        // meaning both are incident to the same main face;
+        // set by Doubly_connected_edge_list::calculate_vertex_types()
+        vector<tuple<Vertex_type, int, int>> vertex_types;
     };
 
     struct Face {
@@ -104,7 +111,7 @@ namespace Polygon_Triangulation {
     private:
         int get_or_create_id_for_vertex(const glm::tvec2<int16_t>& vertex);
         void split_face(int fresh_half_edge_id);
-        int get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex, int next_face_to_check = 0) const;
+        int get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex) const;
 
         friend Polygon_Triangulation::Doubly_connected_edge_list;
         friend Debug::Debug_functions;
@@ -154,8 +161,8 @@ namespace Polygon_Triangulation {
         map<int, int> edge_to_helper;
         const Doubly_connected_edge_list& edge_list;
 
-        pair<int, int> get_index(int vertex_id) const;
-        pair<int, int> get_index_and_allocate(int vertex_id);
+        pair<int, int> get_index(int vertex_id, int excluded_vertex_id = -1) const;
+        pair<int, int> get_index_and_allocate(int vertex_id, int excluded_vertex_id = -1);
         void move_node_with_children(int source, int destination);
     public:
         Active_edges_store(const Doubly_connected_edge_list& doubly_connected_edge_list)

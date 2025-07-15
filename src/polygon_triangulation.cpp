@@ -29,6 +29,7 @@
 #include <deque>
 #include <glm/glm.hpp>
 #include <iostream>
+#include <tuple>
 #include <utility>  // for std::pair
 #include <vector>
 
@@ -334,39 +335,132 @@ namespace Polygon_Triangulation {
         half_edges[half_edges[fresh_half_edge_id].twin].incident_face = outer_face_id;
 
         // search the bottom/bottom-left vertex
-        // doesn't matter whether we go along the inner or outer
-        // half-edge chain, as both visit all vertices
+        // usually doesn't matter whether we go along the inner or outer
+        // half-edge chain, as both visit all vertices;
+        // however, if neither of the two parts of the face we're splitting contains the other,
+        // the results differ and we have to check the possible edge cases
+        bool inner_and_outer_chain_have_different_vertices = false;
         int bottom_left_vertex_id = half_edges[fresh_half_edge_id].origin;
         glm::tvec2<int16_t> bottom_left_vertex_position =
                 glm::tvec2<int16_t>{vertices[bottom_left_vertex_id].x, vertices[bottom_left_vertex_id].y};
         int next_edge = half_edges[fresh_half_edge_id].next;
+        // facing the opposite direction and lagging one behind, so that the origin is the vertex that we want to compare
+        int next_edge_on_twin_chain = half_edges[fresh_half_edge_id].twin;
         while (next_edge != fresh_half_edge_id) {
             const int next_vertex_id = half_edges[next_edge].origin;
+            if (next_vertex_id != half_edges[next_edge_on_twin_chain].origin) {
+                inner_and_outer_chain_have_different_vertices = true;
+            }
             if (    vertices[next_vertex_id].y <  bottom_left_vertex_position.y
                 || (vertices[next_vertex_id].y == bottom_left_vertex_position.y && vertices[next_vertex_id].x < bottom_left_vertex_position.x)) {
                 bottom_left_vertex_id = next_vertex_id;
                 bottom_left_vertex_position = glm::tvec2<int16_t>{vertices[bottom_left_vertex_id].x, vertices[bottom_left_vertex_id].y};
             }
             next_edge = half_edges[next_edge].next;
+            next_edge_on_twin_chain = half_edges[next_edge_on_twin_chain].previous;
+        }
+        // finish checking whether the vertices on the inside and outside are the same
+        // (in case they start to differ at the vertex we started at)
+        if (   half_edges[next_edge].origin != half_edges[next_edge_on_twin_chain].origin
+            || half_edges[half_edges[next_edge].next].origin != half_edges[half_edges[next_edge_on_twin_chain].previous].origin) {
+            inner_and_outer_chain_have_different_vertices = true;
         }
 
-        // now every vertex is either higher or directly to the right of the found vertex (a),
-        // including its two neighbors (b and c), meaning the face can also only be above (or directly right);
-        // the incident edge of the bottom-left vertex obviously points to one of its neighbors (a->b);
-        // due to having a half-edge (a->b) and the second neighbor (c), we can compute whether the second neighbor (c)
-        // and consequently the face is left or right of that half-edge (a->b);
-        // if its to the left, the face is incident to the half-edge (a->b),
-        // else the face is incident to the twin of the half-edge (meaning a<-b)
-        const glm::tvec2<int16_t>& a = bottom_left_vertex_position;
-        const int b_id = half_edges[half_edges[vertices[bottom_left_vertex_id].incident_edge].twin].origin;
-        const glm::tvec2<int16_t> b = glm::tvec2<int16_t>{vertices[b_id].x, vertices[b_id].y};
-        const int c_id = half_edges[half_edges[vertices[bottom_left_vertex_id].incident_edge].previous].origin;
-        const glm::tvec2<int16_t> c = glm::tvec2<int16_t>{vertices[c_id].x, vertices[c_id].y};
-        // using cross product
-        const bool face_is_left_of_edge = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
-        const int edge_id_the_face_is_incident_to = face_is_left_of_edge
-                ? vertices[bottom_left_vertex_id].incident_edge
-                : half_edges[vertices[bottom_left_vertex_id].incident_edge].twin;
+        bool outer_face_doesnt_surround = false;
+        int edge_id_the_face_is_incident_to = -1;
+        if (!inner_and_outer_chain_have_different_vertices) {
+            // (normal case, see else branch for unusual cases)
+            // now every vertex is either higher or directly to the right of the found vertex (a),
+            // including its two neighbors (b and c), meaning the face can also only be above (or directly right);
+            // the incident edge of the bottom-left vertex obviously points to one of its neighbors (a->b);
+            // due to having a half-edge (a->b) and the second neighbor (c), we can compute whether the second neighbor (c)
+            // and consequently the face is left or right of that half-edge (a->b);
+            // if its to the left, the face is incident to the half-edge (a->b),
+            // else the face is incident to the twin of the half-edge (meaning a<-b)
+            const glm::tvec2<int16_t>& a = bottom_left_vertex_position;
+            const int b_id = half_edges[half_edges[vertices[bottom_left_vertex_id].incident_edge].twin].origin;
+            const glm::tvec2<int16_t> b = glm::tvec2<int16_t>{vertices[b_id].x, vertices[b_id].y};
+            const int c_id = half_edges[half_edges[vertices[bottom_left_vertex_id].incident_edge].previous].origin;
+            const glm::tvec2<int16_t> c = glm::tvec2<int16_t>{vertices[c_id].x, vertices[c_id].y};
+            // using cross product
+            const bool face_is_left_of_edge = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
+            edge_id_the_face_is_incident_to = face_is_left_of_edge
+                    ? vertices[bottom_left_vertex_id].incident_edge
+                    : half_edges[vertices[bottom_left_vertex_id].incident_edge].twin;
+        }
+        else {
+            /*
+             * here are all the options that I'm aware of that can lead to this:
+             * (1) the face we are splitting shares its outer boundary with the new face in at least one edge
+             *      -> the part that contains the 'inner component' of the face that already exists stays that face,
+             *          the other part is the new face
+             * (2) one or more vertices have one or more "appendices" of unclosed edge chains
+             *      -> the edge chain with less vertices has to be the inside
+             * (3) the new face shares its outer boundary with another face that is not the one we're splitting in exactly one vertex
+             *      -> the edge chain with less vertices has to be the inside
+             * (4) ... or a combination of these
+             *
+             * Note: I'm pretty sure it can't happen that the new face shares one or more edges with another face that is not covered by case (1),
+             *  because that would lead to a main face bordering a main face in some edge(s) and/or a hole bordering a hole in some edge(s),
+             *  which is not allowed.
+             *
+             * order of solving this:
+             * - check if the edge chain of the fresh half-edge or the one of its twin contain the 'inner component' of the existing face
+             *      -> if yes, the other is the inside of the new face: skip the bottom-left vertex stuff,
+             *          set the incident edges as usual, check for main face as usual, set the existing face to the opposite (main face/hole) as the new face,
+             *          check for components to be moved, add the new face as an inner component to the face surrounding the existing one instead of to the existing one,
+             *          update incident edges on moved components, don't need to worry about the other cases
+             * - for the other cases: the edge chain with less vertices is the inside
+             *      -> skip the bottom-left vertex stuff and then proceed as usual
+             */
+            // check for case (1)
+            next_edge = half_edges[fresh_half_edge_id].next;
+            const int outer_face_outer_component = faces[outer_face_id].outer_component;
+            // check left chain
+            while (next_edge != fresh_half_edge_id) {
+                if (next_edge == outer_face_outer_component) {
+                    outer_face_doesnt_surround = true;
+                    edge_id_the_face_is_incident_to = half_edges[fresh_half_edge_id].twin;
+                    break;
+                }
+                next_edge = half_edges[next_edge].next;
+            }
+            if (edge_id_the_face_is_incident_to == -1) {
+                // not in left chain, so check right chain
+                next_edge = half_edges[half_edges[fresh_half_edge_id].twin].next;
+                while (next_edge != half_edges[fresh_half_edge_id].twin) {
+                    if (next_edge == outer_face_outer_component) {
+                        outer_face_doesnt_surround = true;
+                        edge_id_the_face_is_incident_to = fresh_half_edge_id;
+                        break;
+                    }
+                    next_edge = half_edges[next_edge].next;
+                }
+            }
+
+            // other cases
+            if (!outer_face_doesnt_surround) {
+                // count vertices on the two edge chains
+                int left_vertices = 1;
+                int right_vertices = 1;
+                next_edge = half_edges[fresh_half_edge_id].next;
+                while (next_edge != fresh_half_edge_id) {
+                    left_vertices++;
+                    next_edge = half_edges[next_edge].next;
+                }
+                next_edge = half_edges[half_edges[fresh_half_edge_id].twin].next;
+                while (next_edge != half_edges[fresh_half_edge_id].twin) {
+                    right_vertices++;
+                    next_edge = half_edges[next_edge].next;
+                }
+                if (left_vertices <= right_vertices) {
+                    edge_id_the_face_is_incident_to = fresh_half_edge_id;
+                }
+                else {
+                    edge_id_the_face_is_incident_to = half_edges[fresh_half_edge_id].twin;
+                }
+            }
+        }
 
         new_face.outer_component = edge_id_the_face_is_incident_to;
 
@@ -378,11 +472,33 @@ namespace Polygon_Triangulation {
         } while (next_edge != edge_id_the_face_is_incident_to);
 
         // check if the boundary of a main face has been completed by this
-        if (is_same_component(edge_id_the_face_is_incident_to, fresh_half_edge_id)) {
+        const bool new_face_is_main_face = is_same_component(edge_id_the_face_is_incident_to, fresh_half_edge_id);
+        if (new_face_is_main_face) {
             // both half-edges are on the inside, the new face is a main face
             main_faces.emplace_back(new_face_id);
         }
         // else the new face is a hole of a main face
+
+        // (case (1) from above)
+        if (outer_face_doesnt_surround) {
+            if (new_face_is_main_face) {
+                // old face has to be a hole, but might be declared main face at its split, depending on edge insertion order
+                for (vector<int>::iterator  it  = main_faces.begin();
+                                            it != main_faces.end();
+                                            it++) {
+                    if (*it == outer_face_id) {
+                        main_faces.erase(it);
+                        break;
+                    }
+                }
+            }
+            else {
+                // old face has to be a main face, as it's left of the new edge
+                if (find(main_faces.begin(), main_faces.end(), outer_face_id) == main_faces.end()) {
+                    main_faces.emplace_back(outer_face_id);
+                }
+            }
+        }
 
         // move all inner components of the outer face that are inside the new inner face into it
         // (any components that are already inside other faces don't have to be moved, because they're already an inner component of their face)
@@ -423,56 +539,82 @@ namespace Polygon_Triangulation {
                                 return find(components_to_move.begin(), components_to_move.end(), component) != components_to_move.end();
                           }),
                 outer_face_inner_components.end());
-        // add this component back as an inner component to the outer face
-        outer_face_inner_components.emplace_back(half_edges[edge_id_the_face_is_incident_to].twin);
+        // add this component back as an inner component to the outer face, if the outer face surrounds the new face;
+        // else add the new face as an inner component to the face that also contains the existing face
+        // (see case (1) from further up)
+        if (!outer_face_doesnt_surround) {
+            outer_face_inner_components.emplace_back(half_edges[edge_id_the_face_is_incident_to].twin);
+        }
+        else {
+            const int old_outer_component = faces[outer_face_id].outer_component;
+            for (Face& face : faces) {
+                for (vector<int>::iterator it  = face.inner_components.begin();
+                                           it != face.inner_components.end();
+                                           it++) {
+                    if (   is_same_component(*it, old_outer_component)
+                        || is_same_component(*it, half_edges[old_outer_component].twin)) {
+                        // to make sure the outer face contains both faces once, not one face twice
+                        face.inner_components.erase(it);
+                        face.inner_components.emplace_back(fresh_half_edge_id);
+                        face.inner_components.emplace_back(half_edges[fresh_half_edge_id].twin);
+                        goto break_loops;
+                    }
+                }
+            }
+        } break_loops:
 
         // update the incident face indices of the inner components of the new face
         for (const int component : new_face.inner_components) {
             // all references to the outer face now need to be redirected to the new face;
             // component either refers to an unclosed edge chain, where we need to change all incident faces,
             // or a closed edge chain, where only the outer part has changed faces;
-            // so, if the incident face of component isn't the outer face, we take its twin to be on the outside again
-            const int start_edge = (half_edges[component].incident_face != outer_face_id)
-                                    ? half_edges[component].twin
-                                    : component;
-            next_edge = start_edge;
+            // so, if the incident face of component isn't the outer face, we take its twin to be on the outside again;
+            // edge case: there might be two faces side-by-side that are both inside the new face;
+            // therefore, we might need to search for the outside border of the component;
+            // if we see the id of the new face, it was already updated, because of bordering a different component,
+            // which is also contained by the new face
+            int start_edge = -1;
+            next_edge = component;
             do {
-                half_edges[next_edge].incident_face = new_face_id;
+                if (half_edges[next_edge].incident_face == outer_face_id) {
+                    start_edge = next_edge;
+                    break;
+                }
+                if (half_edges[half_edges[next_edge].twin].incident_face == outer_face_id) {
+                    start_edge = half_edges[next_edge].twin;
+                    break;
+                }
+                if (   half_edges[next_edge].incident_face == new_face_id
+                    || half_edges[half_edges[next_edge].twin].incident_face == new_face_id) {
+                    // boundary already updated
+                    break;
+                }
                 next_edge = half_edges[next_edge].next;
-            } while (next_edge != start_edge);
+            } while (next_edge != component);
+
+            if (start_edge != -1) {
+                next_edge = start_edge;
+                do {
+                    half_edges[next_edge].incident_face = new_face_id;
+                    next_edge = half_edges[next_edge].next;
+                } while (next_edge != start_edge);
+            }
         }
     }
 
     /*
      * Returns the id of the face that the vertex is in.
-     * next_face_to_check (defaults to 0) is used to recursively descend through the possible faces
-     * with depth-first search that is prefaced with AABB tests to cull unnecessary branches.
+     * Goes through all currently existing faces until the correct one is found.
      */
-    int Doubly_connected_edge_list_creation_helper::get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex, int next_face_to_check) const {
-        // is it inside this face
-        if (is_inside_polygon_face(vertex, next_face_to_check)) {
-            return next_face_to_check;
-        }
-
-        // depth-first search through this face's holes
-        for (const int component : faces[next_face_to_check].inner_components) {
-            if (is_same_component(component, half_edges[component].twin)) {
-                // if the edge is in the same component as its twin, it's an unclosed
-                // edge chain that doesn't form a hole; skip them
-                continue;
-            }
-            const int face_id = half_edges[component].incident_face == next_face_to_check
-                                ? half_edges[half_edges[component].twin].incident_face
-                                : half_edges[component].incident_face;
-            if (is_inside_AABB_of_face(vertex, face_id).first) {
-                const int id = get_face_id_for_vertex(vertex, face_id);
-                if (id != -1) {
-                    return id;
-                }
+    int Doubly_connected_edge_list_creation_helper::get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex) const {
+        for (int i = 0; i < faces.size(); i++) {
+            if (is_inside_polygon_face(vertex, i)) {
+                return i;
             }
         }
 
-        return -1; // not inside this face or any of its holes
+        assert(false && "Found no face ID for vertex?!?");
+        return -1;
     }
 
     /*
@@ -480,8 +622,9 @@ namespace Polygon_Triangulation {
      *
      * IMPORTANT ASSUMPTIONS:
      * 1) NO EDGES CROSS each other.
-     * 2) NO VERTEX is used in MULTIPLE polygon BOUNDARIES,
-     *     i.e. all vertices have AT MOST TWO NEIGHBORS.
+     * 2) NO MAIN FACE BORDERS ANOTHER MAIN FACE and
+     *     no hole borders another hole ON ANY EDGE.
+     *     Bordering other faces of the same "type" in a SINGULAR VERTEX is ok.
      * 3) The/A FACE of the polygon(s) to be triangulated is located
      *     ON THE LEFT of the half-edge going from origin to destination.
      */
@@ -509,30 +652,34 @@ namespace Polygon_Triangulation {
         edge1.twin = next_edge_index + 1;
         edge2.twin = next_edge_index;
 
-        const int origin_incident_edge_id = vertices[origin_id].incident_edge;
-        const int destination_incident_edge_id = vertices[destination_id].incident_edge;
+        // closest edges in clockwise direction (as the face is to the left of the edges)
+        // or -1 if there are no connected edges for the vertex
+        const int origin_incident_edge_id = vertices[origin_id].incident_edge == -1
+                                ? -1
+                                : find_nearest_edge(origin_id, destination_id, false);
+        const int destination_incident_edge_id = vertices[destination_id].incident_edge == -1
+                                ? -1
+                                : find_nearest_edge(destination_id, origin_id, false);
 
-        // since no vertex is used in multiple boundaries,
         // both vertices have either no connection (freshly created), or
-        // one or both of them have exactly one outgoing and one incoming half-edge
+        // one or both of them have at least one edge connected
         // (at the point just before adding this new edge)
         if (origin_incident_edge_id == -1 && destination_incident_edge_id == -1) {
             // no connection to any other edge
             // according to the assumptions, both vertices have to be inside the same face
             const int incident_face = get_face_id_for_vertex(origin);
-            assert(incident_face != -1 && "Found no face ID for vertex?!?");
             edge1.incident_face = incident_face;
             edge2.incident_face = incident_face;
             faces[incident_face].inner_components.emplace_back(next_edge_index);
         }
         else if (origin_incident_edge_id == -1 || destination_incident_edge_id == -1) {
             // exactly one vertex is connected, so this edge is
-            // inside the same face as the connected vertex;
+            // inside the same face as the closest edge of the connected vertex;
             // the edge chain is also already contained in the appropriate inner_components vector
-            const int connected_vertex_id = origin_incident_edge_id != -1
-                                            ? origin_id
-                                            : destination_id;
-            const int incident_face = half_edges[vertices[connected_vertex_id].incident_edge].incident_face;
+            const int incident_edge = origin_incident_edge_id != -1
+                                    ? origin_incident_edge_id
+                                    : destination_incident_edge_id;
+            const int incident_face = half_edges[incident_edge].incident_face;
             edge1.incident_face = incident_face;
             edge2.incident_face = incident_face;
         }
@@ -543,26 +690,28 @@ namespace Polygon_Triangulation {
                 // -> closing an edge chain and splitting a face
 
                 // to be able to split a face, the edge chain has to be closed
-                // but this can't be done beforehand, because of the connected component check
+                // but this can't be done beforehand, because of the connected component check;
                 // therefore, the edge chain has to be closed right here,
                 // even tough (for the other cases) the next and previous references are updated
                 // at the end of this function
-                // and thus in this case will be updated twice
-                // (but both times to the same value)
+                // (which will be skipped here because of the return)
                 Half_edge& origin_incident_edge = half_edges[origin_incident_edge_id];
+                Half_edge& origin_incident_edge_old_previous = half_edges[origin_incident_edge.previous];
                 edge2.next = origin_incident_edge_id;
-                edge1.previous = origin_incident_edge.twin;
+                edge1.previous = origin_incident_edge.previous;
                 origin_incident_edge.previous = next_edge_index + 1;
-                half_edges[origin_incident_edge.twin].next = next_edge_index;
+                origin_incident_edge_old_previous.next = next_edge_index;
 
                 Half_edge& destination_incident_edge = half_edges[destination_incident_edge_id];
+                Half_edge& destination_incident_edge_old_previous = half_edges[destination_incident_edge.previous];
                 edge1.next = destination_incident_edge_id;
-                edge2.previous = destination_incident_edge.twin;
+                edge2.previous = destination_incident_edge.previous;
                 destination_incident_edge.previous = next_edge_index;
-                half_edges[destination_incident_edge.twin].next = next_edge_index + 1;
+                destination_incident_edge_old_previous.next = next_edge_index + 1;
 
 
                 split_face(next_edge_index);
+                return;
             }
             else {
                 // not the same component
@@ -593,10 +742,11 @@ namespace Polygon_Triangulation {
         }
         else {
             Half_edge& origin_incident_edge = half_edges[origin_incident_edge_id];
+            Half_edge& origin_incident_edge_old_previous = half_edges[origin_incident_edge.previous];
             edge2.next = origin_incident_edge_id;
-            edge1.previous = origin_incident_edge.twin;
+            edge1.previous = origin_incident_edge.previous;
             origin_incident_edge.previous = next_edge_index + 1;
-            half_edges[origin_incident_edge.twin].next = next_edge_index;
+            origin_incident_edge_old_previous.next = next_edge_index;
         }
 
         if (destination_incident_edge_id == -1) {
@@ -606,10 +756,11 @@ namespace Polygon_Triangulation {
         }
         else {
             Half_edge& destination_incident_edge = half_edges[destination_incident_edge_id];
+            Half_edge& destination_incident_edge_old_previous = half_edges[destination_incident_edge.previous];
             edge1.next = destination_incident_edge_id;
-            edge2.previous = destination_incident_edge.twin;
+            edge2.previous = destination_incident_edge.previous;
             destination_incident_edge.previous = next_edge_index;
-            half_edges[destination_incident_edge.twin].next = next_edge_index + 1;
+            destination_incident_edge_old_previous.next = next_edge_index + 1;
         }
     }
 
@@ -625,64 +776,85 @@ namespace Polygon_Triangulation {
      * MERGE       both neighboring vertices lie above and interior angle is greater than 180°
      * REGULAR     one neighbor lies above and one below
      *
-     * since vertices with the same y coordinate are sorted to "above" or "below" by their x coordinate (same y + lower x = above),
-     * no vertex can be exactly "even" with another unless they're the same vertex
+     * Since vertices with the same y coordinate are sorted to "above" or "below" by their x coordinate (same y + lower x = above),
+     * no vertex can be exactly "even" with another unless they're the same vertex.
+     *
+     * Since main faces can only border on each other in exactly one vertex (until the triangulation later, that is),
+     * every vertex has to have an even number of outgoing edges, two for each face that uses that vertex.
+     * Therefore, a vertex can have multiple types, but only ever one per face
+     * (and the two outgoing edges related to that face).
      */
     void Doubly_connected_edge_list::calculate_vertex_types() {
         for (Vertex& vertex : vertices) {
-            const Vertex& neighbor1 = vertices[half_edges[half_edges[vertex.incident_edge].twin].origin];
-            const Vertex& neighbor2 = vertices[half_edges[half_edges[vertex.incident_edge].previous].origin];
-            int neighbors_above_this_vertex = 0;
-            if (   neighbor1.y  > vertex.y
-                || neighbor1.y == vertex.y && neighbor1.x < vertex.x) {
-                neighbors_above_this_vertex++;
+            int number_of_outgoing_edges = 1;
+            const int start_edge = vertex.incident_edge;
+            int next_edge = half_edges[half_edges[start_edge].previous].twin;
+            while (next_edge != start_edge) {
+                number_of_outgoing_edges++;
+                next_edge = half_edges[half_edges[next_edge].previous].twin;
             }
-            if (   neighbor2.y  > vertex.y
-                || neighbor2.y == vertex.y && neighbor2.x < vertex.x) {
-                neighbors_above_this_vertex++;
+            if (number_of_outgoing_edges % 2 != 0) {
+                cerr << "ERROR: A vertex should have an even number of outgoing edges when calculating vertex types!" << endl;
+                return;
             }
 
-            if (neighbors_above_this_vertex == 1) {  // one above, one below
-                vertex.vertex_type = Vertex_type::REGULAR;
+            vertex.vertex_types.reserve(number_of_outgoing_edges / 2);
+            next_edge = start_edge;
+            // start at a main face
+            if (find(main_faces.begin(), main_faces.end(), half_edges[start_edge].incident_face) == main_faces.end()) {
+                next_edge = half_edges[half_edges[next_edge].previous].twin;
             }
-            else {
-                // find out whether neighbor2 is left or right of the edge vertex->neighbor1;
-                // if a main face is also in that direction from the edge,
-                // the angle has to be less than 180°
-                // (works, because the neighbors are either both above or both below the vertex)
-                const Vertex& a = vertex;
-                const Vertex& b = neighbor1;
-                const Vertex& c = neighbor2;
-                // using cross product
-                const bool neighbor2_is_to_the_left = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
 
-                // the incident face of the edge from vertex to neighbor1
-                // a.k.a. the face that is to the left of the edge vertex->neighbor1
-                // (compare assignment of neighbor1 above)
-                const int face_to_the_left = half_edges[vertex.incident_edge].incident_face;
-                const bool main_face_to_the_left =
-                        find(main_faces.begin(), main_faces.end(), face_to_the_left) != main_faces.end();
+            // calculate the type for all pairs of edges that each belong to the same face
+            for (int i = 0; i < number_of_outgoing_edges / 2; i++) {
+                const Vertex& neighbor1 = vertices[half_edges[half_edges[next_edge].twin].origin];
+                const Vertex& neighbor2 = vertices[half_edges[half_edges[next_edge].previous].origin];
+                int neighbors_above_this_vertex = 0;
+                if (   neighbor1.y  > vertex.y
+                    || neighbor1.y == vertex.y && neighbor1.x < vertex.x) {
+                    neighbors_above_this_vertex++;
+                }
+                if (   neighbor2.y  > vertex.y
+                    || neighbor2.y == vertex.y && neighbor2.x < vertex.x) {
+                    neighbors_above_this_vertex++;
+                }
 
-                const bool angle_less_than_180_degrees =
-                            neighbor2_is_to_the_left &&  main_face_to_the_left
-                        || !neighbor2_is_to_the_left && !main_face_to_the_left;
+                if (neighbors_above_this_vertex == 1) {  // one above, one below
+                    vertex.vertex_types.emplace_back(Vertex_type::REGULAR, next_edge, half_edges[next_edge].previous);
+                }
+                else {
+                    // find out whether neighbor2 is left or right of the edge vertex->neighbor1;
+                    // if it's left, the angle has to be less than 180°,
+                    // since neighbor1 is incident to a main face
+                    // (straight comparison works, because the neighbors are either both above or both below the vertex)
+                    const Vertex& a = vertex;
+                    const Vertex& b = neighbor1;
+                    const Vertex& c = neighbor2;
+                    // using cross product
+                    const bool neighbor2_is_to_the_left = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) > 0;
 
-                if (neighbors_above_this_vertex == 0) {  // both below
-                    if (angle_less_than_180_degrees) {
-                        vertex.vertex_type = Vertex_type::START;
+                    if (neighbors_above_this_vertex == 0) {  // both below
+                        if (neighbor2_is_to_the_left) {
+                            vertex.vertex_types.emplace_back(Vertex_type::START, next_edge, half_edges[next_edge].previous);
+                        }
+                        else {
+                            vertex.vertex_types.emplace_back(Vertex_type::SPLIT, next_edge, half_edges[next_edge].previous);
+                        }
                     }
-                    else {
-                        vertex.vertex_type = Vertex_type::SPLIT;
+                    else {  // both above
+                        if (neighbor2_is_to_the_left) {
+                            vertex.vertex_types.emplace_back(Vertex_type::END, next_edge, half_edges[next_edge].previous);
+                        }
+                        else {
+                            vertex.vertex_types.emplace_back(Vertex_type::MERGE, next_edge, half_edges[next_edge].previous);
+                        }
                     }
                 }
-                else {  // both above
-                    if (angle_less_than_180_degrees) {
-                        vertex.vertex_type = Vertex_type::END;
-                    }
-                    else {
-                        vertex.vertex_type = Vertex_type::MERGE;
-                    }
-                }
+
+                // move to the next pair of edges
+                next_edge = half_edges[half_edges[half_edges[half_edges[next_edge]
+                                .previous].twin]
+                                .previous].twin;
             }
         }
     }
@@ -762,18 +934,36 @@ namespace Polygon_Triangulation {
             // all references to the old face now need to be redirected to the new face;
             // component can only be a closed edge chain, where only the outer part has changed faces;
             // so, if the incident face of component isn't the old face, we take its twin to be on the outside again;
-            // since main faces can't be inside other main faces (they can only border them)
-            // and only main faces will be split during the partitioning into monotone pieces,
-            // this only deals with holes and therefore
-            // doesn't run into the case where an edge borders its own face on both sides
-            const int start_edge = (half_edges[component].incident_face != old_face_id)
-                                    ? half_edges[component].twin
-                                    : component;
-            next_edge = start_edge;
+            // edge case: there might be two faces side-by-side that are both inside the new face;
+            // therefore, we might need to search for the outside border of the component;
+            // if we see the id of the new face, it was already updated, because of bordering a different component,
+            // which is also contained by the new face
+            int start_edge = -1;
+            next_edge = component;
             do {
-                half_edges[next_edge].incident_face = new_face_id;
+                if (half_edges[next_edge].incident_face == old_face_id) {
+                    start_edge = next_edge;
+                    break;
+                }
+                if (half_edges[half_edges[next_edge].twin].incident_face == old_face_id) {
+                    start_edge = half_edges[next_edge].twin;
+                    break;
+                }
+                if (   half_edges[next_edge].incident_face == new_face_id
+                    || half_edges[half_edges[next_edge].twin].incident_face == new_face_id) {
+                    // boundary already updated
+                    break;
+                }
                 next_edge = half_edges[next_edge].next;
-            } while (next_edge != start_edge);
+            } while (next_edge != component);
+
+            if (start_edge != -1) {
+                next_edge = start_edge;
+                do {
+                    half_edges[next_edge].incident_face = new_face_id;
+                    next_edge = half_edges[next_edge].next;
+                } while (next_edge != start_edge);
+            }
         }
     }
 
@@ -783,7 +973,7 @@ namespace Polygon_Triangulation {
      * Since this method is used in the next step of triangulating the polygons,
      * namely the step of partitioning the polygons into monotone pieces,
      * the assumptions made in Doubly_connected_edge_list_creation_helper are no longer binding.
-     * Instead, two main faces can now border each other and vertices can have more than two connections.
+     * Instead, two main faces can now border each other on an edge/edges.
      *
      * However, EDGES can still NOT CROSS each other.
      * This method can also ONLY be used to ADD EDGES INSIDE A MAIN FACE, but NO NEW VERTICES.
@@ -866,85 +1056,105 @@ namespace Polygon_Triangulation {
         Active_edges_store active_edges_store(*this);
         for (const int vertex_id : vertex_order) {
             const Vertex& vertex = vertices[vertex_id];
-            // in the vertices this algorithm runs over, main faces can't border each other yet;
-            // only after this algorithm is done with a vertex/edge can main faces border each other at that spot;
-            // the 'following edge' is the edge that comes after the current vertex:
-            // counter-clockwise for the boundary and clockwise for holes,
-            // i.e. always with a main face to the left;
-            // the 'previous edge' is the previous of the 'following edge'
-            const bool temp = find(main_faces.begin(), main_faces.end(),
-                                   half_edges[vertex.incident_edge].incident_face) != main_faces.end();
-            const int following_edge_id = temp
-                                    ? vertex.incident_edge
-                                    : half_edges[half_edges[vertex.incident_edge].previous].twin;
-            const int previous_edge_id = half_edges[following_edge_id].previous;
-            switch(vertex.vertex_type) {
-            case Vertex_type::START:
-                active_edges_store.activate_edge(following_edge_id);
-                active_edges_store.set_helper(following_edge_id, vertex_id);
-                break;
-            case Vertex_type::END:
-                {
-                    const int helper_id = active_edges_store.get_helper(previous_edge_id);
-                    if (vertices[helper_id].vertex_type == Vertex_type::MERGE) {
-                        add_edge(vertex_id, helper_id);
-                    }
-                    active_edges_store.deactivate_edge(previous_edge_id);
-                }
-                break;
-            case Vertex_type::SPLIT:
-                {
-                    const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
-                    add_edge(vertex_id, active_edges_store.get_helper(edge_to_the_left));
-                    active_edges_store.set_helper(edge_to_the_left, vertex_id);
+            for (const auto [vertex_type, following_edge_id, previous_edge_id] : vertex.vertex_types) {
+                // the 'following edge' is the edge that comes after the current vertex:
+                // counter-clockwise for the boundary and clockwise for holes,
+                // i.e. always with a main face to the left;
+                // the 'previous edge' is the previous of the 'following edge'
+                //
+                // a note on querying whether a vertex is a MERGE vertex:
+                // if we query for a vertex (a) whether it's a MERGE vertex,
+                // the potential MERGE vertex (a) has to be above the current vertex (b);
+                // therefore, if (a) has a MERGE vertex type in its list of types,
+                // this has to be the active type;
+                // as a result, asking if (a) is a merge vertex is equivalent to
+                // asking whether it has a MERGE vertex in its list of types
+                //
+                // a note on getting the edge to the left:
+                // since a vertex can have multiple types, an edge could be active at that vertex
+                // for a different face;
+                // to not accidentally use that edge, we have to exclude the vertex from the search
+                // (done automatically in that function)
+
+                switch(vertex_type) {
+                case Vertex_type::START:
                     active_edges_store.activate_edge(following_edge_id);
                     active_edges_store.set_helper(following_edge_id, vertex_id);
-                }
-                break;
-            case Vertex_type::MERGE:
-                {
-                    const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
-                    if (vertices[helper_id_prev_edge].vertex_type == Vertex_type::MERGE) {
-                        add_edge(vertex_id, helper_id_prev_edge);
-                    }
-                    active_edges_store.deactivate_edge(previous_edge_id);
-                    const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
-                    const int helper_id_left_edge = active_edges_store.get_helper(edge_to_the_left);
-                    if (vertices[helper_id_left_edge].vertex_type == Vertex_type::MERGE) {
-                        add_edge(vertex_id, helper_id_left_edge);
-                    }
-                    active_edges_store.set_helper(edge_to_the_left, vertex_id);
-                }
-                break;
-            case Vertex_type::REGULAR:
-                // regular vertices have exactly one edge pointing upwards and one pointing downwards;
-                // if the regular vertex is on the left (face is to the right of the vertex),
-                // then the 'following edge' points downwards, else it points upwards,
-                // as the face is always to the left of the edge (in view direction of the edge, of course)
-                {
-                    const Vertex& destination_of_following_edge = vertices[half_edges[half_edges[following_edge_id].twin].origin];
-                    const bool face_is_to_the_right_of_vertex =
-                               vertex.y  > destination_of_following_edge.y
-                            || vertex.y == destination_of_following_edge.y && vertex.x < destination_of_following_edge.x;
-                    if (face_is_to_the_right_of_vertex) {
-                        const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
-                        if (vertices[helper_id_prev_edge].vertex_type == Vertex_type::MERGE) {
-                            add_edge(vertex_id, helper_id_prev_edge);
+                    break;
+                case Vertex_type::END:
+                    {
+                        const int helper_id = active_edges_store.get_helper(previous_edge_id);
+                        for (const auto [v_type, _, __] : vertices[helper_id].vertex_types) {
+                            if (v_type == Vertex_type::MERGE) {
+                                add_edge(vertex_id, helper_id);
+                                break;
+                            }
                         }
                         active_edges_store.deactivate_edge(previous_edge_id);
+                    }
+                    break;
+                case Vertex_type::SPLIT:
+                    {
+                        const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
+                        add_edge(vertex_id, active_edges_store.get_helper(edge_to_the_left));
+                        active_edges_store.set_helper(edge_to_the_left, vertex_id);
                         active_edges_store.activate_edge(following_edge_id);
                         active_edges_store.set_helper(following_edge_id, vertex_id);
                     }
-                    else {
+                    break;
+                case Vertex_type::MERGE:
+                    {
+                        const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
+                        for (const auto [v_type, _, __] : vertices[helper_id_prev_edge].vertex_types) {
+                            if (v_type == Vertex_type::MERGE) {
+                                add_edge(vertex_id, helper_id_prev_edge);
+                            }
+                        }
+                        active_edges_store.deactivate_edge(previous_edge_id);
                         const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
                         const int helper_id_left_edge = active_edges_store.get_helper(edge_to_the_left);
-                        if (vertices[helper_id_left_edge].vertex_type == Vertex_type::MERGE) {
-                            add_edge(vertex_id, helper_id_left_edge);
+                        for (const auto [v_type, _, __] : vertices[helper_id_left_edge].vertex_types) {
+                            if (v_type == Vertex_type::MERGE) {
+                                add_edge(vertex_id, helper_id_left_edge);
+                            }
                         }
                         active_edges_store.set_helper(edge_to_the_left, vertex_id);
                     }
+                    break;
+                case Vertex_type::REGULAR:
+                    // regular vertices have exactly one edge pointing upwards and one pointing downwards;
+                    // if the regular vertex is on the left (face is to the right of the vertex),
+                    // then the 'following edge' points downwards, else it points upwards,
+                    // as the face is always to the left of the edge (in view direction of the edge)
+                    {
+                        const Vertex& destination_of_following_edge = vertices[half_edges[half_edges[following_edge_id].twin].origin];
+                        const bool face_is_to_the_right_of_vertex =
+                                   vertex.y  > destination_of_following_edge.y
+                                || vertex.y == destination_of_following_edge.y && vertex.x < destination_of_following_edge.x;
+                        if (face_is_to_the_right_of_vertex) {
+                            const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
+                            for (const auto [v_type, _, __] : vertices[helper_id_prev_edge].vertex_types) {
+                                if (v_type == Vertex_type::MERGE) {
+                                    add_edge(vertex_id, helper_id_prev_edge);
+                                }
+                            }
+                            active_edges_store.deactivate_edge(previous_edge_id);
+                            active_edges_store.activate_edge(following_edge_id);
+                            active_edges_store.set_helper(following_edge_id, vertex_id);
+                        }
+                        else {
+                            const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
+                            const int helper_id_left_edge = active_edges_store.get_helper(edge_to_the_left);
+                            for (const auto [v_type, _, __] : vertices[helper_id_left_edge].vertex_types) {
+                                if (v_type == Vertex_type::MERGE) {
+                                    add_edge(vertex_id, helper_id_left_edge);
+                                }
+                            }
+                            active_edges_store.set_helper(edge_to_the_left, vertex_id);
+                        }
+                    }
+                    break;
                 }
-                break;
             }
         }
     }
@@ -1126,25 +1336,39 @@ namespace Polygon_Triangulation {
      * The edge id is either the edge that was hit exactly
      * or the closest edge to the left of the vertex (if any).
      *
+     * Ignores the excluded_vertex_id in the search.
+     * (Only checks origin and destination of the edge, since edges can't cross anyway.)
+     * Defaults to -1 to not ignore any.
+     *
      * Important: This method does not guarantee that the returned index is in range for the vector!
-     * If you need to be able to access that index, use get_index_and_allocate(vertex_id)
+     * If you need to be able to write to that index, use get_index_and_allocate(vertex_id)
      * (which then calls this method).
      */
-    pair<int, int> Active_edges_store::get_index(int vertex_id) const {
+    pair<int, int> Active_edges_store::get_index(int vertex_id, int excluded_vertex_id) const {
         int current_closest_edge_id = -1;
         int index = 0;
         while (active_edge_ids.size() > index && active_edge_ids[index] != -1) {
             // the direction of the edge to compare with has to be switched, so that "left of the edge"
             // actually refers to "left of the edge if positive y is up"
             // (only downward edges can be active)
-            const Vertex& a = edge_list.vertices[edge_list.half_edges[edge_list.half_edges[active_edge_ids[index]].twin].origin];
-            const Vertex& b = edge_list.vertices[edge_list.half_edges[active_edge_ids[index]].origin];
+            const int destination_id = edge_list.half_edges[edge_list.half_edges[active_edge_ids[index]].twin].origin;
+            const Vertex& a = edge_list.vertices[destination_id];
+            const int origin_id = edge_list.half_edges[active_edge_ids[index]].origin;
+            const Vertex& b = edge_list.vertices[origin_id];
             const Vertex& c = edge_list.vertices[vertex_id];
             const int cross_prod = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
             if (cross_prod == 0) {
                 // direct hit on edge
-                current_closest_edge_id = active_edge_ids[index];
-                return {index, current_closest_edge_id};
+                if (   excluded_vertex_id == origin_id
+                    || excluded_vertex_id == destination_id) {
+                    // this edge has to be excluded from the search,
+                    // pretend the vertex is barely to the left of the edge
+                    index = index * 2 + 1;
+                }
+                else {
+                    current_closest_edge_id = active_edge_ids[index];
+                    return {index, current_closest_edge_id};
+                }
             }
             else if (cross_prod > 0) {
                 // vertex is left of edge at index
@@ -1166,11 +1390,11 @@ namespace Polygon_Triangulation {
     }
 
     /*
-     * Calls get_index(vertex_id) and makes sure the returned index is in range for the vector
+     * Calls get_index(...) and makes sure the returned index is in range for the vector
      * and can be accessed without going out of bounds.
      */
-    pair<int, int> Active_edges_store::get_index_and_allocate(int vertex_id) {
-        const auto [index, edge_id] = get_index(vertex_id);
+    pair<int, int> Active_edges_store::get_index_and_allocate(int vertex_id, int excluded_vertex_id) {
+        const auto [index, edge_id] = get_index(vertex_id, excluded_vertex_id);
         if (active_edge_ids.size() <= index) {
             active_edge_ids.reserve(index + 1);
             for (int i = active_edge_ids.size(); i < index + 1; i++) {
@@ -1215,16 +1439,20 @@ namespace Polygon_Triangulation {
         // we can check if one edge is left of another by only looking at its top-most vertex (which is origin);
         // for an edge to switch sides relative to another,
         // they'd have to intersect (which is not allowed!)
-        // or one ends before they'd cross and is no longer active, making the problem obsolete
-        const int index = get_index_and_allocate(edge_list.half_edges[edge_id].origin).first;
+        // or one ends before they'd cross and is no longer active, making the problem obsolete;
+        // in case we have two (or more) active edges with the same origin (but on different faces),
+        // we have to exclude the origin vertex from the search to not overwrite another edge
+        const int origin_id = edge_list.half_edges[edge_id].origin;
+        const int index = get_index_and_allocate(origin_id, origin_id).first;
         active_edge_ids[index] = edge_id;
     }
 
     /*
      * Returns the ID of the edge directly to the left of the vertex.
+     * Ignores the excluded_vertex_id in the search.
      */
     int Active_edges_store::get_edge_to_the_left(int vertex_id) const {
-        return get_index(vertex_id).second;
+        return get_index(vertex_id, vertex_id).second;
     }
 
     /*
@@ -1233,10 +1461,22 @@ namespace Polygon_Triangulation {
     void Active_edges_store::deactivate_edge(int edge_id) {
         edge_to_helper.erase(edge_id);
 
-        // search index of edge to delete
-        const int index = get_index(edge_list.half_edges[edge_id].origin).first;
-        if (active_edge_ids.size() <= index || active_edge_ids[index] == -1) {
+        // search the index of the edge to delete;
+        // if multiple edges with the same origin vertex are active,
+        // we need to pay attention to deactivate the correct one;
+        // therefore, fuck the tree structure and just go through the vector, lol
+        // (the other solution would have gotten quite messy,
+        // because the tree nodes can get moved when deactivating edges)
+        int index = -1;
+        for (int i = 0; i < active_edge_ids.size(); i++) {
+            if (active_edge_ids[i] == edge_id) {
+                index = i;
+                break;
+            }
+        }
+        if (index == -1) {
             // edge not found
+            cerr << "WARNING: Tried to deactivate an edge that was not found active!" << endl;
             return;
         }
 
@@ -1256,7 +1496,7 @@ namespace Polygon_Triangulation {
             move_node_with_children(left_successor_index, index);
         }
         else {
-            // find in-order successor
+            // find and replace by in-order successor
             int in_order_successor = right_successor_index;
             int in_order_succ_left_succ = in_order_successor * 2 + 1;
             while (active_edge_ids.size() > in_order_succ_left_succ && active_edge_ids[in_order_succ_left_succ] != -1) {

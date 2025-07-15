@@ -448,7 +448,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
         }
     }
 
-    map<PT::Vertex_type, int> vertex_types{
+    map<PT::Vertex_type, int> vertex_types_counter{
             {PT::Vertex_type::START, 0},
             {PT::Vertex_type::END, 0},
             {PT::Vertex_type::SPLIT, 0},
@@ -456,18 +456,20 @@ void Debug::Debug_functions::test_edge_list_creation() const {
             {PT::Vertex_type::REGULAR, 0}
     };
     for (const PT::Vertex& vertex : edge_list.vertices) {
-        vertex_types[vertex.vertex_type]++;
+        for (const auto [vertex_type, _, __] : vertex.vertex_types) {
+            vertex_types_counter[vertex_type]++;
+        }
     }
-    cout << "There are " << vertex_types[PT::Vertex_type::START] << " START vertices, "
-         << vertex_types[PT::Vertex_type::END] << " END vertices, "
-         << vertex_types[PT::Vertex_type::SPLIT] << " SPLIT vertices, "
-         << vertex_types[PT::Vertex_type::MERGE] << " MERGE vertices and "
-         << vertex_types[PT::Vertex_type::REGULAR] << " REGULAR vertices,\t which is ";
-    if (   vertex_types[PT::Vertex_type::START]   == 5
-        && vertex_types[PT::Vertex_type::END]     == 5
-        && vertex_types[PT::Vertex_type::SPLIT]   == 5
-        && vertex_types[PT::Vertex_type::MERGE]   == 5
-        && vertex_types[PT::Vertex_type::REGULAR] == 26) {
+    cout << "There are " << vertex_types_counter[PT::Vertex_type::START] << " START vertices, "
+         << vertex_types_counter[PT::Vertex_type::END] << " END vertices, "
+         << vertex_types_counter[PT::Vertex_type::SPLIT] << " SPLIT vertices, "
+         << vertex_types_counter[PT::Vertex_type::MERGE] << " MERGE vertices and "
+         << vertex_types_counter[PT::Vertex_type::REGULAR] << " REGULAR vertices,\t which is ";
+    if (   vertex_types_counter[PT::Vertex_type::START]   == 5
+        && vertex_types_counter[PT::Vertex_type::END]     == 5
+        && vertex_types_counter[PT::Vertex_type::SPLIT]   == 5
+        && vertex_types_counter[PT::Vertex_type::MERGE]   == 5
+        && vertex_types_counter[PT::Vertex_type::REGULAR] == 26) {
         cout << "correct." << endl;
     }
     else {
@@ -593,7 +595,17 @@ void Debug::Debug_functions::print_edge_list(const PT::Doubly_connected_edge_lis
     for (int i = 0; i < vertices.size(); i++) {
         cout << "\t id: " << setw(2) << i << ", coords: " << setw(5) << vertices[i].x << "/" << setw(5) << vertices[i].y << ","
              << " incident edge id: " << setw(3) << vertices[i].incident_edge << ","
-             << " vertex type: " << vertices[i].vertex_type << endl;
+             << " vertex types and related edges: [";
+        const int number_of_vertex_types = vertices[i].vertex_types.size();
+        if (number_of_vertex_types > 0) {
+            for (int j = 0; j < number_of_vertex_types - 1; j++) {
+                const auto [vertex_type, following_edge_id, previous_edge_id] = vertices[i].vertex_types[j];
+                cout << "(" << vertex_type << ", " << following_edge_id << ", " << previous_edge_id << "), ";
+            }
+            const auto [vertex_type, following_edge_id, previous_edge_id] = vertices[i].vertex_types[number_of_vertex_types - 1];
+            cout << "(" << vertex_type << ", " << following_edge_id << ", " << previous_edge_id << ")";
+        }
+        cout << "]" << endl;
     }
     cout << "  half edges:" << endl;
     const vector<PT::Half_edge>& half_edges = doubly_connected_edge_list.get_all_half_edges();
