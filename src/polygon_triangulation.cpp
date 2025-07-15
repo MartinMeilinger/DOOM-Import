@@ -222,6 +222,79 @@ namespace Polygon_Triangulation {
         }
     }
 
+    /*
+     * Returns the nearest half-edge that starts at vertex_id and is counter-clockwise/clockwise
+     * from the edge vertex->reference_vertex.
+     * It is assumed that the edge vertex->reference_vertex is not yet connected via the next and previous references,
+     * and it is not the incident_edge of the vertex.
+     */
+    int Doubly_connected_edge_list_util::find_nearest_edge(int vertex_id, int reference_vertex_id, bool counter_clockwise) const {
+        // adapted from stackoverflow.com/a/7775459
+        const Vertex& a = vertices[vertex_id];
+        const Vertex& b = vertices[reference_vertex_id];
+        const int start_edge = a.incident_edge;
+        int closest_edge = start_edge;
+        // skip the first edge, because we wouldn't have one to compare it to yet
+        int current_edge = half_edges[half_edges[start_edge].previous].twin;
+        while(current_edge != start_edge) {
+            // current closest and next to compare
+            const Vertex& c1 = vertices[half_edges[half_edges[closest_edge].twin].origin];
+            const Vertex& c2 = vertices[half_edges[half_edges[current_edge].twin].origin];
+
+            const int cross_c1 = (b.x - a.x) * (c1.y - a.y) - (b.y - a.y) * (c1.x - a.x);
+            if (cross_c1 == 0) {
+                const int dot_c1 = (b.x - a.x) * (c1.x - a.x) + (b.y - a.y) * (c1.y - a.y);
+                if (dot_c1 >= 0) {
+                    cerr << "WARNING: Searching for the closest edge to an edge that is already connected will only yield that edge!" << endl;
+                    return closest_edge;
+                }
+            }
+
+            const int cross_c2 = (b.x - a.x) * (c2.y - a.y) - (b.y - a.y) * (c2.x - a.x);
+            if (cross_c2 == 0) {
+                const int dot_c2 = (b.x - a.x) * (c2.x - a.x) + (b.y - a.y) * (c2.y - a.y);
+                if (dot_c2 >= 0) {
+                    cerr << "WARNING: Searching for the closest edge to an edge that is already connected will only yield that edge!" << endl;
+                    return current_edge;
+                }
+            }
+
+            const bool same_side =    cross_c1 >= 0 && cross_c2 >= 0
+                                   || cross_c1 <= 0 && cross_c2 <= 0;
+            if (same_side) {
+                // both on the same side of the reference vertex;
+                // compare them directly
+                const int cross_c12 = (c1.x - a.x) * (c2.y - a.y) - (c1.y - a.y) * (c2.x - a.x);
+                if (cross_c12 < 0 && counter_clockwise) {
+                    // c2 is closer in counter-clockwise order
+                    closest_edge = current_edge;
+                }
+                else if (cross_c12 > 0 && !counter_clockwise) {
+                    // c1 is closer in counter-clockwise order
+                    // therefore, c2 is closer in clockwise order
+                    closest_edge = current_edge;
+                }
+            }
+            else if (cross_c2 > 0 && counter_clockwise) {
+                // on different sides of the reference vertex;
+                // c2 is closer in counter-clockwise order,
+                // as c1 has to be negative now
+                closest_edge = current_edge;
+            }
+            else if (cross_c1 > 0 && !counter_clockwise) {
+                // on different sides of the reference vertex;
+                // c1 is closer in counter-clockwise order,
+                // as c2 has to be negative now;
+                // therefore, c2 has to be closer in clockwise order
+                closest_edge = current_edge;
+            }
+
+            // move around the vertex and always point away from it
+            current_edge = half_edges[half_edges[current_edge].previous].twin;
+        }
+        return closest_edge;
+    }
+
 
 
     /*
@@ -541,79 +614,6 @@ namespace Polygon_Triangulation {
     }
 
 
-
-    /*
-     * Returns the nearest half-edge that starts at vertex_id and is counter-clockwise/clockwise
-     * from the edge vertex->reference_vertex.
-     * It is assumed that the edge vertex->reference_vertex is not yet connected via the next and previous references,
-     * and it is not the incident_edge of the vertex.
-     */
-    int Doubly_connected_edge_list::find_nearest_edge(int vertex_id, int reference_vertex_id, bool counter_clockwise) const {
-        // adapted from stackoverflow.com/a/7775459
-        const Vertex& a = vertices[vertex_id];
-        const Vertex& b = vertices[reference_vertex_id];
-        const int start_edge = a.incident_edge;
-        int closest_edge = start_edge;
-        // skip the first edge, because we wouldn't have one to compare it to yet
-        int current_edge = half_edges[half_edges[start_edge].previous].twin;
-        while(current_edge != start_edge) {
-            // current closest and next to compare
-            const Vertex& c1 = vertices[half_edges[half_edges[closest_edge].twin].origin];
-            const Vertex& c2 = vertices[half_edges[half_edges[current_edge].twin].origin];
-
-            const int cross_c1 = (b.x - a.x) * (c1.y - a.y) - (b.y - a.y) * (c1.x - a.x);
-            if (cross_c1 == 0) {
-                const int dot_c1 = (b.x - a.x) * (c1.x - a.x) + (b.y - a.y) * (c1.y - a.y);
-                if (dot_c1 >= 0) {
-                    cerr << "WARNING: Searching for the closest edge to an edge that is already connected will only yield that edge!" << endl;
-                    return closest_edge;
-                }
-            }
-
-            const int cross_c2 = (b.x - a.x) * (c2.y - a.y) - (b.y - a.y) * (c2.x - a.x);
-            if (cross_c2 == 0) {
-                const int dot_c2 = (b.x - a.x) * (c2.x - a.x) + (b.y - a.y) * (c2.y - a.y);
-                if (dot_c2 >= 0) {
-                    cerr << "WARNING: Searching for the closest edge to an edge that is already connected will only yield that edge!" << endl;
-                    return current_edge;
-                }
-            }
-
-            const bool same_side =    cross_c1 > 0 && cross_c2 > 0
-                                   || cross_c1 < 0 && cross_c2 < 0;
-            if (same_side) {
-                // both on the same side of the reference vertex;
-                // compare them directly
-                const int cross_c12 = (c1.x - a.x) * (c2.y - a.y) - (c1.y - a.y) * (c2.x - a.x);
-                if (cross_c12 < 0 && counter_clockwise) {
-                    // c2 is closer in counter-clockwise order
-                    closest_edge = current_edge;
-                }
-                else if (cross_c12 > 0 && !counter_clockwise) {
-                    // c1 is closer in counter-clockwise order
-                    // therefore, c2 is closer in clockwise order
-                    closest_edge = current_edge;
-                }
-            }
-            else if (cross_c2 > 0 && counter_clockwise) {
-                // on different sides of the reference vertex;
-                // c2 is closer in counter-clockwise order,
-                // as c1 has to be negative now
-                closest_edge = current_edge;
-            }
-            else if (cross_c1 > 0 && !counter_clockwise) {
-                // on different sides of the reference vertex;
-                // c1 is closer in counter-clockwise order,
-                // as c2 has to be negative now;
-                // therefore, c2 has to be closer in clockwise order
-                closest_edge = current_edge;
-            }
-
-            // move around the vertex and always point away from it
-            current_edge = half_edges[half_edges[current_edge].previous].twin;
-        }
-        return closest_edge;
-    }
 
     /*
      * Calculates the vertex type for all vertices.

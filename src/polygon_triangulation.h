@@ -90,6 +90,7 @@ namespace Polygon_Triangulation {
         bool is_same_component(int edge1_id, int edge2_id) const;
         pair<bool, int> is_inside_AABB_of_face(const glm::tvec2<int16_t>& vertex, int face_id) const;
         bool is_inside_polygon_face(const glm::tvec2<int16_t>& vertex, int face_id, bool top_level = true) const;
+        int find_nearest_edge(int vertex_id, int reference_vertex_id, bool counter_clockwise) const;
         // the other functions are not moved into the super class as they have distinct implementations;
         // I know that I could make them virtual and all,
         // but I think this way it's more visible that they represent two different stages of the process
@@ -121,7 +122,6 @@ namespace Polygon_Triangulation {
 
     class Doubly_connected_edge_list : public Doubly_connected_edge_list_util {
     private:
-        int find_nearest_edge(int vertex_id, int reference_vertex_id, bool counter_clockwise) const;
         void calculate_vertex_types();
         void split_face(int fresh_half_edge_id);
         void add_edge(int origin_id, int destination_id);
