@@ -154,22 +154,33 @@ int main(int argc, char** argv) {
         }
     }
 
-    const Map_geom_3D test_E1M1 = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[0]));
-    write_3D_to_file(test_E1M1);
-    const Map_geom_3D test_E1M2 = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[1]));
-    write_3D_to_file(test_E1M2);
+    if (cmdline.debug_output >= 1) {
+        cout << "DEBUG(1): Writing the 3D geometry of the maps to files" << endl;
+    }
+    for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
+        // TODO: There's still some bullshit going on in some maps, I guess [they crash :(]
+        if (i == 2 || i == 19 || i == 21 || i == 23 || i == 25 || i == 27 || i == 29 || i == 30 || i == 34) {
+            continue;
+        }
+
+        const Map_geom_3D map_geom_3D = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[i]));
+        const fs::path filename = write_3D_to_file(map_geom_3D);
+
+        if (cmdline.debug_output >= 3) {
+            cout << "DEBUG(3): Wrote " << setw(5) << map_geom_3D.get_all_vertices().size() << " vertices"
+                 << " and " << setw(5) << map_geom_3D.get_all_triangles().size() << " triangles"
+                 << " for map " << map_geom_3D.map_name
+                 << " to file " << filename << "." << endl;
+        }
+    }
     // const Debug::Debug_functions debug;
-    /* const Map_geom_3D test_object = make_3D(debug.create_test_object());
-    debug.print_Map_geom_3D(test_object);
-    write_3D_to_file(test_object); */
-    /* cout << endl;
-    debug.test_edge_list_creation(); */
-    /* cout << endl;
+    /* debug.test_edge_list_creation();
+    cout << endl;
     debug.test_is_inside_polygon_face(); */
     /* Map_geom_3D map_geom_3D;
     map_geom_3D.map_name = "test_triangulation";
     Polygon_Triangulation::Doubly_connected_edge_list edge_list(debug.create_test_edge_list_creation_helper());
-    edge_list.triangulate_and_add_to_geometry(map_geom_3D, 10, 50);
+    edge_list.triangulate_and_add_to_geometry(map_geom_3D, 10, 50, false);
     debug.print_Map_geom_3D(map_geom_3D);
     write_3D_to_file(map_geom_3D); */
 

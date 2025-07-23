@@ -149,8 +149,9 @@ void write_linedefs_to_file_2d(const vector<Linedef>& linedefs, const fs::path& 
  * Writes the 3D vertices and triangles into a new file in the 'out/maps/3D' folder.
  *
  * The filename is created using the map name and the current date and time.
+ * Returns the filename.
  */
-void write_3D_to_file(const Map_geom_3D& map_geom_3D) {
+const fs::path write_3D_to_file(const Map_geom_3D& map_geom_3D) {
     const time_t now = time({});
     char formatted[size("yyyy-mm-dd-hh-mm-ss")];
     strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
@@ -173,6 +174,8 @@ void write_3D_to_file(const Map_geom_3D& map_geom_3D) {
     out_file << endl;
 
     out_file.close();
+
+    return file_name;
 }
 
 

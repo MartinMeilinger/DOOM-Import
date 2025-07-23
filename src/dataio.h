@@ -45,4 +45,4 @@ const fs::path write_vertices_to_file_2d(const vector<glm::tvec2<int16_t>>& vert
 void write_linedefs_to_file_2d(const vector<Linedef>& linedefs, const fs::path& filename);
 
 
-void write_3D_to_file(const Map_geom_3D& map_geom_3D);
+const fs::path write_3D_to_file(const Map_geom_3D& map_geom_3D);
