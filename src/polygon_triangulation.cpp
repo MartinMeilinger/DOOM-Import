@@ -1162,10 +1162,11 @@ namespace Polygon_Triangulation {
     /*
      * Adds the floor and ceiling triangles to the geometry object.
      * Expects the vertices in the order dictated by the parameter names.
+     * If the sector is open to the sky, only the floor is created.
      */
     void Doubly_connected_edge_list::add_triangles_to_geometry(Map_geom_3D& map_geom_3D, int floor_height, int ceiling_height,
                                                                int last_popped_vertex, int popped_vertex, int vertices_of_face_i,
-                                                               bool vertex_is_from_left_chain) {
+                                                               bool vertex_is_from_left_chain, bool is_sky) {
         const int floor1 =
             map_geom_3D.get_or_create_id_for_vertex({vertices[last_popped_vertex].x, vertices[last_popped_vertex].y, floor_height});
         const int floor2 =
@@ -1188,14 +1189,17 @@ namespace Polygon_Triangulation {
                     : glm::tvec3<int>{ceiling1, ceiling3, ceiling2};
 
         map_geom_3D.add_triangle(tri_floor);
-        map_geom_3D.add_triangle(tri_ceiling);
+        if (!is_sky) {
+            map_geom_3D.add_triangle(tri_ceiling);
+        }
     }
 
     /*
      * Triangulates the polygons by first partitioning them into monotone pieces and then creating the triangles.
      * Adds the triangles for both the floor and ceiling to the geometry object.
+     * If the sector is open to the sky, only the floor is created.
      */
-    void Doubly_connected_edge_list::triangulate_and_add_to_geometry(Map_geom_3D& map_geom_3D, int floor_height, int ceiling_height) {
+    void Doubly_connected_edge_list::triangulate_and_add_to_geometry(Map_geom_3D& map_geom_3D, int floor_height, int ceiling_height, bool is_sky) {
         partition_into_monotone_pieces();
 
         for (const int face_id : main_faces) {
@@ -1286,7 +1290,7 @@ namespace Polygon_Triangulation {
                         vertex_stack.pop_front();
                         add_triangles_to_geometry(map_geom_3D, floor_height, ceiling_height,
                                                   last_popped_vertex, popped_vertex, vertices_of_face[i],
-                                                  vertex_is_from_left_chain[i]);
+                                                  vertex_is_from_left_chain[i], is_sky);
                         last_popped_vertex = popped_vertex;
                     }
                     vertex_stack.push_back(last_popped_vertex);
@@ -1310,7 +1314,7 @@ namespace Polygon_Triangulation {
                             // skip the triangle if the vertices are collinear, as it would be a line
                             add_triangles_to_geometry(map_geom_3D, floor_height, ceiling_height,
                                                       last_popped_vertex, popped_vertex, vertices_of_face[i],
-                                                      vertex_is_from_left_chain[i]);
+                                                      vertex_is_from_left_chain[i], is_sky);
                         }
                         last_popped_vertex = popped_vertex;
                         if (vertex_stack.empty()) {

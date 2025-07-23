@@ -135,7 +135,7 @@ namespace Polygon_Triangulation {
         void partition_into_monotone_pieces();
         void add_triangles_to_geometry(Map_geom_3D& map_geom_3D, int floor_height, int ceiling_height,
                                        int last_popped_vertex, int popped_vertex, int vertices_of_face_i,
-                                       bool vertex_is_from_left_chain);
+                                       bool vertex_is_from_left_chain, bool is_sky);
 
         friend Debug::Debug_functions;
         friend Polygon_Triangulation::Active_edges_store;
@@ -148,7 +148,7 @@ namespace Polygon_Triangulation {
                 : Doubly_connected_edge_list_util(helper.vertices, helper.faces, helper.half_edges, helper.main_faces) {
             calculate_vertex_types();
         };
-        void triangulate_and_add_to_geometry(Map_geom_3D& map_geom_3D, int floor_height, int ceiling_height);
+        void triangulate_and_add_to_geometry(Map_geom_3D& map_geom_3D, int floor_height, int ceiling_height, bool is_sky);
     };
 
     // for keeping the active edges during the partitioning of the polygons into monotone pieces

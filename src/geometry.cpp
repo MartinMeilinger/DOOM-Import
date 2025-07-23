@@ -137,7 +137,11 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
                 map_geom_3D.add_triangle(triangle2);
             }
 
-            if (ceiling_height_right != ceiling_height_left) {  // ceilings are different height
+            const bool sky_on_both_sides =
+                   data_from_wad.sectors[sector_id_right].ceiling_texture.compare(0, 5, "F_SKY") == 0
+                && data_from_wad.sectors[sector_id_left].ceiling_texture.compare(0, 5, "F_SKY") == 0;
+
+            if (!sky_on_both_sides && ceiling_height_right != ceiling_height_left) {  // ceilings are different height and not sky
                 int16_t lower_ceiling_height = min(ceiling_height_right, ceiling_height_left);
                 int16_t higher_ceiling_height = max(ceiling_height_right, ceiling_height_left);
                 vector<int> rectangle_vertex_ids(4);
@@ -166,6 +170,7 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
     // sector ceilings and floors
     for (int sector_id = 0; sector_id < data_from_wad.sectors.size(); sector_id++) {
         PT::Doubly_connected_edge_list_creation_helper edge_list_creation_helper;
+        const bool is_sky = data_from_wad.sectors[sector_id].ceiling_texture.compare(0, 5, "F_SKY") == 0;
         for (int linedef_id = 0; linedef_id < data_from_wad.linedefs.size(); linedef_id++) {
             const Linedef& linedef = data_from_wad.linedefs[linedef_id];
             // check whether the same sector is on both sides of this linedef;
@@ -192,7 +197,7 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
         }
         PT::Doubly_connected_edge_list edge_list(edge_list_creation_helper);
         const Sector& sector = data_from_wad.sectors[sector_id];
-        edge_list.triangulate_and_add_to_geometry(map_geom_3D, sector.floor_height, sector.ceiling_height);
+        edge_list.triangulate_and_add_to_geometry(map_geom_3D, sector.floor_height, sector.ceiling_height, is_sky);
     }
 
     return map_geom_3D;
