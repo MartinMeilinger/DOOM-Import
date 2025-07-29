@@ -159,7 +159,7 @@ int main(int argc, char** argv) {
     }
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
         // TODO: There's still some bullshit going on in some maps, I guess [they crash :(]
-        if (i == 2 || i == 19 || i == 21 || i == 23 || i == 25 || i == 27 || i == 29 || i == 30 || i == 34) {
+        if (i == 2 || i == 19 || i == 25 || i == 27 || i == 29 || i == 34) {
             continue;
         }
 

@@ -394,10 +394,10 @@ namespace Polygon_Triangulation {
              * (1) the face we are splitting shares its outer boundary with the new face in at least one edge
              *      -> the part that contains the 'inner component' of the face that already exists stays that face,
              *          the other part is the new face
-             * (2) one or more vertices have one or more "appendices" of unclosed edge chains
-             *      -> the edge chain with less vertices has to be the inside
+             * (2) one or more vertices have one or more "appendices" of unclosed edge chains (it/they might be on the inside of the face)
+             *      -> go along the edges of one chain and "ignore" any intermediate cycles
              * (3) the new face shares its outer boundary with another face that is not the one we're splitting in exactly one vertex
-             *      -> the edge chain with less vertices has to be the inside
+             *      -> same as (2)
              * (4) ... or a combination of these
              *
              * Note: I'm pretty sure it can't happen that the new face shares one or more edges with another face that is not covered by case (1),
@@ -410,8 +410,10 @@ namespace Polygon_Triangulation {
              *          set the incident edges as usual, check for main face as usual, set the existing face to the opposite (main face/hole) as the new face,
              *          check for components to be moved, add the new face as an inner component to the face surrounding the existing one instead of to the existing one,
              *          update incident edges on moved components, don't need to worry about the other cases
-             * - for the other cases: the edge chain with less vertices is the inside
-             *      -> skip the bottom-left vertex stuff and then proceed as usual
+             * - for the other cases: find and "ignore" any intermediate cycles
+             *      -> follow one edge chain, remember the visited vertices and filter out any intermediate cycles; then,
+             *          use a temporary edge list creation helper, where only the vertices without intermediate cycles are inserted,
+             *          to find out which side is the inside; afterwards, proceed as usual
              */
             // check for case (1)
             next_edge = half_edges[fresh_half_edge_id].next;
@@ -440,24 +442,37 @@ namespace Polygon_Triangulation {
 
             // other cases
             if (!outer_face_doesnt_surround) {
-                // count vertices on the two edge chains
-                int left_vertices = 1;
-                int right_vertices = 1;
+                vector<int> vertices_in_filtered_boundary;
+                vertices_in_filtered_boundary.emplace_back(half_edges[fresh_half_edge_id].origin);
                 next_edge = half_edges[fresh_half_edge_id].next;
                 while (next_edge != fresh_half_edge_id) {
-                    left_vertices++;
+                    // filter out loops...
+                    vertices_in_filtered_boundary.erase(
+                            find(vertices_in_filtered_boundary.begin(), vertices_in_filtered_boundary.end(),
+                                 half_edges[next_edge].origin),
+                            vertices_in_filtered_boundary.end());
+                    // ...and add the visited vertex
+                    vertices_in_filtered_boundary.emplace_back(half_edges[next_edge].origin);
                     next_edge = half_edges[next_edge].next;
                 }
-                next_edge = half_edges[half_edges[fresh_half_edge_id].twin].next;
-                while (next_edge != half_edges[fresh_half_edge_id].twin) {
-                    right_vertices++;
-                    next_edge = half_edges[next_edge].next;
+                // add the loop-free vertex chain to a temporary edge list creation helper to find what side is the inside
+                Doubly_connected_edge_list_creation_helper temp_edge_list_helper;
+                for (int i = 0; i < vertices_in_filtered_boundary.size(); i++) {
+                    temp_edge_list_helper.add_edge(
+                            {vertices[vertices_in_filtered_boundary[i]].x, vertices[vertices_in_filtered_boundary[i]].y},
+                            {vertices[vertices_in_filtered_boundary[(i+1) % vertices_in_filtered_boundary.size()]].x,
+                             vertices[vertices_in_filtered_boundary[(i+1) % vertices_in_filtered_boundary.size()]].y});
                 }
-                if (left_vertices <= right_vertices) {
-                    edge_id_the_face_is_incident_to = fresh_half_edge_id;
+
+                if (temp_edge_list_helper.main_faces.empty()) {
+                    // no main face in the temp edge list -> main face is on the right of the fresh half-edge
+                    edge_id_the_face_is_incident_to = half_edges[fresh_half_edge_id].twin;
                 }
                 else {
-                    edge_id_the_face_is_incident_to = half_edges[fresh_half_edge_id].twin;
+                    // completed main face in temp edge list;
+                    // since we only insert one boundary, this has to be the face we just closed
+                    // -> main face is on the left of the fresh half-edge
+                    edge_id_the_face_is_incident_to = fresh_half_edge_id;
                 }
             }
         }
