@@ -158,10 +158,6 @@ int main(int argc, char** argv) {
         cout << "DEBUG(1): Writing the 3D geometry of the maps to files" << endl;
     }
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
-        // TODO: There's still some bullshit going on in some maps, I guess [they crash :(]
-        if (i == 2 || i == 19 || i == 25 || i == 27 || i == 29 || i == 34) {
-            continue;
-        }
 
         const Map_geom_3D map_geom_3D = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[i]));
         const fs::path filename = write_3D_to_file(map_geom_3D);
