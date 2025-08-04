@@ -446,13 +446,21 @@ namespace Polygon_Triangulation {
                 vertices_in_filtered_boundary.emplace_back(half_edges[fresh_half_edge_id].origin);
                 next_edge = half_edges[fresh_half_edge_id].next;
                 while (next_edge != fresh_half_edge_id) {
+                    const int next_vertex = half_edges[next_edge].origin;
+                    if (next_vertex == half_edges[fresh_half_edge_id].origin) {
+                        // if we hit the vertex where we started, we know that every vertex
+                        // in what we want as the filtered boundary has been visited at least once;
+                        // therefore, there could only be further "appendices" that we don't want,
+                        // but no more vertices that we *do* want in the boundary
+                        break;
+                    }
                     // filter out loops...
                     vertices_in_filtered_boundary.erase(
                             find(vertices_in_filtered_boundary.begin(), vertices_in_filtered_boundary.end(),
-                                 half_edges[next_edge].origin),
+                                 next_vertex),
                             vertices_in_filtered_boundary.end());
                     // ...and add the visited vertex
-                    vertices_in_filtered_boundary.emplace_back(half_edges[next_edge].origin);
+                    vertices_in_filtered_boundary.emplace_back(next_vertex);
                     next_edge = half_edges[next_edge].next;
                 }
                 // add the loop-free vertex chain to a temporary edge list creation helper to find what side is the inside
@@ -465,13 +473,13 @@ namespace Polygon_Triangulation {
                 }
 
                 if (temp_edge_list_helper.main_faces.empty()) {
-                    // no main face in the temp edge list -> main face is on the right of the fresh half-edge
+                    // no main face in the temp edge list -> new face is on the right of the fresh half-edge
                     edge_id_the_face_is_incident_to = half_edges[fresh_half_edge_id].twin;
                 }
                 else {
                     // completed main face in temp edge list;
                     // since we only insert one boundary, this has to be the face we just closed
-                    // -> main face is on the left of the fresh half-edge
+                    // -> new face is on the left of the fresh half-edge
                     edge_id_the_face_is_incident_to = fresh_half_edge_id;
                 }
             }
