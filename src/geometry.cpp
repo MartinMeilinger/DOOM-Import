@@ -246,6 +246,7 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
  */
 bool is_sidedef_bugged(const string& map_name, int sidedef_id) {
     const map<string, vector<int>> bugged_sidedefs{
+        // DOOM 1
         {string("E1M3"), {1197}},
         {string("E3M2"), { 184}},
         {string("E3M8"), {  98}},
@@ -254,7 +255,20 @@ bool is_sidedef_bugged(const string& map_name, int sidedef_id) {
                            606}},
         {string("E4M3"), {1138,
                           1140}},
-        {string("E4M8"), { 186}}
+        {string("E4M8"), { 186}},
+
+        // DOOM 2
+        {string("MAP02"), { 443}},
+        {string("MAP14"), {1468,
+                           1476}},
+        {string("MAP19"), { 615,
+                            632,
+                            906}},
+        {string("MAP21"), { 222}},
+        {string("MAP22"), { 772,
+                            791,
+                            867,
+                            870}},
     };
 
     const auto it = bugged_sidedefs.find(map_name);
@@ -273,6 +287,7 @@ bool is_sidedef_bugged(const string& map_name, int sidedef_id) {
 const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> get_corrected_edges_for_bugged_sidedef(const string& map_name, int sidedef_id) {
     // map<map_name, map<sidedef_id, vector<corrected_edge_vertex_positions>>>
     const map<string, map<int, vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>>>> corrected_edges{
+        // DOOM 1
         {string("E1M3"), {{1197, {{{ -320, -1920}, { -120, -1920}}}}}},
         {string("E3M2"), {{ 184, {{{ 1680,  1856}, { 1664,  1920}},
                                   {{ 1664,  1920}, { 1664,  1936}}}}}},
@@ -288,6 +303,24 @@ const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> get_corrected_edges
                           {1140, {/* remove edge */}}}},
         {string("E4M8"), {{ 186, {{{ -384,   120}, { -320,   120}},
                                   {{ -320,   120}, { -320,   128}}}}}},
+
+        // DOOM 2
+        {string("MAP02"), {{ 443, {{{  736,  1208}, {  736,  1264}}}}}},
+        {string("MAP14"), {{1468, {{{ 3184,  -192}, { 3184,  -160}},
+                                   {{ 3184,  -160}, { 3168,  -160}}}},
+                           {1476, {{{ 2864,  -160}, { 2864,  -192}},
+                                   {{ 2880,  -160}, { 2864,  -160}}}}}},
+        {string("MAP19"), {{ 615, {/* remove edge */}},
+                           { 632, {{{  -72,  -912}, {  -72, -1008}},
+                                   {{  -64,  -912}, {  -72,  -912}}}},
+                           { 906, {{{ 1536, -1024}, { 1480, -1024}}}}}},
+        {string("MAP21"), {{ 222, {{{ 2368,  3200}, { 2304,  3200}},
+                                   {{ 2240,  3648}, { 2112,  3520}},
+                                   {{ 2304,  3200}, { 2240,  3520}}}}}},
+        {string("MAP22"), {{ 772, {/* remove edge */}},
+                           { 791, {/* remove edge */}},
+                           { 867, {/* remove edge */}},
+                           { 870, {/* remove edge */}}}},
     };
 
     return corrected_edges.at(map_name).at(sidedef_id);
