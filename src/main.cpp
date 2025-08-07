@@ -41,14 +41,14 @@ using namespace std;
 namespace fs = std::filesystem;
 
 
-static const string argp_program_version_string = string("DOOM Import Version 0.9-dev\n")
+static const string argp_program_version_string = string("DOOM Import Version 1.0\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
                                             + "There is NO WARRANTY, to the extent permitted by law.";
 const char* argp_program_version = argp_program_version_string.c_str();
 static const char args_doc[] = "";
-static const char doc[] = "DOOM Import: Import data from DOOM or DOOM II and export it as .obj files.";
+static const char doc[] = "DOOM Import: Import map geometry from DOOM or DOOM II and export it as .obj files.";
 
 static const argp_option options[] = {
     // --[opt]                      short/const     arg descr            flag   option description
@@ -158,7 +158,6 @@ int main(int argc, char** argv) {
         cout << "DEBUG(1): Writing the 3D geometry of the maps to files" << endl;
     }
     for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
-
         const Map_geom_3D map_geom_3D = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[i]));
         const fs::path filename = write_3D_to_file(map_geom_3D);
 
@@ -169,16 +168,6 @@ int main(int argc, char** argv) {
                  << " to file " << filename << "." << endl;
         }
     }
-    // const Debug::Debug_functions debug;
-    /* debug.test_edge_list_creation();
-    cout << endl;
-    debug.test_is_inside_polygon_face(); */
-    /* Map_geom_3D map_geom_3D;
-    map_geom_3D.map_name = "test_triangulation";
-    Polygon_Triangulation::Doubly_connected_edge_list edge_list(debug.create_test_edge_list_creation_helper());
-    edge_list.triangulate_and_add_to_geometry(map_geom_3D, 10, 50, false);
-    debug.print_Map_geom_3D(map_geom_3D);
-    write_3D_to_file(map_geom_3D); */
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {
