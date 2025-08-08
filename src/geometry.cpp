@@ -240,11 +240,7 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
     return map_geom_3D;
 }
 
-/*
- * Returns whether the given sidedef of the given map is bugged in the WAD file.
- * If so, use get_corrected_edges_for_bugged_sidedef(...) with that sidedef to get the corrected version.
- */
-bool is_sidedef_bugged(const string& map_name, int sidedef_id) {
+namespace Global_variables_bugged_sidedefs {
     const map<string, vector<int>> bugged_sidedefs{
         // DOOM 1
         {string("E1M3"), {1197}},
@@ -271,20 +267,6 @@ bool is_sidedef_bugged(const string& map_name, int sidedef_id) {
                             870}},
     };
 
-    const auto it = bugged_sidedefs.find(map_name);
-    if (it != bugged_sidedefs.end()) {
-        vector<int> temp = bugged_sidedefs.at(map_name);
-        return find(temp.begin(), temp.end(), sidedef_id) != temp.end();
-    }
-    return false;
-}
-
-/*
- * Use is_sidedef_bugged(...) to check whether a sidedef is bugged.
- * If it is bugged, use this function to get the corrected edge(s).
- * (This will fail if called with a non-bugged sidedef.)
- */
-const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> get_corrected_edges_for_bugged_sidedef(const string& map_name, int sidedef_id) {
     // map<map_name, map<sidedef_id, vector<corrected_edge_vertex_positions>>>
     const map<string, map<int, vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>>>> corrected_edges{
         // DOOM 1
@@ -322,6 +304,32 @@ const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> get_corrected_edges
                            { 867, {/* remove edge */}},
                            { 870, {/* remove edge */}}}},
     };
+}
+
+/*
+ * Returns whether the given sidedef of the given map is bugged in the WAD file.
+ * If so, use get_corrected_edges_for_bugged_sidedef(...) with that sidedef to get the corrected version.
+ */
+bool is_sidedef_bugged(const string& map_name, int sidedef_id) {
+    const map<string, vector<int>>& bugged_sidedefs = Global_variables_bugged_sidedefs::bugged_sidedefs;
+
+    const auto it = bugged_sidedefs.find(map_name);
+    if (it != bugged_sidedefs.end()) {
+        vector<int> temp = bugged_sidedefs.at(map_name);
+        return find(temp.begin(), temp.end(), sidedef_id) != temp.end();
+    }
+    return false;
+}
+
+/*
+ * Use is_sidedef_bugged(...) to check whether a sidedef is bugged.
+ * If it is bugged, use this function to get the corrected edge(s).
+ * (This will fail if called with a non-bugged sidedef.)
+ */
+const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> get_corrected_edges_for_bugged_sidedef(const string& map_name, int sidedef_id) {
+    // map<map_name, map<sidedef_id, vector<corrected_edge_vertex_positions>>>
+    const map<string, map<int, vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>>>>& corrected_edges
+        = Global_variables_bugged_sidedefs::corrected_edges;
 
     return corrected_edges.at(map_name).at(sidedef_id);
 }
