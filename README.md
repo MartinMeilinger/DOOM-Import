@@ -11,9 +11,9 @@ To build the executable, execute ``autoreconf --install``, followed by ``./confi
 If there is an error message saying file '.in' not found, autoconf is likely stumbling on Windows-Style file endings (CRLF).
 To fix this, you can use ``sed -i -e 's/\r$//' configure.ac`` and then re-try with ``autoreconf``.
 
-Further, the following package is required:
+Further, the following packages are required:
 ```
-sudo apt install libglm-dev
+sudo apt install libglm-dev libpng++-dev
 ```
 
 ## Usage

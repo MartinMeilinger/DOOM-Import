@@ -15,6 +15,10 @@ AC_TYPE_UINT8_T
 AC_TYPE_UINT32_T
 
 AC_CHECK_HEADER([glm/glm.hpp],   [], [AC_MSG_ERROR([You need to install glm. On Debian-style distros this is libglm-dev.])])
+AC_CHECK_HEADER([png++/png.hpp], [], [AC_MSG_ERROR([You need to install png++. On Debian-style distros this is libpng++-dev.])])
+
+PNG_LIBS="$(libpng-config --ldflags)"
+AC_SUBST([PNG_LIBS])
 
 AC_PROG_LN_S
 
