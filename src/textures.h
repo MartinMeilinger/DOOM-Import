@@ -1,0 +1,81 @@
+/*
+ *  Copyright (C) 2025 Martin Meilinger
+ *
+ *  This program is free software: you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation, either version 3 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+#pragma once
+
+#include <cstdint>
+#include <filesystem>
+#include <glm/glm.hpp>
+#include <vector>
+
+using std::vector, std::pair;
+namespace fs = std::filesystem;
+
+
+class Texture_references {
+private:
+    // the folder where the wall patches are generated in
+    fs::path textures_folder_location_patches;
+    // the folder where the assembled textures (made up of patches) are generated in
+    fs::path textures_folder_location_assembled_textures;
+
+    // all used texture coordinates (NOT vertex coordinates!);
+    // example: (0, 0) is the lower left corner of a texture (e.g. the .png file)
+    // and (1, 1) the upper right corner;
+    // texture coordinates are in range [0, 1];
+    // do NOT confuse with pixels!
+    vector<glm::tvec2<int16_t>> texture_coordinate_points;
+    // triangles referring to 3 vertices and their texture coordinates each;
+    // 0-based indexing
+    vector<glm::tvec3<pair<int, int>>> triangles;
+
+    void generate_textures();
+public:
+    Texture_references() {
+        generate_textures();
+    }
+
+    // add_textured_wall
+    // add_textured_one_way_wall
+    // add_textured_floor_or_ceiling
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

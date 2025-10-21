@@ -31,6 +31,8 @@
 #include "geometry.h"
 #include "structuring.h"
 
+#include "textures.h"  // TODO delete
+
 #define DEBUG_FUNCTIONS
 #undef DEBUG_FUNCTIONS
 #ifdef DEBUG_FUNCTIONS
@@ -168,6 +170,8 @@ int main(int argc, char** argv) {
                  << " to file " << filename << "." << endl;
         }
     }
+
+    // Texture_references texture_references;
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {
