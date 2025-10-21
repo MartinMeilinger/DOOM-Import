@@ -30,8 +30,8 @@ using namespace std;
 const bool is_screen(const string& current_header_name);
 const Map_lump_headers structure_lump_headers_as_map(const vector<Lump_header>& all_lump_headers, int current_pos);
 const int structure_sprites(const vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites);
-const int structure_wall_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_textures);
-const int structure_flat_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures);
+const int structure_wall_patches(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_patches);
+const int structure_flats_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flats_textures);
 
 
 /*
@@ -89,11 +89,11 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
             i += headers_to_advance;
         }
         else if (current_header_name.compare("P_START") == 0) {
-            int headers_to_advance = structure_wall_textures(all_lump_headers, i, lump_headers_structured.wall_textures);
+            int headers_to_advance = structure_wall_patches(all_lump_headers, i, lump_headers_structured.wall_patches);
             i += headers_to_advance;
         }
         else if (current_header_name.compare("F_START") == 0) {
-            int headers_to_advance = structure_flat_textures(all_lump_headers, i, lump_headers_structured.flat_textures);
+            int headers_to_advance = structure_flats_textures(all_lump_headers, i, lump_headers_structured.flats_textures);
             i += headers_to_advance;
         }
         else
@@ -110,35 +110,35 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
         cout << "DEBUG(2):\t " << lump_headers_structured.screens.size() << " screens," << endl;
         cout << "DEBUG(2):\t " << lump_headers_structured.sprites.size() << " sprites," << endl;
 
-        cout << "DEBUG(2):\t " << lump_headers_structured.wall_textures.size() << " subsections of wall textures, containing ";
-        if (lump_headers_structured.wall_textures.size() > 1) {
+        cout << "DEBUG(2):\t " << lump_headers_structured.wall_patches.size() << " subsections of wall patches, containing ";
+        if (lump_headers_structured.wall_patches.size() > 1) {
             int total = 0;
-            for (int i = 0; i < lump_headers_structured.wall_textures.size() - 1; i++) {
-                cout << lump_headers_structured.wall_textures[i].size() << " + ";
-                total += lump_headers_structured.wall_textures[i].size();
+            for (int i = 0; i < lump_headers_structured.wall_patches.size() - 1; i++) {
+                cout << lump_headers_structured.wall_patches[i].size() << " + ";
+                total += lump_headers_structured.wall_patches[i].size();
             }
-            cout << lump_headers_structured.wall_textures[lump_headers_structured.wall_textures.size() - 1].size();
-            total += lump_headers_structured.wall_textures[lump_headers_structured.wall_textures.size() - 1].size();
+            cout << lump_headers_structured.wall_patches[lump_headers_structured.wall_patches.size() - 1].size();
+            total += lump_headers_structured.wall_patches[lump_headers_structured.wall_patches.size() - 1].size();
             cout << " = " << total << " total";
         }
         else {
-            cout << lump_headers_structured.wall_textures[0].size();
+            cout << lump_headers_structured.wall_patches[0].size();
         }
-        cout << " textures," << endl;
+        cout << " patches," << endl;
 
-        cout << "DEBUG(2):\t " << lump_headers_structured.flat_textures.size() << " subsections of flat textures, containing ";
-        if (lump_headers_structured.flat_textures.size() > 1) {
+        cout << "DEBUG(2):\t " << lump_headers_structured.flats_textures.size() << " subsections of flats textures, containing ";
+        if (lump_headers_structured.flats_textures.size() > 1) {
             int total = 0;
-            for (int i = 0; i < lump_headers_structured.flat_textures.size() - 1; i++) {
-                cout << lump_headers_structured.flat_textures[i].size() << " + ";
-                total += lump_headers_structured.flat_textures[i].size();
+            for (int i = 0; i < lump_headers_structured.flats_textures.size() - 1; i++) {
+                cout << lump_headers_structured.flats_textures[i].size() << " + ";
+                total += lump_headers_structured.flats_textures[i].size();
             }
-            cout << lump_headers_structured.flat_textures[lump_headers_structured.flat_textures.size() - 1].size();
-            total += lump_headers_structured.flat_textures[lump_headers_structured.flat_textures.size() - 1].size();
+            cout << lump_headers_structured.flats_textures[lump_headers_structured.flats_textures.size() - 1].size();
+            total += lump_headers_structured.flats_textures[lump_headers_structured.flats_textures.size() - 1].size();
             cout << " = " << total << " total";
         }
         else {
-            cout << lump_headers_structured.flat_textures[0].size();
+            cout << lump_headers_structured.flats_textures[0].size();
         }
         cout << " textures," << endl;
 
@@ -229,11 +229,11 @@ const int structure_sprites(const vector<Lump_header>& all_lump_headers, int cur
 }
 
 /*
- * Groups all wall texture lump headers in a vector for each subsection and then puts those into the given vector.
+ * Groups all wall patch lump headers in a vector for each subsection and then puts those into the given vector.
  *
  * Returns how many further lump headers have been looked at and can now be skipped.
  */
-const int structure_wall_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_textures) {
+const int structure_wall_patches(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_patches) {
     int i = 1;
 
     vector<Lump_header> subsection;
@@ -245,7 +245,7 @@ const int structure_wall_textures(const vector<Lump_header>& all_lump_headers, i
         }
         else if (all_lump_headers[current_pos + i].name.compare(0, 1, "P") == 0
                  && all_lump_headers[current_pos + i].name.compare(2, 4, "_END") == 0) { // e.g. P1_END, the end of a subsection
-            wall_textures.push_back(subsection);
+            wall_patches.push_back(subsection);
         }
         else {
             subsection.push_back(all_lump_headers[current_pos + i]);
@@ -257,11 +257,11 @@ const int structure_wall_textures(const vector<Lump_header>& all_lump_headers, i
 }
 
 /*
- * Groups all flat texture lump headers in a vector for each subsection and then puts those into the given vector.
+ * Groups all flats texture lump headers in a vector for each subsection and then puts those into the given vector.
  *
  * Returns how many further lump headers have been looked at and can now be skipped.
  */
-const int structure_flat_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flat_textures) {
+const int structure_flats_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flats_textures) {
     int i = 1;
 
     vector<Lump_header> subsection;
@@ -273,7 +273,7 @@ const int structure_flat_textures(const vector<Lump_header>& all_lump_headers, i
         }
         else if (all_lump_headers[current_pos + i].name.compare(0, 1, "F") == 0
                  && all_lump_headers[current_pos + i].name.compare(2, 4, "_END") == 0) { // e.g. F1_END, the end of a subsection
-            flat_textures.push_back(subsection);
+            flats_textures.push_back(subsection);
         }
         else {
             subsection.push_back(all_lump_headers[current_pos + i]);

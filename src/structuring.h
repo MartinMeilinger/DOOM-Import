@@ -53,9 +53,8 @@ struct Lump_headers_structured {
 
     vector<Map_lump_headers> maps;      // the different maps and their data, see Map_lump_headers
 
-    Lump_header texture1;               // a dictionary of all wall texture lumps referenced by sidedefs
-    Lump_header texture2;               // this one only appears in the full version of DOOM 1 and is not listed in the book
-                                        // I'm assuming it's the dictionary for wall texture lumps of maps that are only in the full version.
+    Lump_header texture1;               // defines how to combine wall patches into the actual wall textures
+    Lump_header texture2;               // this one only appears in the full version of DOOM 1, for the textures not in the shareware
 
     Lump_header pnames;                 // list of all lump names used as wall patches
 
@@ -72,8 +71,8 @@ struct Lump_headers_structured {
 
     vector<Lump_header> screens;        // a list of what I assume are screens (like help or victory screens)
     vector<Lump_header> sprites;        // the lumps in the item and monster sprites section
-    vector<vector<Lump_header>> wall_textures;  // the wall textures are split into multiple groups, idk if that's important
-    vector<vector<Lump_header>> flat_textures;  // the flat textures are also split into multiple groups
+    vector<vector<Lump_header>> wall_patches;    // the wall patches (which make up the textures) are split into multiple groups, idk if that's important
+    vector<vector<Lump_header>> flats_textures;  // the flats textures are also split into multiple groups
 
     vector<Lump_header> other_stuff;    // lumps that I don't know what they are (the book doesn't explain them in the overview list)
 };
