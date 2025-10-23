@@ -21,6 +21,7 @@
 #include <iomanip>
 #include <iostream>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "cmdline.h"
@@ -262,6 +263,39 @@ const vector<Sector> get_sectors_for_map(ifstream& wad_file, const Map_lump_head
 
     return sectors;
 }
+
+
+/*
+ * Reads the selected color palette from the WAD file.
+ */
+void Playpal::read_palette() {
+    // each palette is 256 colors with r, g and b one Byte each
+    const int offset = cmdline.palette * 256 * 3;
+    // go to right location in file
+    wad_file.seekg(lump_headers_structured.playpal.location + offset,
+                   wad_file.beg);
+
+    for (int i = 0; i < 256; i++) {
+        rgb_values[i] = {
+            read_1_byte_as_unsigned_number(wad_file),
+            read_1_byte_as_unsigned_number(wad_file),
+            read_1_byte_as_unsigned_number(wad_file)
+        };
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

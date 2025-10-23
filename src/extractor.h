@@ -20,13 +20,15 @@
 #include <fstream>
 #include <glm/glm.hpp>
 #include <string>
+#include <tuple>
 #include <vector>
 
 // I can't do #include "structuring.h" here, the circular dependency would f compilation,
-// so a forward declaration it is.
+// so forward declarations it is.
 struct Map_lump_headers;
+struct Lump_headers_structured;
 
-using std::string, std::vector, std::ifstream;
+using std::string, std::vector, std::ifstream, std::tuple;
 
 
 enum class Wad_type {
@@ -94,6 +96,33 @@ struct Map_geom_data {
     vector<Linedef> linedefs;
     vector<Sidedef> sidedefs;
     vector<Sector> sectors;
+};
+
+
+// one of the 14 available color palettes (0--13):
+// 0:       normal
+// 1:       unused due to a bug in the DOOM engine
+// 2--8:    pain, increasingly more red
+// 9:       unused due to a bug in the DOOM engine
+// 10--12:  on picking up items, increasingly more yellow
+// 13:      radiation suit, green tint
+class Playpal {
+private:
+    ifstream& wad_file;
+    const Lump_headers_structured& lump_headers_structured;
+
+    vector<tuple<uint8_t, uint8_t, uint8_t>> rgb_values;
+
+    void read_palette();
+public:
+    Playpal(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured)
+        : wad_file(wad_file), lump_headers_structured(lump_headers_structured), rgb_values(256) {
+        read_palette();
+    }
+
+    const tuple<uint8_t, uint8_t, uint8_t>& operator[](int index) const {
+        return rgb_values[index];
+    };
 };
 
 
