@@ -17,6 +17,7 @@
 
 #include <argp.h>
 #include <cstdlib>
+#include <errno.h>
 #include <filesystem>
 #include <fstream>
 #include <glm/glm.hpp>
@@ -54,8 +55,9 @@ static const char doc[] = "DOOM Import: Import map geometry from DOOM or DOOM II
 
 static const argp_option options[] = {
     // --[opt]                      short/const     arg descr            flag   option description
-    { "debug-output",                   'd',             0,                 0,  "Increase debug output level, up to 3 times" },
     { "print-directory-content",        'c',             0,                 0,  "Print the content of the WAD directory" },
+    { "debug-output",                   'd',             0,                 0,  "Increase debug output level, up to 3 times" },
+    { "palette",                        'p',         "num",                 0,  "Choose which of DOOM's color palettes (0--13) to use, defaults to 0" },
     { "wad",                            'w',        "file",                 0,  "Specify which .WAD file to read" },
     { "wad-file",                         0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
     { 0 }
@@ -80,6 +82,10 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
     }
 
     switch (key) {
+        case 'c': {
+            cmdline.print_wad_directory_content = true;
+            break;
+        }
         case 'd': {
             if (cmdline.debug_output < 3)
                 cmdline.debug_output++;
@@ -92,8 +98,15 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
             }
             break;
         }
-        case 'c': {
-            cmdline.print_wad_directory_content = true;
+        case 'p': {
+            const int temp = atoi(arg);
+            if (temp >= 0 && temp <= 13) {
+                cmdline.palette = temp;
+            }
+            else {
+                cerr << "Palette ID (" << temp << ") out of range. Allowed range: 0--13." << endl;
+                return EINVAL;
+            }
             break;
         }
         case 'w': {
@@ -112,6 +125,11 @@ Cmdline cmdline;
 
 int main(int argc, char** argv) {
     const int ret = argp_parse(&parser, argc, argv, 0, 0, 0);
+
+    if (ret == EINVAL) {
+        cerr << "Invalid argument, see error above for details." << endl;
+        return ret;
+    }
 
     if (cmdline.wad_file_path.empty()) {
         cmdline.wad_file_path = DEFAULT_WAD_FILE_PATH;

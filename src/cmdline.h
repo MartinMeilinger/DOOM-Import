@@ -25,8 +25,9 @@ namespace fs = std::filesystem;
  * Stores command line parameters.
  */
 struct Cmdline {
-    int debug_output = 0;  // always compare with '>=' (see main argument handling as to why)
     bool print_wad_directory_content = false;
+    int debug_output = 0;   // always compare with '>=' (see main argument handling as to why)
+    int palette = 0;        // the color palette to use, see Playpal in extractor.h
     fs::path wad_file_path = "";
 };
 
