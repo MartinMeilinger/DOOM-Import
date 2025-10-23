@@ -31,6 +31,15 @@ namespace fs = std::filesystem;
 
 
 /*
+ * Reads 1 Byte from the file as an unsigned 8-bit number.
+ */
+const uint8_t read_1_byte_as_unsigned_number(ifstream& wad_file) {
+    uint8_t result;
+    wad_file.read((char*) &result, 1);
+    return result;
+}
+
+/*
  * Reads 2 Bytes from the file as a signed 16-bit short.
  *
  * This checks for system endianness and adapts, if needed.

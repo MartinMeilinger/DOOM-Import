@@ -29,6 +29,7 @@
 using std::string, std::vector, std::ifstream;
 namespace fs = std::filesystem;
 
+const uint8_t read_1_byte_as_unsigned_number(ifstream& wad_file);
 
 const int16_t read_2_bytes_as_short(ifstream& wad_file);
 
