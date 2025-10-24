@@ -25,6 +25,8 @@
 #include <vector>
 
 #include "dataio.h"
+#include "extractor.h"
+#include "geometry.h"
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -109,68 +111,57 @@ const string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file) {
 
 
 /*
- * Writes the vertices for a map into a new file in the 'out/maps/2D' folder.
+ * Writes the 2D vertices and linedefs for a map into a new file in the '<out folder>/maps/2D' folder.
  *
- * The filename is created using the map name and the current date and time.
- * Returns the relative generated filename to be able to append to the file.
+ * The filename is the map name as an '.obj' file.
+ * Returns the relative filename to the file.
  */
-const fs::path write_vertices_to_file_2d(const vector<glm::tvec2<int16_t>>& vertices, const string& map_name) {
-    const time_t now = time({});
-    char formatted[size("yyyy-mm-dd-hh-mm-ss")];
-    strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    const fs::path file_name = fs::path(string("out/maps/2D/") + map_name + "_" + formatted + ".obj");
+const fs::path write_2D_map_to_file(const Map_geom_data& map_geom_data,
+                                    const fs::path& out_folder) {
+    const fs::path maps_2d_folder = out_folder / "maps" / "2D";
+    const fs::path file_name = maps_2d_folder / (map_geom_data.map_name + ".obj");
 
-    fs::create_directories("out/maps/2D");
+    fs::create_directories(maps_2d_folder);
     ofstream out_file(file_name);
 
+    // vertices
+    const vector<glm::tvec2<int16_t>>& vertices = map_geom_data.vertices;
     for (int i = 0; i < vertices.size(); i++) {
-        out_file << "v " << vertices[i].x << " " << vertices[i].y << "\n";
+        out_file << "v " << vertices[i].x << " " << vertices[i].y << endl;
     }
     out_file << endl;
 
-    out_file.close();
-
-    return file_name;
-}
-
-/*
- * Writes the linedefs for a map into the given file that already contains the vertices.
- *
- * The filename is the relative path obtained from write_vertices_to_file_2d(...).
- */
-void write_linedefs_to_file_2d(const vector<Linedef>& linedefs, const fs::path& filename) {
-    ofstream out_file(filename, ofstream::out | ofstream::app); // append
-    out_file << endl;
-
+    // linedefs
+    const vector<Linedef>& linedefs = map_geom_data.linedefs;
     for (int i = 0; i < linedefs.size(); i++) {
         // The vertex references from the WAD file are 0-based indices,
         // while the .obj format expects 1-based indices.
         // Therefore, all indices have to be incremented by 1.
-        out_file << "l " << (linedefs[i].vertex1 + 1) << " " << (linedefs[i].vertex2 + 1) << "\n";
+        out_file << "l " << (linedefs[i].vertex1 + 1) << " " << (linedefs[i].vertex2 + 1) << endl;
     }
     out_file << endl;
 
     out_file.close();
+    return file_name;
 }
 
 
 /*
- * Writes the 3D vertices and triangles into a new file in the 'out/maps/3D' folder.
+ * Writes the 3D vertices and triangles for a map into a new file in the '<out folder>/maps/3D' folder.
  *
- * The filename is created using the map name and the current date and time.
- * Returns the filename.
+ * The filename is the map name as an '.obj' file.
+ * Returns the relative filename to the file.
  */
-const fs::path write_3D_to_file(const Map_geom_3D& map_geom_3D) {
-    const time_t now = time({});
-    char formatted[size("yyyy-mm-dd-hh-mm-ss")];
-    strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    const fs::path file_name = fs::path(string("out/maps/3D/") + map_geom_3D.map_name + "_" + formatted + ".obj");
+const fs::path write_3D_map_to_file(const Map_geom_3D& map_geom_3D,
+                                    const fs::path& out_folder) {
+    const fs::path maps_3d_folder = out_folder / "maps" / "3D";
+    const fs::path file_name = maps_3d_folder / (map_geom_3D.map_name + ".obj");
 
-    fs::create_directories("out/maps/3D");
+    fs::create_directories(maps_3d_folder);
     ofstream out_file(file_name);
 
     for (const glm::tvec3<int16_t>& vertex : map_geom_3D.get_all_vertices()) {
-        out_file << "v " << vertex.x << " " << vertex.y << " " << vertex.z << "\n";
+        out_file << "v " << vertex.x << " " << vertex.y << " " << vertex.z << endl;
     }
     out_file << endl;
 
@@ -178,12 +169,11 @@ const fs::path write_3D_to_file(const Map_geom_3D& map_geom_3D) {
         // The vertex references from the 3D object are 0-based indices,
         // while the .obj format expects 1-based indices.
         // Therefore, all indices have to be incremented by 1.
-        out_file << "f " << (triangle.x + 1) << " " << (triangle.y + 1) << " " << (triangle.z + 1) << "\n";
+        out_file << "f " << (triangle.x + 1) << " " << (triangle.y + 1) << " " << (triangle.z + 1) << endl;
     }
     out_file << endl;
 
     out_file.close();
-
     return file_name;
 }
 

@@ -27,20 +27,18 @@
 #include "textures.h"
 
 using namespace std;
+namespace fs = std::filesystem;
 
 
 /*
- * Generates all textures used by walls, floors and ceilings into sub-folders of 'out/textures/<timestamp>_playpal-<paletteID>'.
+ * Generates all textures used by walls, floors and ceilings into sub-folders of '<out folder>/textures'.
  */
 void Texture_references::generate_textures() {
     if (cmdline.debug_output >= 1) {
         cout << "DEBUG(1): Generating all textures" << endl;
     }
 
-    const time_t now = time({});
-    char formatted[size("yyyy-mm-dd-hh-mm-ss")];
-    strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    const fs::path textures_super_folder = fs::path(string("out/textures/") + formatted + "_playpal-" + to_string(cmdline.palette));
+    const fs::path textures_super_folder = out_folder / "textures";
 
     textures_folder_location_patches            = textures_super_folder / "patches";
     textures_folder_location_flats              = textures_super_folder / "flats";
@@ -66,7 +64,7 @@ void Texture_references::generate_patches() {
     // a list of lists of patch lumps
     for (const vector<Lump_header>& patches : lump_headers_structured.wall_patches) {
         for (const Lump_header& patch : patches) {
-            const fs::path current_patch_file = textures_folder_location_patches / patch.name;
+            const fs::path current_patch_file = textures_folder_location_patches / (patch.name + ".png");
             // pixel (0, 0) is the upper left corner,
             // pixel (w-1, h-1) is the lower right corner
             png::image<png::rgb_pixel> img(2, 2);

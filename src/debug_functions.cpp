@@ -766,16 +766,12 @@ void Debug::Debug_functions::print_colormaps(const Colormap& colormap, int num_c
 }
 
 /*
- * Renders the COLORMAP to a png in 'out/debug'.
- * Assumes that the palette ID matches the one set in cmdline (for naming purposes).
+ * Renders the COLORMAP to a png in '<out folder>/debug'.
  */
-void Debug::Debug_functions::render_colormap(const Colormap& colormap, const Playpal& playpal) const {
-    const time_t now = time({});
-    char formatted[size("yyyy-mm-dd-hh-mm-ss")];
-    strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    const fs::path out_folder = fs::path("out/debug");
-    const fs::path out_file = out_folder / (string("colormap_palette-") + to_string(cmdline.palette) + "_" + formatted);
-    fs::create_directories(out_folder);
+void Debug::Debug_functions::render_colormap(const Colormap& colormap, const Playpal& playpal, const fs::path& out_folder) const {
+    const fs::path debug_folder = out_folder / "debug";
+    const fs::path out_file = debug_folder / "colormap.png";
+    fs::create_directories(debug_folder);
 
     png::image<png::rgb_pixel> img(34, 256);
     for (int column = 0; column < 34; column++) {

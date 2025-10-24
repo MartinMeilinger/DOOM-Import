@@ -31,6 +31,8 @@ class Texture_references {
 private:
     const Lump_headers_structured& lump_headers_structured;
 
+    // the out folder where the output is generated in
+    fs::path out_folder;
     // the folder where the wall patches are generated in
     fs::path textures_folder_location_patches;
     // the folder where all flats textures are generated in
@@ -53,8 +55,8 @@ private:
     void generate_flats();
     void assemble_textures();
 public:
-    Texture_references(const Lump_headers_structured& lump_headers_structured)
-        : lump_headers_structured(lump_headers_structured) {
+    Texture_references(const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
+        : lump_headers_structured(lump_headers_structured), out_folder(out_folder) {
         generate_textures();
     }
 

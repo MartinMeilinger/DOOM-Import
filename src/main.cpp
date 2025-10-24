@@ -123,6 +123,24 @@ static const argp parser = { options, parse_options, args_doc, doc };
 static const fs::path DEFAULT_WAD_FILE_PATH = "wad_files/DOOM.WAD";
 Cmdline cmdline;
 
+/*
+ * Generates the stem of the output path for this run of the software:
+ * 'out/<timestamp>_palette-<paletteID>'
+ * This doesn't actually create the folder.
+ */
+const fs::path generate_out_path() {
+    const time_t now = time({});
+    char formatted[size("yyyy-mm-dd-hh-mm-ss")];
+    strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
+    const fs::path out_path = fs::path(string("out/") + formatted + "_palette-" + to_string(cmdline.palette));
+
+    if (cmdline.debug_output >= 1) {
+        cout << "DEBUG(1): Using output folder " << fs::absolute(out_path) << endl;
+    }
+    return out_path;
+}
+
+
 int main(int argc, char** argv) {
     const int ret = argp_parse(&parser, argc, argv, 0, 0, 0);
 
@@ -153,33 +171,38 @@ int main(int argc, char** argv) {
 
     const vector<Lump_header> lump_headers = extract_n_lump_headers(wad_file, wad_header.directory_location, wad_header.number_of_entries);
     const Lump_headers_structured lump_headers_structured = structure_lump_headers(lump_headers);
+    const fs::path out_folder = generate_out_path();
+
+    // get geometrical data from the WAD file
+    const int number_of_maps = lump_headers_structured.maps.size();
+    vector<Map_geom_data> map_data;
+    map_data.reserve(number_of_maps);
+    for (int i = 0; i < number_of_maps; i++) {
+        map_data.emplace_back(get_map_geom_data(wad_file, lump_headers_structured.maps[i]));
+    }
 
     if (cmdline.debug_output >= 1) {
         cout << "DEBUG(1): Writing the 2D geometry of the maps to files" << endl;
     }
-    vector<fs::path> map_filenames(lump_headers_structured.maps.size());
-    for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
-        const Map_geom_data map_geom_data = get_map_geom_data(wad_file, lump_headers_structured.maps[i]);
-
-        map_filenames[i] = write_vertices_to_file_2d(map_geom_data.vertices, map_geom_data.map_name);
-        write_linedefs_to_file_2d(map_geom_data.linedefs, map_filenames[i]);
+    for (int i = 0; i < number_of_maps; i++) {
+        const fs::path filename = write_2D_map_to_file(map_data[i], out_folder);
 
         if (cmdline.debug_output >= 3) {
-            cout << "DEBUG(3): Wrote " << setw(4) << map_geom_data.vertices.size() << " vertices"
-                 << " and " << setw(4) << map_geom_data.linedefs.size() << " linedefs"
-                 << " for map " << map_geom_data.map_name
-                 << " to file " << map_filenames[i] << "."
-                 << " Found " << setw(4) << map_geom_data.sidedefs.size() << " sidedefs"
-                 << " and " << setw(3) << map_geom_data.sectors.size() << " sectors." << endl;
+            cout << "DEBUG(3): Wrote " << setw(4) << map_data[i].vertices.size() << " vertices"
+                 << " and " << setw(4) << map_data[i].linedefs.size() << " linedefs"
+                 << " for map " << map_data[i].map_name
+                 << " to file " << filename << "."
+                 << " Found " << setw(4) << map_data[i].sidedefs.size() << " sidedefs"
+                 << " and " << setw(3) << map_data[i].sectors.size() << " sectors." << endl;
         }
     }
 
     if (cmdline.debug_output >= 1) {
         cout << "DEBUG(1): Writing the 3D geometry of the maps to files" << endl;
     }
-    for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
-        const Map_geom_3D map_geom_3D = make_3D(get_map_geom_data(wad_file, lump_headers_structured.maps[i]));
-        const fs::path filename = write_3D_to_file(map_geom_3D);
+    for (int i = 0; i < number_of_maps; i++) {
+        const Map_geom_3D map_geom_3D = make_3D(map_data[i]);
+        const fs::path filename = write_3D_map_to_file(map_geom_3D, out_folder);
 
         if (cmdline.debug_output >= 3) {
             cout << "DEBUG(3): Wrote " << setw(5) << map_geom_3D.get_all_vertices().size() << " vertices"
@@ -189,7 +212,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // const Texture_references texture_references(lump_headers_structured);
+    // const Texture_references texture_references(lump_headers_structured, out_folder);  // don't forget to delete the import at the top
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {

@@ -47,7 +47,7 @@ namespace Debug {
 
         void print_colormaps(const Colormap& colormap, int num_columns = 17) const;
 
-        void render_colormap(const Colormap& colormap, const Playpal& playpal) const;
+        void render_colormap(const Colormap& colormap, const Playpal& playpal, const fs::path& out_folder) const;
     };
 }
 
