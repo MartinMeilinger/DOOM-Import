@@ -44,6 +44,8 @@ namespace Debug {
         void test_is_inside_polygon_face() const;
 
         void print_palette(const Playpal& playpal, bool show_indices = false) const;
+
+        void print_colormaps(const Colormap& colormap, int num_columns = 17) const;
     };
 }
 

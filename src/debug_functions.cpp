@@ -727,6 +727,46 @@ void Debug::Debug_functions::print_palette(const Playpal& playpal, bool show_ind
     cout << endl;
 }
 
+/*
+ * Prints all contents of the COLORMAP.
+ *
+ * You can adjust the number of columns that are printed side-by-side, default are 17 columns.
+ */
+void Debug::Debug_functions::print_colormaps(const Colormap& colormap, int num_columns) const {
+    cout << endl << "COLORMAP (indices into the active Playpal):" << endl;
+    cout << "(each column is a Colormap, the rows are the color indices)" << endl << endl;
+
+    const int needed_parts = (34 / num_columns)  // 34 Colormaps in total
+                    + ((34 % num_columns == 0) ? 0 : 1);  // if division isn't clean, we need one more round
+    for (int part = 0; part < needed_parts; part++) {
+        cout << "Part " << (part+1) << " of " << needed_parts << endl;
+        cout << "      ";  // six spaces, for proper alignment
+        // header row
+        for (int column = part * num_columns;
+             column < (part+1) * num_columns && column < 34;
+             column++) {
+            cout << "[" << setw(3) << column << "] ";
+        }
+        cout << endl;
+        for (int row = 0; row < 256; row++) {
+            // row number
+            cout << "[" << setw(3) << row << "]  ";  // yes, two spaces at the end here
+            // row content
+            for (int column = part * num_columns;
+                 column < (part+1) * num_columns && column < 34;
+                 column++) {
+                cout << setw(3) << colormap[column][row] << "   ";  // the order [column][row] is intentional; 3 spaces at end for alignment
+            }
+            cout << endl;
+        }
+        cout << endl << endl;
+    }
+}
+
+
+
+
+
 
 
 
