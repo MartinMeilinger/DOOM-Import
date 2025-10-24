@@ -24,6 +24,7 @@
 #include <string>
 #include <vector>
 
+#include "cmdline.h"
 #include "debug_functions.h"
 #include "extractor.h"
 #include "geometry.h"
@@ -701,6 +702,30 @@ void Debug::Debug_functions::test_is_inside_polygon_face() const {
     }
 }
 
+/*
+ * Prints all contents of a color palette ("Playpal").
+ * Assumes that the palette ID matches the one set in cmdline.
+ *
+ * If showing indices is enabled, the index of each entry is shown in front of its content.
+ * Default is to not show indices.
+ */
+void Debug::Debug_functions::print_palette(const Playpal& playpal, bool show_indices) const {
+    cout << endl << "Playpal " << cmdline.palette << " (r, g, b):" << endl;
+    for (int i = 0; i < 256; i++) {
+        const auto [r, g, b] = playpal[i];
+        if (show_indices) {
+            cout << setw(3) << i << ": ";
+        }
+        cout << "(" << setw(3) << (int)r << ", " << setw(3) << (int)g << ", " << setw(3) << (int)b << ") ";
+        if ((i+1) % 8 == 0) {
+            cout << endl;
+        }
+        if ((i+1) % 16 == 0) {
+            cout << endl;
+        }
+    }
+    cout << endl;
+}
 
 
 

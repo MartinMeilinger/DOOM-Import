@@ -42,6 +42,8 @@ namespace Debug {
         void print_edge_list(const PT::Doubly_connected_edge_list& doubly_connected_edge_list) const;
 
         void test_is_inside_polygon_face() const;
+
+        void print_palette(const Playpal& playpal, bool show_indices = false) const;
     };
 }
 
