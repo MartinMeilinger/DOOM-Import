@@ -21,12 +21,16 @@
 #include <glm/glm.hpp>
 #include <vector>
 
+#include "structuring.h"
+
 using std::vector, std::pair;
 namespace fs = std::filesystem;
 
 
 class Texture_references {
 private:
+    const Lump_headers_structured& lump_headers_structured;
+
     // the folder where the wall patches are generated in
     fs::path textures_folder_location_patches;
     // the folder where all flats textures are generated in
@@ -45,8 +49,12 @@ private:
     vector<glm::tvec3<pair<int, int>>> triangles;
 
     void generate_textures();
+    void generate_patches();
+    void generate_flats();
+    void assemble_textures();
 public:
-    Texture_references() {
+    Texture_references(const Lump_headers_structured& lump_headers_structured)
+        : lump_headers_structured(lump_headers_structured) {
         generate_textures();
     }
 

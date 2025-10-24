@@ -189,7 +189,7 @@ int main(int argc, char** argv) {
         }
     }
 
-    // Texture_references texture_references;
+    // const Texture_references texture_references(lump_headers_structured);
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {
