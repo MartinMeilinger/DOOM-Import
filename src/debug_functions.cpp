@@ -21,6 +21,7 @@
 #include <iomanip>
 #include <iostream>
 #include <map>
+#include <png++/png.hpp>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,7 @@
 
 using namespace std;
 namespace PT = Polygon_Triangulation;
+namespace fs = std::filesystem;
 
 
 /*
@@ -763,6 +765,27 @@ void Debug::Debug_functions::print_colormaps(const Colormap& colormap, int num_c
     }
 }
 
+/*
+ * Renders the COLORMAP to a png in 'out/debug'.
+ * Assumes that the palette ID matches the one set in cmdline (for naming purposes).
+ */
+void Debug::Debug_functions::render_colormap(const Colormap& colormap, const Playpal& playpal) const {
+    const time_t now = time({});
+    char formatted[size("yyyy-mm-dd-hh-mm-ss")];
+    strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
+    const fs::path out_folder = fs::path("out/debug");
+    const fs::path out_file = out_folder / (string("colormap_palette-") + to_string(cmdline.palette) + "_" + formatted);
+    fs::create_directories(out_folder);
+
+    png::image<png::rgb_pixel> img(34, 256);
+    for (int column = 0; column < 34; column++) {
+        for (int row = 0; row < 256; row++) {
+            const auto [r, g, b] = playpal[colormap[column][row]];
+            img.set_pixel(column, row, {r, g, b});
+        }
+    }
+    img.write(out_file);
+}
 
 
 

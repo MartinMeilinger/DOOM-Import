@@ -46,6 +46,8 @@ namespace Debug {
         void print_palette(const Playpal& playpal, bool show_indices = false) const;
 
         void print_colormaps(const Colormap& colormap, int num_columns = 17) const;
+
+        void render_colormap(const Colormap& colormap, const Playpal& playpal) const;
     };
 }
 
