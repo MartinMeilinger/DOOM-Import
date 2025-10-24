@@ -284,6 +284,19 @@ void Playpal::read_palette() {
     }
 }
 
+/*
+ * Reads all Colormaps from the WAD file.
+ */
+void Colormap::read_colormaps() {
+    // go to right location in file
+    wad_file.seekg(lump_headers_structured.colormap.location, wad_file.beg);
+
+    for (int i = 0; i < 34; i++) {
+        for (int j = 0; j < 256; j++) {
+            colormaps[i][j] = read_1_byte_as_unsigned_number(wad_file);
+        }
+    }
+}
 
 
 

@@ -38,6 +38,11 @@ enum class Wad_type {
 };
 
 /*
+ * The exact data layout and data types come from the DOOM Wiki:
+ * https://doomwiki.org/wiki/
+ */
+
+/*
  * Stores the contents of the WAD header.
  */
 struct Wad_header {
@@ -55,11 +60,6 @@ struct Lump_header {
     string name;
 };
 
-
-/*
- * The exact data layout and data types come from the DOOM Wiki:
- * https://doomwiki.org/wiki/Map_format
- */
 
 struct Linedef {
     int16_t vertex1;        // reference to start vertex (0-based index)
@@ -99,13 +99,15 @@ struct Map_geom_data {
 };
 
 
-// one of the 14 available color palettes (0--13):
-// 0:       normal
-// 1:       unused due to a bug in the DOOM engine
-// 2--8:    pain, increasingly more red
-// 9:       unused due to a bug in the DOOM engine
-// 10--12:  on picking up items, increasingly more yellow
-// 13:      radiation suit, green tint
+/*
+ * One of the 14 available color palettes (0--13):
+ * 0:       normal
+ * 1:       unused due to a bug in the DOOM engine
+ * 2--8:    pain, increasingly more red
+ * 9:       unused due to a bug in the DOOM engine
+ * 10--12:  on picking up items, increasingly more yellow
+ * 13:      radiation suit, green tint
+ */
 class Playpal {
 private:
     ifstream& wad_file;
@@ -122,6 +124,34 @@ public:
 
     const tuple<uint8_t, uint8_t, uint8_t>& operator[](int index) const {
         return rgb_values[index];
+    };
+};
+
+/*
+ * The full COLORMAP,
+ * mapping a color (index) to the light-adjusted color (index) that should be displayed.
+ * The index refers to a color in the active Playpal.
+ *
+ * Colormaps 0--31 are used for light levels (brightest to darkest),
+ * Colormap  32     is used by the invulnerability power-up (inverted grayscale),
+ * Colormap  33     is unused and all black (and therefore will be ignored in texture generation)
+ */
+class Colormap {
+private:
+    ifstream& wad_file;
+    const Lump_headers_structured& lump_headers_structured;
+
+    vector<vector<int>> colormaps;
+
+    void read_colormaps();
+public:
+    Colormap(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured)
+        : wad_file(wad_file), lump_headers_structured(lump_headers_structured), colormaps(34, vector<int>(256)) {
+        read_colormaps();
+    }
+
+    const vector<int>& operator[](int index) const {
+        return colormaps[index];
     };
 };
 
