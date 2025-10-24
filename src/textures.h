@@ -29,6 +29,8 @@ class Texture_references {
 private:
     // the folder where the wall patches are generated in
     fs::path textures_folder_location_patches;
+    // the folder where all flats textures are generated in
+    fs::path textures_folder_location_flats;
     // the folder where the assembled textures (made up of patches) are generated in
     fs::path textures_folder_location_assembled_textures;
 

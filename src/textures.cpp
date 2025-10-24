@@ -19,20 +19,26 @@
 #include <png++/png.hpp>
 #include <string>
 
+#include "cmdline.h"
 #include "textures.h"
 
 using namespace std;
 
 
+/*
+ * Generates all textures used by walls, floors and ceilings into sub-folders of 'out/textures/<timestamp>_playpal-<paletteID>'.
+ */
 void Texture_references::generate_textures() {
     const time_t now = time({});
     char formatted[size("yyyy-mm-dd-hh-mm-ss")];
     strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    fs::path textures_super_folder = fs::path(string("out/textures/") + formatted);
+    const fs::path textures_super_folder = fs::path(string("out/textures/") + formatted + "_playpal-" + to_string(cmdline.palette));
 
     textures_folder_location_patches            = textures_super_folder / "patches";
+    textures_folder_location_flats              = textures_super_folder / "flats";
     textures_folder_location_assembled_textures = textures_super_folder / "assembled_textures";
     fs::create_directories(textures_folder_location_patches);
+    fs::create_directories(textures_folder_location_flats);
     fs::create_directories(textures_folder_location_assembled_textures);
 
     fs::path current_patch_file(textures_folder_location_patches / "test.png");
