@@ -31,14 +31,12 @@ class Texture_references {
 private:
     const Lump_headers_structured& lump_headers_structured;
 
-    // the out folder where the output is generated in
-    fs::path out_folder;
     // the folder where the wall patches are generated in
-    fs::path textures_folder_location_patches;
+    const fs::path textures_folder_location_patches;
     // the folder where all flats textures are generated in
-    fs::path textures_folder_location_flats;
+    const fs::path textures_folder_location_flats;
     // the folder where the assembled textures (made up of patches) are generated in
-    fs::path textures_folder_location_assembled_textures;
+    const fs::path textures_folder_location_assembled_textures;
 
     // all used texture coordinates (NOT vertex coordinates!);
     // example: (0, 0) is the lower left corner of a texture (e.g. the .png file)
@@ -56,7 +54,14 @@ private:
     void assemble_textures();
 public:
     Texture_references(const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
-        : lump_headers_structured(lump_headers_structured), out_folder(out_folder) {
+            : lump_headers_structured(lump_headers_structured),
+              textures_folder_location_patches(out_folder / "textures" / "patches"),
+              textures_folder_location_flats(out_folder / "textures" / "flats"),
+              textures_folder_location_assembled_textures(out_folder / "textures" / "assembled_textures") {
+        fs::create_directories(textures_folder_location_patches);
+        fs::create_directories(textures_folder_location_flats);
+        fs::create_directories(textures_folder_location_assembled_textures);
+
         generate_textures();
     }
 

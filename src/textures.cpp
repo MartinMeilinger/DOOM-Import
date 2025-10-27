@@ -32,20 +32,12 @@ namespace fs = std::filesystem;
 
 /*
  * Generates all textures used by walls, floors and ceilings into sub-folders of '<out folder>/textures'.
+ * Assumes the folders to be created by the Texture_references constructor.
  */
 void Texture_references::generate_textures() {
     if (cmdline.debug_output >= 1) {
         cout << "DEBUG(1): Generating all textures" << endl;
     }
-
-    const fs::path textures_super_folder = out_folder / "textures";
-
-    textures_folder_location_patches            = textures_super_folder / "patches";
-    textures_folder_location_flats              = textures_super_folder / "flats";
-    textures_folder_location_assembled_textures = textures_super_folder / "assembled_textures";
-    fs::create_directories(textures_folder_location_patches);
-    fs::create_directories(textures_folder_location_flats);
-    fs::create_directories(textures_folder_location_assembled_textures);
 
     generate_patches();
     generate_flats();
