@@ -39,51 +39,46 @@ void Texture_references::generate_textures() {
         cout << "DEBUG(1): Generating all textures" << endl;
     }
 
-    generate_patches();
-    generate_flats();
+    if (cmdline.debug_output >= 2) {
+        cout << "DEBUG(2):\t Step 1 of 3: Generating all patches" << endl;
+    }
+    // a list of lists of patch lumps
+    for (const vector<Lump_header>& patches : lump_headers_structured.wall_patches) {
+        for (const Lump_header& patch : patches) {
+            read_texture_patch_from_file(patch);
+        }
+    }
+
+    if (cmdline.debug_output >= 2) {
+        cout << "DEBUG(2):\t Step 2 of 3: Generating all flats" << endl;
+    }
+    // a list of lists of flats textures
+    for (const vector<Lump_header>& flats : lump_headers_structured.flats_textures) {
+        for (const Lump_header& flat : flats) {
+            read_flat_from_file(flat);
+        }
+    }
+
+    if (cmdline.debug_output >= 2) {
+        cout << "DEBUG(2):\t Step 3 of 3: Assembling the textures" << endl;
+    }
     assemble_textures();
 }
 
 /*
- * Generates the wall patches, which make up the wall textures.
+ * Reads the wall patch from the WAD file and saves it as a png.
  * Called by Texture_references::generate_textures().
  */
-void Texture_references::generate_patches() {
-    if (cmdline.debug_output >= 2) {
-        cout << "DEBUG(2):\t Step 1 of 3: Generating all patches" << endl;
-    }
-
-    // a list of lists of patch lumps
-    for (const vector<Lump_header>& patches : lump_headers_structured.wall_patches) {
-        for (const Lump_header& patch : patches) {
-            const fs::path current_patch_file = textures_folder_location_patches / (patch.name + ".png");
-            // pixel (0, 0) is the upper left corner,
-            // pixel (w-1, h-1) is the lower right corner
-            png::image<png::rgb_pixel> img(2, 2);
-            img.set_pixel(0, 0, {255, 255, 255});
-            img.set_pixel(0, 1, {  0,   0,   0});
-            img.set_pixel(1, 0, {127, 127, 127});
-            img.set_pixel(1, 1, { 50, 130, 200});
-            img.write(current_patch_file);          // FIXME: only dummy output
-        }
-    }
+void Texture_references::read_texture_patch_from_file(const Lump_header& patch) {
+    // TODO
 }
 
 /*
- * Generates the flats textures used by the floors and ceilings.
+ * Reads the flat texture from the WAD file and saves it as a png.
  * Called by Texture_references::generate_textures().
  */
-void Texture_references::generate_flats() {
-    if (cmdline.debug_output >= 2) {
-        cout << "DEBUG(2):\t Step 2 of 3: Generating all flats" << endl;
-    }
-
-    // a list of lists of flats textures
-    for (const vector<Lump_header>& flats : lump_headers_structured.flats_textures) {
-        for (const Lump_header& flat : flats) {
-            // TODO
-        }
-    }
+void Texture_references::read_flat_from_file(const Lump_header& flat) {
+    // TODO
 }
 
 /*
@@ -91,10 +86,6 @@ void Texture_references::generate_flats() {
  * Called by Texture_references::generate_textures().
  */
 void Texture_references::assemble_textures() {
-    if (cmdline.debug_output >= 2) {
-        cout << "DEBUG(2):\t Step 3 of 3: Assembling the textures" << endl;
-    }
-
     // TODO
 }
 

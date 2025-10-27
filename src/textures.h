@@ -49,8 +49,8 @@ private:
     vector<glm::tvec3<pair<int, int>>> triangles;
 
     void generate_textures();
-    void generate_patches();
-    void generate_flats();
+    void read_texture_patch_from_file(const Lump_header& patch);
+    void read_flat_from_file(const Lump_header& flat);
     void assemble_textures();
 public:
     Texture_references(const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
