@@ -58,6 +58,7 @@ static const argp_option options[] = {
     { "print-directory-content",        'c',             0,                 0,  "Print the content of the WAD directory" },
     { "debug-output",                   'd',             0,                 0,  "Increase debug output level, up to 3 times" },
     { "palette",                        'p',         "num",                 0,  "Choose which of DOOM's color palettes (0--13) to use, defaults to 0" },
+    { "use-light-levels",               'l',             0,                 0,  "Use the light levels of the sectors instead of full brightness (generates a lot more textures)" },
     { "wad",                            'w',        "file",                 0,  "Specify which .WAD file to read" },
     { "wad-file",                         0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
     { 0 }
@@ -107,6 +108,10 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
                 cerr << "Palette ID (" << temp << ") out of range. Allowed range: 0--13." << endl;
                 return EINVAL;
             }
+            break;
+        }
+        case 'l': {
+            cmdline.use_light_levels = true;
             break;
         }
         case 'w': {

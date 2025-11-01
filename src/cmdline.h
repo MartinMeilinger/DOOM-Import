@@ -28,6 +28,7 @@ struct Cmdline {
     bool print_wad_directory_content = false;
     int debug_output = 0;   // always compare with '>=' (see main argument handling as to why)
     int palette = 0;        // the color palette to use, see Playpal in extractor.h
+    bool use_light_levels = false;  // whether to use the light levels of the sectors or full brightness instead
     fs::path wad_file_path = "";
 };
 
