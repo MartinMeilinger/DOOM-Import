@@ -127,12 +127,14 @@ Cmdline cmdline;
  * Generates the stem of the output path for this run of the software:
  * 'out/<timestamp>_palette-<paletteID>'
  * This doesn't actually create the folder.
+ * Assumes that the cmdline.wad_file_path was already checked
+ * and substituted by the default path, if necessary.
  */
 const fs::path generate_out_path() {
     const time_t now = time({});
     char formatted[size("yyyy-mm-dd-hh-mm-ss")];
     strftime(formatted, size(formatted), "%Y-%m-%d-%H-%M-%S", localtime(&now));
-    const fs::path out_path = fs::path(string("out/") + formatted + "_palette-" + to_string(cmdline.palette));
+    const fs::path out_path = fs::path(string("out/") + formatted + "_" + cmdline.wad_file_path.stem().string() + "_palette-" + to_string(cmdline.palette));
 
     if (cmdline.debug_output >= 1) {
         cout << "DEBUG(1): Using output folder " << fs::absolute(out_path) << endl;
