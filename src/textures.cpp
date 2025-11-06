@@ -65,7 +65,22 @@ void Texture_references::generate_textures() {
     if (cmdline.debug_output >= 2) {
         cout << "DEBUG(2):\t Step 3 of 3: Assembling the textures" << endl;
     }
-    assemble_textures();
+    // TEXTURE1
+    if (cmdline.debug_output >= 3) {
+        cout << "DEBUG(3):\t Assembling textures from TEXTURE1" << endl;
+    }
+    assemble_textures(lump_headers_structured.texture1.location);
+    // TEXTURE2 (if present)
+    if (lump_headers_structured.texture2.name.compare("") == 0) {
+        if (cmdline.debug_output >= 3) {
+            cout << "DEBUG(3):\t No TEXTURE2 found" << endl;
+        }
+        return;
+    }
+    if (cmdline.debug_output >= 3) {
+        cout << "DEBUG(3):\t Assembling textures from TEXTURE2" << endl;
+    }
+    assemble_textures(lump_headers_structured.texture2.location);
 }
 
 /*
@@ -92,9 +107,10 @@ void Texture_references::read_texture_patch_from_file(const Lump_header& patch) 
 
     // read width, height and offsets
     // yes, technically the function returns signed ints, but the conversion works as you'd need it anyway
-    const uint16_t width = read_2_bytes_as_short(wad_file);
-    const uint16_t height = read_2_bytes_as_short(wad_file);
+    const uint16_t width = (uint16_t)read_2_bytes_as_short(wad_file);
+    const uint16_t height = (uint16_t)read_2_bytes_as_short(wad_file);
     // the offsets are signed, but they only matter when actually drawing the texture, not for extracting it as a png (as far as I'm aware)
+    // actually, I have literally no idea where these specific offsets are used
     const int16_t offset_left = read_2_bytes_as_short(wad_file);
     const int16_t offset_top = read_2_bytes_as_short(wad_file);
 
@@ -241,10 +257,154 @@ void Texture_references::read_flat_from_file(const Lump_header& flat) {
  * Assembles the wall patches into the actual textures.
  * Called by Texture_references::generate_textures().
  */
-void Texture_references::assemble_textures() {
-    // TODO
+void Texture_references::assemble_textures(uint32_t texture_1_or_texture_2_location) {
+    // go to right location in file
+    wad_file.seekg(texture_1_or_texture_2_location, wad_file.beg);
+
+    // again, technically unsigned to signed assignment, but should be fine
+    const int32_t num_textures = (int32_t)read_4_bytes_as_uint(wad_file);
+    vector<int32_t> relative_offsets;
+    relative_offsets.reserve(num_textures);
+    for (int i = 0; i < num_textures; i++) {
+        relative_offsets.emplace_back((int32_t)read_4_bytes_as_uint(wad_file));
+    }
+    for (int32_t relative_offset : relative_offsets) {
+        assemble_one_texture(texture_1_or_texture_2_location + relative_offset);
+    }
 }
 
+/*
+ * Assembles one actual texture from wall patches.
+ */
+void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
+    // go to right location in file
+    wad_file.seekg(absolute_offset, wad_file.beg);
+
+    const string texture_name = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+    const uint32_t masked = read_4_bytes_as_uint(wad_file);  // idk what this does
+    const int16_t width = read_2_bytes_as_short(wad_file);
+    const int16_t height = read_2_bytes_as_short(wad_file);
+    const uint32_t column_directory = read_4_bytes_as_uint(wad_file);  // obsolete
+    const int16_t patch_count = read_2_bytes_as_short(wad_file);
+
+    // light levels or full brightness choice
+    fs::path current_file;
+    vector<fs::path> light_level_files;
+    const int num_colormaps = 33;  // 33 colormaps (0--32), see Colormap
+    if (cmdline.use_light_levels) {
+        light_level_files.reserve(num_colormaps);
+        for (int i = 0; i < num_colormaps; i++) {
+            light_level_files.emplace_back(textures_folder_location_assembled_textures / (texture_name + "_colormap-" + to_string(i) + ".png"));
+        }
+    }
+    else {  // full brightness only
+        current_file = textures_folder_location_assembled_textures / (texture_name + ".png");
+    }
+
+    // pixel (0, 0) is the upper left corner,
+    // pixel (w-1, h-1) is the lower right corner;
+    // initialize image(s)
+    png::image<png::rgba_pixel> img;
+    vector<png::image<png::rgba_pixel>> light_level_images;
+    if (cmdline.use_light_levels) {
+        // generate a png for every colormap
+        light_level_images.reserve(num_colormaps);
+        for (int i = 0; i < num_colormaps; i++) {
+            light_level_images.emplace_back(width, height);
+        }
+    }
+    else {  // full brightness only
+        img = png::image<png::rgba_pixel>(width, height);
+    }
+
+    // read what patch to put where
+    for (int i = 0; i < patch_count; i++) {
+        const int16_t origin_x = read_2_bytes_as_short(wad_file);  // horizontal offset relative to top left
+        const int16_t origin_y = read_2_bytes_as_short(wad_file);  // vertical offset relative to top left
+        const int16_t patch_ID = read_2_bytes_as_short(wad_file);  // the id of the patch as defined by PNAMES
+        const int16_t unused_1 = read_2_bytes_as_short(wad_file);
+        const int16_t unused_2 = read_2_bytes_as_short(wad_file);
+
+        // look up the patch name for the ID
+        wad_file.seekg(lump_headers_structured.pnames.location + 4 + patch_ID * 8, wad_file.beg);
+        string patch_name = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
+        for (auto& c : patch_name) {
+            // apparently there is (at least) one instance where
+            // they accidentally wrote the patch name in lower case here
+            // (but not in the patch definition)
+            c = toupper(c);
+        }
+        // go back to where we were
+        wad_file.seekg(absolute_offset + 22 + (i+1) * 10, wad_file.beg);
+
+        // write patch into texture with offset
+        if (cmdline.use_light_levels) {
+            for (int j = 0; j < num_colormaps; j++) {
+                const png::image<png::rgba_pixel> patch_file(textures_folder_location_patches / (patch_name + "_colormap-" + to_string(j) + ".png"));
+                for (int w = 0; w < patch_file.get_width(); w++) {
+                    if (w + origin_x >= width) {
+                        // don't draw columns after the picture ends...
+                        break;
+                    }
+                    if (w + origin_x < 0) {
+                        // ...or before the picture starts
+                        continue;
+                    }
+                    for (int h = 0; h < patch_file.get_height(); h++) {
+                        if (h + origin_y >= height) {
+                            // don't draw rows after the picture ends...
+                            break;
+                        }
+                        if (h + origin_y < 0) {
+                            // ...or before the picture starts
+                            continue;
+                        }
+                        if (patch_file.get_pixel(w, h).alpha != 0) {
+                            // only draw non-transparent pixels
+                            light_level_images[j].set_pixel(w + origin_x, h + origin_y, patch_file.get_pixel(w, h));
+                        }
+                    }
+                }
+            }
+        }
+        else {  // full brightness only
+            const png::image<png::rgba_pixel> patch_file(textures_folder_location_patches / (patch_name + ".png"));
+            for (int w = 0; w < patch_file.get_width(); w++) {
+                if (w + origin_x >= width) {
+                    // don't draw columns after the picture ends...
+                    break;
+                }
+                if (w + origin_x < 0) {
+                    // ...or before the picture starts
+                    continue;
+                }
+                for (int h = 0; h < patch_file.get_height(); h++) {
+                    if (h + origin_y >= height) {
+                        // don't draw rows after the picture ends...
+                        break;
+                    }
+                    if (h + origin_y < 0) {
+                        // ...or before the picture starts
+                        continue;
+                    }
+                    if (patch_file.get_pixel(w, h).alpha != 0) {
+                        // only draw non-transparent pixels
+                        img.set_pixel(w + origin_x, h + origin_y, patch_file.get_pixel(w, h));
+                    }
+                }
+            }
+        }
+    }
+
+    if (cmdline.use_light_levels) {
+        for (int i = 0; i < num_colormaps; i++) {
+            light_level_images[i].write(light_level_files[i]);
+        }
+    }
+    else {
+        img.write(current_file);
+    }
+}
 
 
 

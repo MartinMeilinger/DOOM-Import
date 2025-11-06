@@ -57,7 +57,8 @@ private:
     void generate_textures();
     void read_texture_patch_from_file(const Lump_header& patch);
     void read_flat_from_file(const Lump_header& flat);
-    void assemble_textures();
+    void assemble_textures(uint32_t texture_1_or_texture_2_location);
+    void assemble_one_texture(uint32_t absolute_offset);
 public:
     Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
             : wad_file(wad_file),
