@@ -1,15 +1,38 @@
 # DOOM Import
 
-With this project, you'll be able to export map geometry from DOOM and DOOM II ``.WAD`` files to the Wavefront ``.obj`` format,
+With this program, you are able to export the map geometry from DOOM and DOOM II ``.WAD`` files to the Wavefront ``.obj`` format,
 which can for example be used in rendering or opened in Blender.
+Both the 2D top-down view and 3D geometry will be created.
+The wall, floor and ceiling textures will be extracted as ``.png`` files.
+By referencing these textures through an ``.mtl`` file, the 3D geometry will also be textured.
+Sprites, enemies and further elements are not extracted by this program.
 
 ## Dependencies
 
 C++17 is required, as well as the autotools chain.
-To build the executable, execute ``autoreconf --install``, followed by ``./configure`` and ``make``.
+To build the executable, execute
+```
+autoreconf --install
+```
+followed by
+```
+./configure
+```
+and
+```
+make
+```
 ``autoreconf`` additionally has to know the macro ``AX_CXX_COMPILE_STDCXX``.
-If there is an error message saying file '.in' not found, autoconf is likely stumbling on Windows-Style file endings (CRLF).
-To fix this, you can use ``sed -i -e 's/\r$//' configure.ac`` and then re-try with ``autoreconf``.
+
+If there is an error message saying file ``.in`` not found, autoconf is likely stumbling on Windows-Style file endings (CRLF).
+To fix this, you can use
+```
+sed -i -e 's/\r$//' configure.ac
+```
+and then re-try with
+```
+autoreconf
+```
 
 Further, the following packages are required:
 ```
@@ -18,9 +41,15 @@ sudo apt install libglm-dev libpng++-dev
 
 ## Usage
 
+### Basic Usage
+
 After building the executable (see above),
-you can run the program without options (``./doom_import``) to extract the geometry of the original DOOM game
-from the included ``.WAD`` file ``wad_files/DOOM.WAD`` and export it into ``.obj`` files in the sub-folders of ``out/``.
+you can run the program without options
+```
+./doom_import
+```
+to extract the geometry and textures of the original DOOM game
+from the included ``.WAD`` file ``wad_files/DOOM.WAD`` and export it into ``.obj`` files in a sub-folder of ``out/``.
 For extracting geometry data from other DOOM ``.WAD`` files, use ``--wad-file (file)`` (or ``-w (file)`` for short).
 For further available options, see via the ``--help`` option.
 
@@ -29,12 +58,56 @@ the original DOOM (``DOOM.WAD``),
 the shareware version of the original DOOM (``DOOM1.WAD``), which only contains the first episode,
 and DOOM II (``DOOM2.WAD``).
 
+### Importing in Blender
+
+The ``.obj`` files can be imported in Blender via 'File' -> 'Import' -> 'Wavefront (.obj)'.
+The positive Y axis is forward and the positive Z axis is up.
+
 Some of the maps (for example E1M1) are quite far away from the origin.
-If you import the ``.obj`` files into Blender and can't find the model,
+If you import the ``.obj`` files and can't find the model,
 set your view distance to something high, like 100000, and keep zooming out
 (and looking around).
 
-The positive Y axis is forward and the positive Z axis is up.
+### Usage Details
+
+With every run of this program, a new folder is created in ``out/``.
+In this new folder, the generated files are further organized in the sub-folders ``maps/`` and ``textures/``.
+``maps/`` contains all the geometrical data for the different maps, separated into ``2D/`` and ``3D/``.
+``textures/`` contains all extracted textures, as the name already suggests.
+They are subdivided into the floor and ceiling textures (``flats/``),
+the bits and pieces that make up the wall textures (``patches/``),
+and the actual wall textures in their assembled form (``assembled_textures/``).
+
+Two command line arguments are used for controlling how the textures are generated:
+
+``--palette (palette_num)`` (or ``-p (palette_num)`` for short) specifies which of DOOM's color palettes should be used.
+Default is to use the "base" palette 0.
+For details on these palettes, see the next section.
+
+When ``--use-light-levels`` (or ``-l``) is set, the textures will use the light level of the respective sector
+instead of always using full brightness.
+However, this way a lot more textures need to be generated (one variant for each light level),
+which will make the program noticeably slower.
+
+Note: Depending on your system, running this program might take a moment, especially when using the ``-l`` option.
+
+### Summary of DOOM's PLAYPAL Color Palettes
+
+DOOM has a total of 14 color palettes (IDs 0 to 13),
+which are used based on actions in-game.
+Palette 0 is the 'normal' palette.
+
+Palettes 1 to 8 are increasingly red.
+They are used when the player gets hurt.
+The more damage the player takes in a short amount of time, the more red everything becomes.
+
+Palettes 9 to 12 are increasingly yellow.
+They are used briefly when picking up items.
+
+Palette 13 has a green tint and is used while wearing the radiation suit.
+
+Due to a bug in the DOOM code, palettes 1 and 9 are actually never used.
+For further details see the [DOOM wiki](https://doomwiki.org/wiki/PLAYPAL).
 
 ## License
 

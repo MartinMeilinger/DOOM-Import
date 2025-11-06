@@ -44,7 +44,7 @@ using namespace std;
 namespace fs = std::filesystem;
 
 
-static const string argp_program_version_string = string("DOOM Import Version 1.1-dev\n")
+static const string argp_program_version_string = string("DOOM Import Version 1.2-dev\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
