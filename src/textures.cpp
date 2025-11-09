@@ -15,9 +15,11 @@
  *  along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <glm/glm.hpp>
 #include <iostream>
 #include <png++/png.hpp>
 #include <string>
@@ -412,6 +414,21 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
     }
 }
 
+
+/*
+ * Returns the 0-based index for this texture coordinate.
+ * Creates the texture coordinate if it does not exist yet.
+ */
+const int Texture_references::get_or_create_id_for_texture_coordinate(const glm::tvec2<float>& texture_coordinate) {
+    // I am aware that I'm comparing floats,
+    // but if a float slightly misses the equality, it's ok to just have another texture coordinate for it
+    auto it = find(texture_coordinate_points.begin(), texture_coordinate_points.end(), texture_coordinate);
+    if (it == texture_coordinate_points.end()) { // doesn't exist -> add to list
+        texture_coordinate_points.push_back(texture_coordinate);
+        return texture_coordinate_points.size() - 1;
+    }
+    return std::distance(texture_coordinate_points.begin(), it);
+}
 
 
 

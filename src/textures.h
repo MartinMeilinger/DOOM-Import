@@ -49,9 +49,10 @@ private:
     // and (1, 1) the upper right corner;
     // texture coordinates are in range [0, 1];
     // do NOT confuse with pixels!
-    vector<glm::tvec2<int16_t>> texture_coordinate_points;
+    vector<glm::tvec2<float>> texture_coordinate_points;
     // triangles referring to 3 vertices and their texture coordinates each;
     // 0-based indexing
+    //      3x  pair<vertex ID, texture coord ID>
     vector<glm::tvec3<pair<int, int>>> triangles;
 
     void generate_textures();
@@ -59,6 +60,8 @@ private:
     void read_flat_from_file(const Lump_header& flat);
     void assemble_textures(uint32_t texture_1_or_texture_2_location);
     void assemble_one_texture(uint32_t absolute_offset);
+
+    const int get_or_create_id_for_texture_coordinate(const glm::tvec2<float>& texture_coordinate);
 public:
     Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
             : wad_file(wad_file),
@@ -76,7 +79,7 @@ public:
     }
 
     // add_textured_wall
-    // add_textured_one_way_wall
+    // add_textured_portal
     // add_textured_floor_or_ceiling
 };
 
