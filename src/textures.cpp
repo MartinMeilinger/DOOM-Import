@@ -65,6 +65,12 @@ void Texture_references::generate_textures() {
     if (cmdline.debug_output >= 2) {
         cout << "DEBUG(2):\t Step 3 of 3: Assembling the textures" << endl;
     }
+    // transparent 2x2 texture for the backside of one-way walls
+    if (cmdline.debug_output >= 3) {
+        cout << "DEBUG(3):\t Adding transparent texture" << endl;
+    }
+    png::image<png::rgba_pixel> img(2, 2);
+    img.write(textures_folder_location_assembled_textures / "transparent.png");
     // TEXTURE1
     if (cmdline.debug_output >= 3) {
         cout << "DEBUG(3):\t Assembling textures from TEXTURE1" << endl;
