@@ -30,11 +30,11 @@ using std::string, std::vector, std::ifstream;
 namespace fs = std::filesystem;
 
 
-const uint8_t read_1_byte_as_unsigned_number(ifstream& wad_file);
+uint8_t read_1_byte_as_unsigned_number(ifstream& wad_file);
 
-const int16_t read_2_bytes_as_short(ifstream& wad_file);
+int16_t read_2_bytes_as_short(ifstream& wad_file);
 
-const uint32_t read_4_bytes_as_uint(ifstream& wad_file);
+uint32_t read_4_bytes_as_uint(ifstream& wad_file);
 
 const string read_4_bytes_as_string(ifstream& wad_file);
 

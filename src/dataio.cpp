@@ -35,7 +35,7 @@ namespace fs = std::filesystem;
 /*
  * Reads 1 Byte from the file as an unsigned 8-bit number.
  */
-const uint8_t read_1_byte_as_unsigned_number(ifstream& wad_file) {
+uint8_t read_1_byte_as_unsigned_number(ifstream& wad_file) {
     uint8_t result;
     wad_file.read((char*) &result, 1);
     return result;
@@ -47,7 +47,7 @@ const uint8_t read_1_byte_as_unsigned_number(ifstream& wad_file) {
  * This checks for system endianness and adapts, if needed.
  * The .WAD file is expected to use little endian.
  */
-const int16_t read_2_bytes_as_short(ifstream& wad_file) {
+int16_t read_2_bytes_as_short(ifstream& wad_file) {
     int16_t result;
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
     wad_file.read((char*) &result, 2);
@@ -65,7 +65,7 @@ const int16_t read_2_bytes_as_short(ifstream& wad_file) {
  * This checks for system endianness and adapts, if needed.
  * The .WAD file is expected to use little endian.
  */
-const uint32_t read_4_bytes_as_uint(ifstream& wad_file) {
+uint32_t read_4_bytes_as_uint(ifstream& wad_file) {
     uint32_t result;
 #if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
     wad_file.read((char*) &result, 4);

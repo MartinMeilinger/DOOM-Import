@@ -41,7 +41,7 @@ void rectangle_to_triangles(const vector<int>& rectangle_vertex_ids, glm::tvec3<
  * Returns the 0-based index for this vertex.
  * Creates the vertex if it does not exist yet.
  */
-const int Map_geom_3D::get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex) {
+int Map_geom_3D::get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex) {
     auto it = find(vertices.begin(), vertices.end(), vertex);
     if (it == vertices.end()) { // doesn't exist -> add to list
         vertices.push_back(vertex);

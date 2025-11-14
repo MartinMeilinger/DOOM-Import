@@ -27,11 +27,11 @@
 using namespace std;
 
 // "private" functions
-const bool is_screen(const string& current_header_name);
+bool is_screen(const string& current_header_name);
 const Map_lump_headers structure_lump_headers_as_map(const vector<Lump_header>& all_lump_headers, int current_pos);
-const int structure_sprites(const vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites);
-const int structure_wall_patches(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_patches);
-const int structure_flats_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flats_textures);
+int structure_sprites(const vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites);
+int structure_wall_patches(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_patches);
+int structure_flats_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flats_textures);
 
 
 /*
@@ -154,7 +154,7 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
 /*
  * Compares the name against the strings which I assume as screens.
  */
-const bool is_screen(const string& current_header_name) {
+bool is_screen(const string& current_header_name) {
     return (current_header_name.compare(0, 4, "HELP") == 0
             || current_header_name.compare("CREDIT") == 0
             || current_header_name.compare("VICTORY2") == 0
@@ -217,7 +217,7 @@ const Map_lump_headers structure_lump_headers_as_map(const vector<Lump_header>& 
  *
  * Returns how many further lump headers have been looked at and can now be skipped.
  */
-const int structure_sprites(const vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites) {
+int structure_sprites(const vector<Lump_header>& all_lump_headers, int current_pos, vector<Lump_header>& sprites) {
     int i = 1;
 
     while (all_lump_headers[current_pos + i].name.compare("S_END") != 0) {
@@ -233,7 +233,7 @@ const int structure_sprites(const vector<Lump_header>& all_lump_headers, int cur
  *
  * Returns how many further lump headers have been looked at and can now be skipped.
  */
-const int structure_wall_patches(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_patches) {
+int structure_wall_patches(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& wall_patches) {
     int i = 1;
 
     vector<Lump_header> subsection;
@@ -261,7 +261,7 @@ const int structure_wall_patches(const vector<Lump_header>& all_lump_headers, in
  *
  * Returns how many further lump headers have been looked at and can now be skipped.
  */
-const int structure_flats_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flats_textures) {
+int structure_flats_textures(const vector<Lump_header>& all_lump_headers, int current_pos, vector<vector<Lump_header>>& flats_textures) {
     int i = 1;
 
     vector<Lump_header> subsection;

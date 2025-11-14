@@ -61,7 +61,7 @@ private:
     void assemble_textures(uint32_t texture_1_or_texture_2_location);
     void assemble_one_texture(uint32_t absolute_offset);
 
-    const int get_or_create_id_for_texture_coordinate(const glm::tvec2<float>& texture_coordinate);
+    int get_or_create_id_for_texture_coordinate(const glm::tvec2<float>& texture_coordinate);
 public:
     Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
             : wad_file(wad_file),

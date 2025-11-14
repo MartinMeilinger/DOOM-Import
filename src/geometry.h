@@ -33,7 +33,7 @@ private:
 public:
     string map_name;
 
-    const int get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex);
+    int get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex);
     void add_triangle(const glm::tvec3<int>& vertex_ids);
     const vector<glm::tvec3<int16_t>>& get_all_vertices() const;
     const vector<glm::tvec3<int>>& get_all_triangles() const;
