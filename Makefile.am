@@ -1,6 +1,5 @@
 ## Process this file with automake to produce Makefile.in
 
-AM_CPPFLAGS = -I$(top_srcdir)
 SUBDIRS = src wad_files
 EXTRA_DIST = README.md
 

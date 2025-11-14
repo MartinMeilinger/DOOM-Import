@@ -1,7 +1,11 @@
 ## Process this file with automake to produce Makefile.in
 bin_PROGRAMS = doom_import
 
-AM_CPPFLAGS = -I$(top_srcdir)
+AM_CXXFLAGS = -I$(top_srcdir)
+AM_CXXFLAGS += -pedantic
+AM_CXXFLAGS += -Wall
+AM_CXXFLAGS += -Wextra
+AM_CXXFLAGS += -std=c++17
 
 doom_import_SOURCES = main.cpp extractor.cpp dataio.cpp debug_functions.cpp structuring.cpp geometry.cpp polygon_triangulation.cpp textures.cpp
 doom_import_LDADD = $(PNG_LIBS)
