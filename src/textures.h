@@ -63,6 +63,12 @@ private:
 
     int get_or_create_id_for_texture_coordinate(const glm::tvec2<float>& texture_coordinate);
 public:
+    // how a texture is pegged
+    enum class Peg_type {
+        TOP_DOWN,   // pegged at the top and drawn downwards
+        BOTTOM_UP   // pegged at the bottom and drawn upwards
+    };
+
     Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
             : wad_file(wad_file),
               lump_headers_structured(lump_headers_structured),
@@ -78,8 +84,13 @@ public:
         generate_textures();
     }
 
-    // add_textured_wall
-    // add_textured_portal
+    /*
+    void add_textured_wall(string texture_name, ??? vertices/triangles,
+                           int16_t horizontal_offset, int16_t vertical_offset,
+                           int16_t pegged_at_height, Peg_type peg_type,
+                           int16_t light_level); */
+    // add_textured_portal (for one-way walls)
+    // add_textured_portal (overload for both sides textured)
     // add_textured_floor_or_ceiling
 };
 
