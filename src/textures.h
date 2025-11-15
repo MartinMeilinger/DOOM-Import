@@ -72,11 +72,11 @@ public:
     Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
             : wad_file(wad_file),
               lump_headers_structured(lump_headers_structured),
-              playpal(wad_file, lump_headers_structured),
-              colormap(wad_file, lump_headers_structured),
               textures_folder_location_patches(out_folder / "textures" / "patches"),
               textures_folder_location_flats(out_folder / "textures" / "flats"),
-              textures_folder_location_assembled_textures(out_folder / "textures" / "assembled_textures") {
+              textures_folder_location_assembled_textures(out_folder / "textures" / "assembled_textures"),
+              playpal(wad_file, lump_headers_structured),
+              colormap(wad_file, lump_headers_structured) {
         fs::create_directories(textures_folder_location_patches);
         fs::create_directories(textures_folder_location_flats);
         fs::create_directories(textures_folder_location_assembled_textures);
