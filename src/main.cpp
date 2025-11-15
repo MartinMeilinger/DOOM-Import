@@ -69,7 +69,7 @@ static const argp_option options[] = {
  */
 string& replace_nl(string& s)
 {
-    for (int i = 0; i < s.length(); ++i)
+    for (int i = 0, len = s.length(); i < len; ++i)
         if (s[i] == '\n' || s[i] == '\r')
             s[i] = ' ';
     return s;

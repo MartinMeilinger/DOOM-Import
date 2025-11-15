@@ -172,11 +172,11 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
     }
 
     // sector ceilings and floors
-    for (int sector_id = 0; sector_id < data_from_wad.sectors.size(); sector_id++) {
+    for (int sector_id = 0, len = data_from_wad.sectors.size(); sector_id < len; sector_id++) {
         PT::Doubly_connected_edge_list_creation_helper edge_list_creation_helper;
         const bool is_sky = data_from_wad.sectors[sector_id].ceiling_texture.compare(0, 5, "F_SKY") == 0;
         int number_of_edges_in_sector = 0;
-        for (int linedef_id = 0; linedef_id < data_from_wad.linedefs.size(); linedef_id++) {
+        for (int linedef_id = 0, len = data_from_wad.linedefs.size(); linedef_id < len; linedef_id++) {
             const Linedef& linedef = data_from_wad.linedefs[linedef_id];
             // check whether the same sector is on both sides of this linedef;
             // if yes, skip it, as it is redundant and breaks my code

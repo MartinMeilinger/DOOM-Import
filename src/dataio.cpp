@@ -126,14 +126,14 @@ const fs::path write_2D_map_to_file(const Map_geom_data& map_geom_data,
 
     // vertices
     const vector<glm::tvec2<int16_t>>& vertices = map_geom_data.vertices;
-    for (int i = 0; i < vertices.size(); i++) {
+    for (int i = 0, len = vertices.size(); i < len; i++) {
         out_file << "v " << vertices[i].x << " " << vertices[i].y << endl;
     }
     out_file << endl;
 
     // linedefs
     const vector<Linedef>& linedefs = map_geom_data.linedefs;
-    for (int i = 0; i < linedefs.size(); i++) {
+    for (int i = 0, len = linedefs.size(); i < len; i++) {
         // The vertex references from the WAD file are 0-based indices,
         // while the .obj format expects 1-based indices.
         // Therefore, all indices have to be incremented by 1.

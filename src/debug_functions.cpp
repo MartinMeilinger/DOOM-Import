@@ -114,13 +114,13 @@ void Debug::Debug_functions::check_what_lump_headers_are_there(const Lump_header
 
     // vectors
     cout << "DEMOs: ";
-    for (int i = 0; i < lump_headers_structured.demos.size(); i++) {
+    for (int i = 0, len = lump_headers_structured.demos.size(); i < len; i++) {
         cout << lump_headers_structured.demos[i].name << ", ";
     }
     cout << endl;
 
     cout << "MAPs: ";
-    for (int i = 0; i < lump_headers_structured.maps.size(); i++) {
+    for (int i = 0, len = lump_headers_structured.maps.size(); i < len; i++) {
         cout << lump_headers_structured.maps[i].map_name << ", ";
     }
     cout << endl;
@@ -128,7 +128,7 @@ void Debug::Debug_functions::check_what_lump_headers_are_there(const Lump_header
     // idgaf about sound effects and music right now
 
     cout << "(assumed) SCREENs: ";
-    for (int i = 0; i < lump_headers_structured.screens.size(); i++) {
+    for (int i = 0, len = lump_headers_structured.screens.size(); i < len; i++) {
         cout << lump_headers_structured.screens[i].name << ", ";
     }
     cout << endl;
@@ -136,7 +136,7 @@ void Debug::Debug_functions::check_what_lump_headers_are_there(const Lump_header
     // not gonna bother with sprites/textures either rn (at least not here)
 
     cout << "other stuff:" << endl;
-    for (int i = 0; i < lump_headers_structured.other_stuff.size(); i++) {
+    for (int i = 0, len = lump_headers_structured.other_stuff.size(); i < len; i++) {
         cout << "name: " << std::left << setw(9) << (lump_headers_structured.other_stuff[i].name + ",")
              << " lump location " << std::right << setw(8) << lump_headers_structured.other_stuff[i].location << ","
              << " size " << std::right << setw(5) << lump_headers_structured.other_stuff[i].size << endl;
@@ -422,7 +422,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
     if (edge_list.faces.size() - edge_list.main_faces.size() == 4) {
         vector<int> non_main_faces;
         non_main_faces.reserve(4);
-        for (int face = 0; face < edge_list.faces.size(); face++) {
+        for (int face = 0, len = edge_list.faces.size(); face < len; face++) {
             if (find(edge_list.main_faces.begin(), edge_list.main_faces.end(), face) != edge_list.main_faces.end()) {
                 continue;  // skip main faces
             }
@@ -482,7 +482,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
     cout << endl;
     cout << "Checking whether the incident edges of the vertices actually have that vertex as their origin... \t" << std::flush;
     int fail_count = 0;
-    for (int vertex_id = 0; vertex_id < edge_list.vertices.size(); vertex_id++) {
+    for (int vertex_id = 0, len = edge_list.vertices.size(); vertex_id < len; vertex_id++) {
         const int incident_edge = edge_list.vertices[vertex_id].incident_edge;
         const int origin = edge_list.half_edges[incident_edge].origin;
         if (vertex_id != origin) {
@@ -500,7 +500,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
 
     cout << "Checking whether the twin half-edge of the twin half-edge is the half-edge itself... \t\t\t" << std::flush;
     fail_count = 0;
-    for (int edge_id = 0; edge_id < edge_list.half_edges.size(); edge_id++) {
+    for (int edge_id = 0, len = edge_list.half_edges.size(); edge_id < len; edge_id++) {
         const int twin_of_twin = edge_list.half_edges[edge_list.half_edges[edge_id].twin].twin;
         if (edge_id != twin_of_twin) {
             cout << endl << "FAIL: The twin of the twin of the half-edge " << setw(2) << edge_id
@@ -517,7 +517,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
 
     cout << "Checking whether the previous half-edge of the next half-edge is the half-edge itself... \t\t" << std::flush;
     fail_count = 0;
-    for (int edge_id = 0; edge_id < edge_list.half_edges.size(); edge_id++) {
+    for (int edge_id = 0, len = edge_list.half_edges.size(); edge_id < len; edge_id++) {
         const int previous_of_next = edge_list.half_edges[edge_list.half_edges[edge_id].next].previous;
         if (edge_id != previous_of_next) {
             cout << endl << "FAIL: The previous of the next of the half-edge " << setw(2) << edge_id
@@ -534,7 +534,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
 
     cout << "Checking whether the next half-edge of the previous half-edge is the half-edge itself... \t\t" << std::flush;
     fail_count = 0;
-    for (int edge_id = 0; edge_id < edge_list.half_edges.size(); edge_id++) {
+    for (int edge_id = 0, len = edge_list.half_edges.size(); edge_id < len; edge_id++) {
         const int next_of_previous = edge_list.half_edges[edge_list.half_edges[edge_id].previous].next;
         if (edge_id != next_of_previous) {
             cout << endl << "FAIL: The next of the previous of the half-edge " << setw(2) << edge_id
@@ -552,7 +552,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
     // no unclosed components
     cout << "Checking whether the incident face of the twin half-edge is a different face... \t\t\t" << std::flush;
     fail_count = 0;
-    for (int edge_id = 0; edge_id < edge_list.half_edges.size(); edge_id++) {
+    for (int edge_id = 0, len = edge_list.half_edges.size(); edge_id < len; edge_id++) {
         const int incident_face = edge_list.half_edges[edge_id].incident_face;
         const int incident_face_of_twin = edge_list.half_edges[edge_list.half_edges[edge_id].twin].incident_face;
         if (incident_face == incident_face_of_twin) {
@@ -570,7 +570,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
 
     cout << "Checking whether the faces don't include their boundary as an inner component... \t\t\t" << std::flush;
     fail_count = 0;
-    for (int face = 0; face < edge_list.faces.size(); face++) {
+    for (int face = 0, len = edge_list.faces.size(); face < len; face++) {
         for (const int component : edge_list.faces[face].inner_components) {
             if (   edge_list.is_same_component(component, edge_list.faces[face].outer_component)
                 || edge_list.is_same_component(edge_list.half_edges[component].twin, edge_list.faces[face].outer_component)) {
@@ -595,7 +595,7 @@ void Debug::Debug_functions::print_edge_list(const PT::Doubly_connected_edge_lis
     cout << "doubly connected edge list:" << endl;
     cout << "  vertices:" << endl;
     const vector<PT::Vertex>& vertices = doubly_connected_edge_list.get_all_vertices();
-    for (int i = 0; i < vertices.size(); i++) {
+    for (int i = 0, len = vertices.size(); i < len; i++) {
         cout << "\t id: " << setw(2) << i << ", coords: " << setw(5) << vertices[i].x << "/" << setw(5) << vertices[i].y << ","
              << " incident edge id: " << setw(3) << vertices[i].incident_edge << ","
              << " vertex types and related edges: [";
@@ -612,19 +612,19 @@ void Debug::Debug_functions::print_edge_list(const PT::Doubly_connected_edge_lis
     }
     cout << "  half edges:" << endl;
     const vector<PT::Half_edge>& half_edges = doubly_connected_edge_list.get_all_half_edges();
-    for (int i = 0; i < half_edges.size(); i++) {
+    for (int i = 0, len = half_edges.size(); i < len; i++) {
         cout << "\t id: " << setw(3) << i << ", origin: " << setw(2) << half_edges[i].origin << ", twin: " << setw(3) << half_edges[i].twin << ","
              << " next: " << setw(3) << half_edges[i].next << ", previous: " << setw(3) << half_edges[i].previous << ","
              << " incident face: " << half_edges[i].incident_face << endl;
     }
     cout << "  faces:" << endl;
     const vector<PT::Face>& faces = doubly_connected_edge_list.get_all_faces();
-    for (int i = 0; i < faces.size(); i++) {
+    for (int i = 0, len = faces.size(); i < len; i++) {
         cout << "\t id: " << i << ", outer component: " << setw(3) << faces[i].outer_component << ","
              << " inner components: [";
         const vector<int>& inner_components = faces[i].inner_components;
         if (!inner_components.empty()) {
-            for (int i = 0; i < inner_components.size() - 1; i++) {
+            for (int i = 0, len = inner_components.size() - 1; i < len; i++) {
                 cout << setw(3) << inner_components[i] << ", ";
             }
             cout << setw(3) << inner_components[inner_components.size() - 1];
@@ -634,7 +634,7 @@ void Debug::Debug_functions::print_edge_list(const PT::Doubly_connected_edge_lis
     cout << "  main faces: [";
     const vector<int>& main_faces = doubly_connected_edge_list.get_main_faces();
     if (!main_faces.empty()) {
-        for (int i = 0; i < main_faces.size() - 1; i++) {
+        for (int i = 0, len = main_faces.size() - 1; i < len; i++) {
             cout << main_faces[i] << ", ";
         }
         cout << main_faces[main_faces.size() - 1];
@@ -685,11 +685,11 @@ void Debug::Debug_functions::test_is_inside_polygon_face() const {
     test_points[23] = {18, 12};
     test_points[24] = {22,  7};
 
-    for(int i = 14; i < test_points.size(); i++) {
+    for(int i = 14, len = test_points.size(); i < len; i++) {
         expected_results[i] = true;
     }
 
-    for (int i = 0; i < test_points.size(); i++) {
+    for (int i = 0, len = test_points.size(); i < len; i++) {
         bool result = false;
         for (const int main_face : edge_list.main_faces) {
             result = edge_list.is_inside_polygon_face(test_points[i], main_face);

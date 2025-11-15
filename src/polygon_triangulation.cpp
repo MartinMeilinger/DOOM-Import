@@ -465,7 +465,7 @@ namespace Polygon_Triangulation {
                 }
                 // add the loop-free vertex chain to a temporary edge list creation helper to find what side is the inside
                 Doubly_connected_edge_list_creation_helper temp_edge_list_helper;
-                for (int i = 0; i < vertices_in_filtered_boundary.size(); i++) {
+                for (int i = 0, len = vertices_in_filtered_boundary.size(); i < len; i++) {
                     temp_edge_list_helper.add_edge(
                             {vertices[vertices_in_filtered_boundary[i]].x, vertices[vertices_in_filtered_boundary[i]].y},
                             {vertices[vertices_in_filtered_boundary[(i+1) % vertices_in_filtered_boundary.size()]].x,
@@ -630,7 +630,7 @@ namespace Polygon_Triangulation {
      * Goes through all currently existing faces until the correct one is found.
      */
     int Doubly_connected_edge_list_creation_helper::get_face_id_for_vertex(const glm::tvec2<int16_t>& vertex) const {
-        for (int i = 0; i < faces.size(); i++) {
+        for (int i = 0, len = faces.size(); i < len; i++) {
             if (is_inside_polygon_face(vertex, i)) {
                 return i;
             }
@@ -1064,7 +1064,7 @@ namespace Polygon_Triangulation {
     void Doubly_connected_edge_list::partition_into_monotone_pieces() {
         vector<int> vertex_order;
         vertex_order.reserve(vertices.size());
-        for (int i = 0; i < vertices.size(); i++) {
+        for (int i = 0, len = vertices.size(); i < len; i++) {
             vertex_order.emplace_back(i);
         }
         // sort the vertices by their y coordinate (highest first);
@@ -1301,7 +1301,7 @@ namespace Polygon_Triangulation {
             vertex_stack.push_back(vertices_of_face[0]);
             vertex_stack.push_back(vertices_of_face[1]);
             bool last_vertex_was_on_left = vertex_is_from_left_chain[1];
-            for (int i = 2; i < vertices_of_face.size(); i++) {  // all vertices except the first two
+            for (int i = 2, len = vertices_of_face.size(); i < len; i++) {  // all vertices except the first two
                 if (last_vertex_was_on_left != vertex_is_from_left_chain[i]) {
                     // different chains;
                     // pop and triangulate all vertices (start at the bottom of the "stack" to get proper triangles),
@@ -1374,7 +1374,8 @@ namespace Polygon_Triangulation {
     pair<int, int> Active_edges_store::get_index(int vertex_id, int excluded_vertex_id) const {
         int current_closest_edge_id = -1;
         int index = 0;
-        while (active_edge_ids.size() > index && active_edge_ids[index] != -1) {
+        const int size_of_active_edge_ids = active_edge_ids.size();
+        while (size_of_active_edge_ids > index && active_edge_ids[index] != -1) {
             // the direction of the edge to compare with has to be switched, so that "left of the edge"
             // actually refers to "left of the edge if positive y is up"
             // (only downward edges can be active)
@@ -1422,7 +1423,8 @@ namespace Polygon_Triangulation {
      */
     pair<int, int> Active_edges_store::get_index_and_allocate(int vertex_id, int excluded_vertex_id) {
         const auto [index, edge_id] = get_index(vertex_id, excluded_vertex_id);
-        if (active_edge_ids.size() <= index) {
+        const int size_of_active_edge_ids = active_edge_ids.size();
+        if (size_of_active_edge_ids <= index) {
             active_edge_ids.reserve(index + 1);
             for (int i = active_edge_ids.size(); i < index + 1; i++) {
                 active_edge_ids.emplace_back(-1);
@@ -1442,9 +1444,10 @@ namespace Polygon_Triangulation {
         while (!to_move.empty()) {
             const auto [from, to] = to_move.front();
             to_move.pop_front();
-            if (active_edge_ids.size() <= from || active_edge_ids[from] == -1) {
+            const int size_of_active_edge_ids = active_edge_ids.size();
+            if (size_of_active_edge_ids <= from || active_edge_ids[from] == -1) {
                 // from is leaf
-                if (active_edge_ids.size() > to) {
+                if (size_of_active_edge_ids > to) {
                     active_edge_ids[to] = -1;
                 }
             }
@@ -1495,7 +1498,7 @@ namespace Polygon_Triangulation {
         // (the other solution would have gotten quite messy,
         // because the tree nodes can get moved when deactivating edges)
         int index = -1;
-        for (int i = 0; i < active_edge_ids.size(); i++) {
+        for (int i = 0, len = active_edge_ids.size(); i < len; i++) {
             if (active_edge_ids[i] == edge_id) {
                 index = i;
                 break;
@@ -1510,8 +1513,9 @@ namespace Polygon_Triangulation {
         // delete the edge from the tree
         const int left_successor_index  = index * 2 + 1;
         const int right_successor_index = index * 2 + 2;
-        const bool has_left_successor   = active_edge_ids.size() > left_successor_index  && active_edge_ids[left_successor_index]  != -1;
-        const bool has_right_successor  = active_edge_ids.size() > right_successor_index && active_edge_ids[right_successor_index] != -1;
+        const int size_of_active_edge_ids = active_edge_ids.size();
+        const bool has_left_successor   = size_of_active_edge_ids > left_successor_index  && active_edge_ids[left_successor_index]  != -1;
+        const bool has_right_successor  = size_of_active_edge_ids > right_successor_index && active_edge_ids[right_successor_index] != -1;
         if (!has_left_successor) {
             // has no left successor
             // -> replace edge to be deleted by its right successor if that exists
@@ -1526,7 +1530,7 @@ namespace Polygon_Triangulation {
             // find and replace by in-order successor
             int in_order_successor = right_successor_index;
             int in_order_succ_left_succ = in_order_successor * 2 + 1;
-            while (active_edge_ids.size() > in_order_succ_left_succ && active_edge_ids[in_order_succ_left_succ] != -1) {
+            while (size_of_active_edge_ids > in_order_succ_left_succ && active_edge_ids[in_order_succ_left_succ] != -1) {
                 in_order_successor = in_order_succ_left_succ;
                 in_order_succ_left_succ = in_order_succ_left_succ * 2 + 1;
             }

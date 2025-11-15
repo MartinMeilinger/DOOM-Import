@@ -349,7 +349,7 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
         if (cmdline.use_light_levels) {
             for (int j = 0; j < num_colormaps; j++) {
                 const png::image<png::rgba_pixel> patch_file(textures_folder_location_patches / (patch_name + "_colormap-" + to_string(j) + ".png"));
-                for (int w = 0; w < patch_file.get_width(); w++) {
+                for (int w = 0, patch_file_width = patch_file.get_width(); w < patch_file_width; w++) {
                     if (w + origin_x >= width) {
                         // don't draw columns after the picture ends...
                         break;
@@ -358,7 +358,7 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
                         // ...or before the picture starts
                         continue;
                     }
-                    for (int h = 0; h < patch_file.get_height(); h++) {
+                    for (int h = 0, patch_file_height = patch_file.get_height(); h < patch_file_height; h++) {
                         if (h + origin_y >= height) {
                             // don't draw rows after the picture ends...
                             break;
@@ -377,7 +377,7 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
         }
         else {  // full brightness only
             const png::image<png::rgba_pixel> patch_file(textures_folder_location_patches / (patch_name + ".png"));
-            for (int w = 0; w < patch_file.get_width(); w++) {
+            for (int w = 0, patch_file_width = patch_file.get_width(); w < patch_file_width; w++) {
                 if (w + origin_x >= width) {
                     // don't draw columns after the picture ends...
                     break;
@@ -386,7 +386,7 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
                     // ...or before the picture starts
                     continue;
                 }
-                for (int h = 0; h < patch_file.get_height(); h++) {
+                for (int h = 0, patch_file_height = patch_file.get_height(); h < patch_file_height; h++) {
                     if (h + origin_y >= height) {
                         // don't draw rows after the picture ends...
                         break;

@@ -48,7 +48,7 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
         cout << "DEBUG(2): Structuring WAD headers" << endl;
     }
 
-    for (int i = 0; i < all_lump_headers.size(); i++) {
+    for (int i = 0, len = all_lump_headers.size(); i < len; i++) {
         // i will also be modified when reading in multiple entries in one iteration
 
         // this should generally follow the order of the lump headers
@@ -113,7 +113,7 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
         cout << "DEBUG(2):\t " << lump_headers_structured.wall_patches.size() << " subsections of wall patches, containing ";
         if (lump_headers_structured.wall_patches.size() > 1) {
             int total = 0;
-            for (int i = 0; i < lump_headers_structured.wall_patches.size() - 1; i++) {
+            for (int i = 0, len = lump_headers_structured.wall_patches.size() - 1; i < len; i++) {
                 cout << lump_headers_structured.wall_patches[i].size() << " + ";
                 total += lump_headers_structured.wall_patches[i].size();
             }
@@ -129,7 +129,7 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
         cout << "DEBUG(2):\t " << lump_headers_structured.flats_textures.size() << " subsections of flats textures, containing ";
         if (lump_headers_structured.flats_textures.size() > 1) {
             int total = 0;
-            for (int i = 0; i < lump_headers_structured.flats_textures.size() - 1; i++) {
+            for (int i = 0, len = lump_headers_structured.flats_textures.size() - 1; i < len; i++) {
                 cout << lump_headers_structured.flats_textures[i].size() << " + ";
                 total += lump_headers_structured.flats_textures[i].size();
             }
