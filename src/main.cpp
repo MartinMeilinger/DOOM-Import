@@ -54,14 +54,14 @@ static const char args_doc[] = "";
 static const char doc[] = "DOOM Import: Import map geometry from DOOM or DOOM II and export it as .obj files.";
 
 static const argp_option options[] = {
-    // --[opt]                      short/const     arg descr            flag   option description
-    { "print-directory-content",        'c',             0,                 0,  "Print the content of the WAD directory" },
-    { "debug-output",                   'd',             0,                 0,  "Increase debug output level, up to 3 times" },
-    { "palette",                        'p',         "num",                 0,  "Choose which of DOOM's color palettes (0--13) to use, defaults to 0" },
-    { "use-light-levels",               'l',             0,                 0,  "Use the light levels of the sectors instead of full brightness (generates a lot more textures)" },
-    { "wad",                            'w',        "file",                 0,  "Specify which .WAD file to read" },
-    { "wad-file",                         0,        "file",      OPTION_ALIAS,  "(alias of --wad)" },
-    { 0 }
+    // --[opt]                      short/const     arg descr           flags   option description                                                                              group
+    { "print-directory-content",        'c',             0,                 0,  "Print the content of the WAD directory",                                                           0 },
+    { "debug-output",                   'd',             0,                 0,  "Increase debug output level, up to 3 times",                                                       0 },
+    { "palette",                        'p',         "num",                 0,  "Choose which of DOOM's color palettes (0--13) to use, defaults to 0",                              0 },
+    { "use-light-levels",               'l',             0,                 0,  "Use the light levels of the sectors instead of full brightness (generates a lot more textures)",   0 },
+    { "wad",                            'w',        "file",                 0,  "Specify which .WAD file to read",                                                                  0 },
+    { "wad-file",                         0,        "file",      OPTION_ALIAS,  "(alias of --wad)",                                                                                 0 },
+    { 0,                                  0,             0,                 0,  0,                                                                                                  0 }
 };
 
 /*
@@ -128,7 +128,8 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
 // stop ignoring the unused parameter warning
 #pragma GCC diagnostic pop
 
-static const argp parser = { options, parse_options, args_doc, doc };
+//                      cmdline options     parser function     usage examples      summary/doc     child parsers   filter for custom --help    argp domain
+static const argp parser = { options,       parse_options,      args_doc,           doc,            0,              0,                          0 };
 
 static const fs::path DEFAULT_WAD_FILE_PATH = "wad_files/DOOM.WAD";
 Cmdline cmdline;
