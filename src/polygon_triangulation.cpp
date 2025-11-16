@@ -135,9 +135,9 @@ namespace Polygon_Triangulation {
                 const Vertex& destination = vertices[half_edges[half_edges[next_edge].twin].origin];
                 const int sign_origin = ray_a * origin.x + ray_b * origin.y + ray_c;
                 const int sign_destination = ray_a * destination.x + ray_b * destination.y + ray_c;
-                if (   sign_origin  < 0 && sign_destination <= 0
-                    || sign_origin  > 0 && sign_destination >= 0     // doesn't intersect the edge
-                    || sign_origin == 0 && sign_destination == 0) {  // or is collinear (and penetration check goes to origin on another edge)
+                if (   (sign_origin  < 0 && sign_destination <= 0)
+                    || (sign_origin  > 0 && sign_destination >= 0)     // doesn't intersect the edge
+                    || (sign_origin == 0 && sign_destination == 0)) {  // or is collinear (and penetration check goes to origin on another edge)
                     next_edge = half_edges[next_edge].next;
                     continue;  // no penetration
                 }
@@ -150,8 +150,8 @@ namespace Polygon_Triangulation {
                 const int edge_ray_c = origin.x * destination.y - destination.x * origin.y;
                 const int sign_start_point = edge_ray_a * start_point.x + edge_ray_b * start_point.y + edge_ray_c;
                 const int sign_vertex = edge_ray_a * vertex.x + edge_ray_b * vertex.y + edge_ray_c;
-                if (   sign_start_point < 0 && sign_vertex < 0
-                    || sign_start_point > 0 && sign_vertex > 0) {  // collinearity checked above already
+                if (   (sign_start_point < 0 && sign_vertex < 0)
+                    || (sign_start_point > 0 && sign_vertex > 0)) {  // collinearity checked above already
                     next_edge = half_edges[next_edge].next;
                     continue;  // no penetration
                 }
@@ -175,8 +175,8 @@ namespace Polygon_Triangulation {
                         sign_first_vertex_not_on_ray = ray_a * previous_vertex.x + ray_b * previous_vertex.y + ray_c;
                         previous_edge = half_edges[previous_edge].previous;
                     } while (sign_first_vertex_not_on_ray == 0);
-                    if (   sign_destination < 0 && sign_first_vertex_not_on_ray < 0
-                        || sign_destination > 0 && sign_first_vertex_not_on_ray > 0) {
+                    if (   (sign_destination < 0 && sign_first_vertex_not_on_ray < 0)
+                        || (sign_destination > 0 && sign_first_vertex_not_on_ray > 0)) {
                         // polygon border touched, but not penetrated
                         /* no-op */
                     }
@@ -260,8 +260,8 @@ namespace Polygon_Triangulation {
                 }
             }
 
-            const bool same_side =    cross_c1 >= 0 && cross_c2 >= 0
-                                   || cross_c1 <= 0 && cross_c2 <= 0;
+            const bool same_side =    (cross_c1 >= 0 && cross_c2 >= 0)
+                                   || (cross_c1 <= 0 && cross_c2 <= 0);
             if (same_side) {
                 // both on the same side of the reference vertex;
                 // compare them directly
@@ -833,12 +833,12 @@ namespace Polygon_Triangulation {
                 const Vertex& neighbor1 = vertices[half_edges[half_edges[next_edge].twin].origin];
                 const Vertex& neighbor2 = vertices[half_edges[half_edges[next_edge].previous].origin];
                 int neighbors_above_this_vertex = 0;
-                if (   neighbor1.y  > vertex.y
-                    || neighbor1.y == vertex.y && neighbor1.x < vertex.x) {
+                if (   (neighbor1.y  > vertex.y)
+                    || (neighbor1.y == vertex.y && neighbor1.x < vertex.x)) {
                     neighbors_above_this_vertex++;
                 }
-                if (   neighbor2.y  > vertex.y
-                    || neighbor2.y == vertex.y && neighbor2.x < vertex.x) {
+                if (   (neighbor2.y  > vertex.y)
+                    || (neighbor2.y == vertex.y && neighbor2.x < vertex.x)) {
                     neighbors_above_this_vertex++;
                 }
 
@@ -1072,8 +1072,8 @@ namespace Polygon_Triangulation {
         const vector<Vertex>& vertices_for_lambda = vertices;
         std::sort(vertex_order.begin(), vertex_order.end(),
                   [&vertices_for_lambda](int a, int b) {
-                      return    vertices_for_lambda[a].y  > vertices_for_lambda[b].y
-                             || vertices_for_lambda[a].y == vertices_for_lambda[b].y && vertices_for_lambda[a].x < vertices_for_lambda[b].x;
+                      return    (vertices_for_lambda[a].y  > vertices_for_lambda[b].y)
+                             || (vertices_for_lambda[a].y == vertices_for_lambda[b].y && vertices_for_lambda[a].x < vertices_for_lambda[b].x);
                   });
 
         Active_edges_store active_edges_store(*this);
@@ -1152,8 +1152,8 @@ namespace Polygon_Triangulation {
                     {
                         const Vertex& destination_of_following_edge = vertices[half_edges[half_edges[following_edge_id].twin].origin];
                         const bool face_is_to_the_right_of_vertex =
-                                   vertex.y  > destination_of_following_edge.y
-                                || vertex.y == destination_of_following_edge.y && vertex.x < destination_of_following_edge.x;
+                                   (vertex.y  > destination_of_following_edge.y)
+                                || (vertex.y == destination_of_following_edge.y && vertex.x < destination_of_following_edge.x);
                         if (face_is_to_the_right_of_vertex) {
                             const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
                             for (const auto& [v_type, _, __] : vertices[helper_id_prev_edge].vertex_types) {
@@ -1241,15 +1241,15 @@ namespace Polygon_Triangulation {
             glm::tvec2<int> bottom_vertex_pos {vertices[bottom_vertex_id].x, vertices[bottom_vertex_id].y};
             while (next_edge != start_edge) {
                 const int next_vertex_id = half_edges[next_edge].origin;
-                if (   vertices[next_vertex_id].y  > top_vertex_pos.y
-                    || vertices[next_vertex_id].y == top_vertex_pos.y && vertices[next_vertex_id].x < top_vertex_pos.x) {
+                if (   (vertices[next_vertex_id].y  > top_vertex_pos.y)
+                    || (vertices[next_vertex_id].y == top_vertex_pos.y && vertices[next_vertex_id].x < top_vertex_pos.x)) {
                     // above current top vertex
                     top_vertex_id = next_vertex_id;
                     top_vertex_pos = {vertices[next_vertex_id].x, vertices[next_vertex_id].y};
                     edge_leaving_top_vertex = next_edge;
                 }
-                if (   vertices[next_vertex_id].y  < bottom_vertex_pos.y
-                    || vertices[next_vertex_id].y == bottom_vertex_pos.y && vertices[next_vertex_id].x > bottom_vertex_pos.x) {
+                if (   (vertices[next_vertex_id].y  < bottom_vertex_pos.y)
+                    || (vertices[next_vertex_id].y == bottom_vertex_pos.y && vertices[next_vertex_id].x > bottom_vertex_pos.x)) {
                     // below current bottom vertex
                     bottom_vertex_id = next_vertex_id;
                     bottom_vertex_pos = {vertices[next_vertex_id].x, vertices[next_vertex_id].y};
@@ -1270,11 +1270,11 @@ namespace Polygon_Triangulation {
             vertex_is_from_left_chain.emplace_back(true);
             while (edge_to_left != -1 || edge_from_right != -1) {
                 const bool use_left_chain =
-                       edge_from_right == -1
-                    || edge_to_left    != -1 &&
-                       (   vertices[half_edges[half_edges[edge_to_left].next].origin].y  > vertices[half_edges[edge_from_right].origin].y
-                        || vertices[half_edges[half_edges[edge_to_left].next].origin].y == vertices[half_edges[edge_from_right].origin].y
-                            && vertices[half_edges[half_edges[edge_to_left].next].origin].x < vertices[half_edges[edge_from_right].origin].x);
+                       (edge_from_right == -1)
+                    || (edge_to_left    != -1 &&
+                        (   (vertices[half_edges[half_edges[edge_to_left].next].origin].y  > vertices[half_edges[edge_from_right].origin].y)
+                         || (   vertices[half_edges[half_edges[edge_to_left].next].origin].y == vertices[half_edges[edge_from_right].origin].y
+                             && vertices[half_edges[half_edges[edge_to_left].next].origin].x < vertices[half_edges[edge_from_right].origin].x)));
 
                 if (use_left_chain) {
                     // left chain vertex is higher or right chain is exhausted
@@ -1329,8 +1329,8 @@ namespace Polygon_Triangulation {
                     glm::tvec2<int> b = {vertices[last_popped_vertex].x, vertices[last_popped_vertex].y};
                     glm::tvec2<int> c = {vertices[vertex_stack.back()].x, vertices[vertex_stack.back()].y};
                     int cross_prod = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-                    while (   cross_prod <= 0 &&  vertex_is_from_left_chain[i]
-                           || cross_prod >= 0 && !vertex_is_from_left_chain[i]) {
+                    while (   (cross_prod <= 0 &&  vertex_is_from_left_chain[i])
+                           || (cross_prod >= 0 && !vertex_is_from_left_chain[i])) {
                         const int popped_vertex = vertex_stack.back();
                         vertex_stack.pop_back();
                         if (cross_prod != 0) {

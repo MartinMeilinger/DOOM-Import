@@ -61,8 +61,8 @@ const Lump_headers_structured structure_lump_headers(const vector<Lump_header>& 
             lump_headers_structured.endoom = all_lump_headers[i];
         else if (current_header_name.compare(0, 4, "DEMO") == 0)
             lump_headers_structured.demos.push_back(all_lump_headers[i]);
-        else if (current_header_name.compare(0, 1, "E") == 0 && current_header_name.compare(2, 1, "M") == 0 // DOOM 1 map (e.g. E1M1)
-                 || current_header_name.compare(0, 3, "MAP") == 0) { // or DOOM 2 map (e.g. MAP01)
+        else if (   (current_header_name.compare(0, 1, "E") == 0 && current_header_name.compare(2, 1, "M") == 0) // DOOM 1 map (e.g. E1M1)
+                 || (current_header_name.compare(0, 3, "MAP") == 0)) { // or DOOM 2 map (e.g. MAP01)
             lump_headers_structured.maps.push_back(structure_lump_headers_as_map(all_lump_headers, i));
             i += 10;  // the map uses the next 10 lumps, we don't need to look at them a second time
         }
