@@ -119,8 +119,8 @@ void Texture_references::read_texture_patch_from_file(const Lump_header& patch) 
     const uint16_t height = (uint16_t)read_2_bytes_as_short(wad_file);
     // the offsets are signed, but they only matter when actually drawing the texture, not for extracting it as a png (as far as I'm aware)
     // actually, I have literally no idea where these specific offsets are used
-    const int16_t offset_left = read_2_bytes_as_short(wad_file);
-    const int16_t offset_top = read_2_bytes_as_short(wad_file);
+    /* const int16_t offset_left = */ read_2_bytes_as_short(wad_file);
+    /* const int16_t offset_top =  */ read_2_bytes_as_short(wad_file);
 
     // read where to look for the posts for each column (offsets to the beginning of the patch)
     vector<uint32_t> column_offsets;
@@ -161,7 +161,7 @@ void Texture_references::read_texture_patch_from_file(const Lump_header& patch) 
                         : topdelta;
 
             const uint8_t data_length = read_1_byte_as_unsigned_number(wad_file);
-            const uint8_t dummy_value_1 = read_1_byte_as_unsigned_number(wad_file);  // padding byte
+            /* const uint8_t dummy_value_1 = */ read_1_byte_as_unsigned_number(wad_file);  // padding byte
             for (int j = 0; j < data_length; j++) {
                 // read pixel data: indices into the palette (see Playpal and Colormap in extractor.h)
                 const uint8_t color_ref = read_1_byte_as_unsigned_number(wad_file);
@@ -176,7 +176,7 @@ void Texture_references::read_texture_patch_from_file(const Lump_header& patch) 
                     img.set_pixel(i, start + j, {r, g, b});
                 }
             }
-            const uint8_t dummy_value_2 = read_1_byte_as_unsigned_number(wad_file);  // another padding byte
+            /* const uint8_t dummy_value_2 = */ read_1_byte_as_unsigned_number(wad_file);  // another padding byte
             previous_topdelta = topdelta;
             topdelta = read_1_byte_as_unsigned_number(wad_file);
         }
@@ -289,10 +289,10 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
     wad_file.seekg(absolute_offset, wad_file.beg);
 
     const string texture_name = read_8_bytes_as_string_and_strip_NUL_bytes(wad_file);
-    const uint32_t masked = read_4_bytes_as_uint(wad_file);  // idk what this does
+    /* const uint32_t masked = */ read_4_bytes_as_uint(wad_file);  // idk what this does
     const int16_t width = read_2_bytes_as_short(wad_file);
     const int16_t height = read_2_bytes_as_short(wad_file);
-    const uint32_t column_directory = read_4_bytes_as_uint(wad_file);  // obsolete
+    /* const uint32_t column_directory = */ read_4_bytes_as_uint(wad_file);  // obsolete
     const int16_t patch_count = read_2_bytes_as_short(wad_file);
 
     // light levels or full brightness choice
@@ -330,8 +330,8 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
         const int16_t origin_x = read_2_bytes_as_short(wad_file);  // horizontal offset relative to top left
         const int16_t origin_y = read_2_bytes_as_short(wad_file);  // vertical offset relative to top left
         const int16_t patch_ID = read_2_bytes_as_short(wad_file);  // the id of the patch as defined by PNAMES
-        const int16_t unused_1 = read_2_bytes_as_short(wad_file);
-        const int16_t unused_2 = read_2_bytes_as_short(wad_file);
+        /* const int16_t unused_1 = */ read_2_bytes_as_short(wad_file);
+        /* const int16_t unused_2 = */ read_2_bytes_as_short(wad_file);
 
         // look up the patch name for the ID
         wad_file.seekg(lump_headers_structured.pnames.location + 4 + patch_ID * 8, wad_file.beg);
