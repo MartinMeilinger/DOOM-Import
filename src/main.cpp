@@ -75,6 +75,9 @@ string& replace_nl(string& s)
     return s;
 }
 
+// ignore the unused parameter warning
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
 static error_t parse_options(int key, char* arg, argp_state* state) {
     string arg_no_nl;
     if (arg) {
@@ -122,6 +125,8 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
     }
     return 0;
 }
+// stop ignoring the unused parameter warning
+#pragma GCC diagnostic pop
 
 static const argp parser = { options, parse_options, args_doc, doc };
 
