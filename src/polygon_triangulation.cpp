@@ -1079,7 +1079,7 @@ namespace Polygon_Triangulation {
         Active_edges_store active_edges_store(*this);
         for (const int vertex_id : vertex_order) {
             const Vertex& vertex = vertices[vertex_id];
-            for (const auto [vertex_type, following_edge_id, previous_edge_id] : vertex.vertex_types) {
+            for (const auto& [vertex_type, following_edge_id, previous_edge_id] : vertex.vertex_types) {
                 // the 'following edge' is the edge that comes after the current vertex:
                 // counter-clockwise for the boundary and clockwise for holes,
                 // i.e. always with a main face to the left;
@@ -1107,7 +1107,7 @@ namespace Polygon_Triangulation {
                 case Vertex_type::END:
                     {
                         const int helper_id = active_edges_store.get_helper(previous_edge_id);
-                        for (const auto [v_type, _, __] : vertices[helper_id].vertex_types) {
+                        for (const auto& [v_type, _, __] : vertices[helper_id].vertex_types) {
                             if (v_type == Vertex_type::MERGE) {
                                 add_edge(vertex_id, helper_id);
                                 break;
@@ -1128,7 +1128,7 @@ namespace Polygon_Triangulation {
                 case Vertex_type::MERGE:
                     {
                         const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
-                        for (const auto [v_type, _, __] : vertices[helper_id_prev_edge].vertex_types) {
+                        for (const auto& [v_type, _, __] : vertices[helper_id_prev_edge].vertex_types) {
                             if (v_type == Vertex_type::MERGE) {
                                 add_edge(vertex_id, helper_id_prev_edge);
                             }
@@ -1136,7 +1136,7 @@ namespace Polygon_Triangulation {
                         active_edges_store.deactivate_edge(previous_edge_id);
                         const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
                         const int helper_id_left_edge = active_edges_store.get_helper(edge_to_the_left);
-                        for (const auto [v_type, _, __] : vertices[helper_id_left_edge].vertex_types) {
+                        for (const auto& [v_type, _, __] : vertices[helper_id_left_edge].vertex_types) {
                             if (v_type == Vertex_type::MERGE) {
                                 add_edge(vertex_id, helper_id_left_edge);
                             }
@@ -1156,7 +1156,7 @@ namespace Polygon_Triangulation {
                                 || vertex.y == destination_of_following_edge.y && vertex.x < destination_of_following_edge.x;
                         if (face_is_to_the_right_of_vertex) {
                             const int helper_id_prev_edge = active_edges_store.get_helper(previous_edge_id);
-                            for (const auto [v_type, _, __] : vertices[helper_id_prev_edge].vertex_types) {
+                            for (const auto& [v_type, _, __] : vertices[helper_id_prev_edge].vertex_types) {
                                 if (v_type == Vertex_type::MERGE) {
                                     add_edge(vertex_id, helper_id_prev_edge);
                                 }
@@ -1168,7 +1168,7 @@ namespace Polygon_Triangulation {
                         else {
                             const int edge_to_the_left = active_edges_store.get_edge_to_the_left(vertex_id);
                             const int helper_id_left_edge = active_edges_store.get_helper(edge_to_the_left);
-                            for (const auto [v_type, _, __] : vertices[helper_id_left_edge].vertex_types) {
+                            for (const auto& [v_type, _, __] : vertices[helper_id_left_edge].vertex_types) {
                                 if (v_type == Vertex_type::MERGE) {
                                     add_edge(vertex_id, helper_id_left_edge);
                                 }

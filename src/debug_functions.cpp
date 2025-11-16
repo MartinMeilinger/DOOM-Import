@@ -459,7 +459,7 @@ void Debug::Debug_functions::test_edge_list_creation() const {
             {PT::Vertex_type::REGULAR, 0}
     };
     for (const PT::Vertex& vertex : edge_list.vertices) {
-        for (const auto [vertex_type, _, __] : vertex.vertex_types) {
+        for (const auto& [vertex_type, _, __] : vertex.vertex_types) {
             vertex_types_counter[vertex_type]++;
         }
     }
