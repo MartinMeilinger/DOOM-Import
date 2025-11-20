@@ -22,11 +22,13 @@
 #include <glm/glm.hpp>
 #include <iostream>
 #include <string>
+#include <utility>  // for std::pair
 #include <vector>
 
 #include "dataio.h"
 #include "extractor.h"
 #include "geometry.h"
+#include "textures.h"
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -147,7 +149,7 @@ const fs::path write_2D_map_to_file(const Map_geom_data& map_geom_data,
 
 
 /*
- * Writes the 3D vertices and triangles for a map into a new file in the '<out folder>/maps/3D' folder.
+ * Writes the 3D vertices and triangles for a map (without textures) into a new file in the '<out folder>/maps/3D' folder.
  *
  * The filename is the map name as an '.obj' file.
  * Returns the relative filename to the file.
@@ -176,6 +178,36 @@ const fs::path write_3D_map_to_file(const Map_geom_3D& map_geom_3D,
     out_file.close();
     return file_name;
 }
+
+
+/*
+ * Writes the 3D vertices and triangles, along with their textures, into a new file in the '<out folder>/maps/textured' folder.
+ *
+ * The filename is the map name as an '.obj' file and an accompanying '.mtl' file.
+ * Returns this pair of filenames, first the '.obj' filename, then the '.mtl' filename.
+ *
+ * (member function of Texture_references, which is defined in textures.h)
+ */
+const pair<fs::path, fs::path> Texture_references::write_textured_3D_map_to_file(const fs::path& out_folder) const {
+    const fs::path maps_textured_folder = out_folder / "maps" / "textured";
+    const fs::path file_name_obj = maps_textured_folder / (map_geom_3D.map_name + ".obj");
+    const fs::path file_name_mtl = maps_textured_folder / (map_geom_3D.map_name + ".mtl");
+
+    fs::create_directories(maps_textured_folder);
+    ofstream obj_file(file_name_obj);
+    ofstream mtl_file(file_name_mtl);
+
+    // TODO!!!!!!!!!!!!!!!!!!!!!!
+    // actual content here
+
+    obj_file.close();
+    mtl_file.close();
+    return { file_name_obj, file_name_mtl };
+}
+
+
+
+
 
 
 

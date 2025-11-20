@@ -20,9 +20,11 @@
 #include <filesystem>
 #include <fstream>
 #include <glm/glm.hpp>
+#include <tuple>
 #include <vector>
 
 #include "extractor.h"
+#include "geometry.h"
 #include "structuring.h"
 
 using std::vector, std::pair;
@@ -44,16 +46,26 @@ private:
     const Playpal playpal;
     const Colormap colormap;
 
+    // differentiator between floors/ceilings and walls
+    enum class Floor_ceiling_or_wall {
+        FLOOR_OR_CEILING,
+        WALL
+    };
+
+    // the geometry without the textures
+    Map_geom_3D map_geom_3D;
     // all used texture coordinates (NOT vertex coordinates!);
     // example: (0, 0) is the lower left corner of a texture (e.g. the .png file)
     // and (1, 1) the upper right corner;
     // texture coordinates are in range [0, 1];
     // do NOT confuse with pixels!
     vector<glm::tvec2<float>> texture_coordinate_points;
-    // triangles referring to 3 vertices and their texture coordinates each;
+    // IDs of the texture coordinates for each triangle,
+    // together with the texture name and whether it's a floor/ceiling or wall texture (to differentiate on duplicate names);
+    // stored in the same order as the actual triangles in the Map_geom_3D object;
     // 0-based indexing
-    //      3x  pair<vertex ID, texture coord ID>
-    vector<glm::tvec3<pair<int, int>>> triangles;
+    //     tuple<texture coord IDs, texture name,   (see above)>
+    vector<tuple<glm::tvec3<int>,  string,         Floor_ceiling_or_wall>> textures_for_triangles;
 
     void generate_textures();
     void read_texture_patch_from_file(const Lump_header& patch);
@@ -85,13 +97,16 @@ public:
     }
 
     /*
-    void add_textured_wall(string texture_name, ??? vertices/triangles,
+    void add_textured_wall(string texture_name, vector<glm::tvec3<int16_t>> vertices, // check that it's exactly 4 vertices
                            int16_t horizontal_offset, int16_t vertical_offset,
                            int16_t pegged_at_height, Peg_type peg_type,
                            int16_t light_level); */
     // add_textured_portal (for one-way walls)
     // add_textured_portal (overload for both sides textured)
     // add_textured_floor_or_ceiling
+
+    // defined in dataio.cpp
+    const pair<fs::path, fs::path> write_textured_3D_map_to_file(const fs::path& out_folder) const;
 };
 
 
