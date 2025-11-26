@@ -20,7 +20,7 @@
 #include <filesystem>
 #include <fstream>
 #include <glm/glm.hpp>
-#include <tuple>
+#include <utility>  // for std::pair
 #include <vector>
 
 #include "extractor.h"
@@ -46,12 +46,6 @@ private:
     const Playpal playpal;
     const Colormap colormap;
 
-    // differentiator between floors/ceilings and walls
-    enum class Floor_ceiling_or_wall {
-        FLOOR_OR_CEILING,
-        WALL
-    };
-
     // the geometry without the textures
     Map_geom_3D map_geom_3D;
     // all used texture coordinates (NOT vertex coordinates!);
@@ -60,12 +54,11 @@ private:
     // texture coordinates are in range [0, 1];
     // do NOT confuse with pixels!
     vector<glm::tvec2<float>> texture_coordinate_points;
-    // IDs of the texture coordinates for each triangle,
-    // together with the texture name and whether it's a floor/ceiling or wall texture (to differentiate on duplicate names);
+    // IDs of the texture coordinates for each triangle, together with the texture file path;
     // stored in the same order as the actual triangles in the Map_geom_3D object;
     // 0-based indexing
-    //     tuple<texture coord IDs, texture name,   (see above)>
-    vector<tuple<glm::tvec3<int>,  string,         Floor_ceiling_or_wall>> textures_for_triangles;
+    //     pair<texture coord IDs,  texture file path>
+    vector<pair<glm::tvec3<int>,    fs::path>> textures_for_triangles;
 
     void generate_textures();
     void read_texture_patch_from_file(const Lump_header& patch);
