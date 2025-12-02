@@ -45,3 +45,6 @@ const string read_8_bytes_as_string_and_strip_NUL_bytes(ifstream& wad_file);
 const fs::path write_2D_map_to_file(const Map_geom_data& map_geom_data, const fs::path& out_folder);
 
 const fs::path write_3D_map_to_file(const Map_geom_3D& map_geom_3D, const fs::path& out_folder);
+
+// declared in textured_geometry.h
+// const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file() const;
