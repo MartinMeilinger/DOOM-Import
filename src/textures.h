@@ -92,11 +92,10 @@ public:
         generate_textures();
     }
 
-    /*
-    void add_textured_wall(string texture_name, vector<glm::tvec3<int16_t>> vertices, // check that it's exactly 4 vertices
-                           int16_t horizontal_offset, int16_t vertical_offset,
+    void add_textured_wall(string texture_name, vector<glm::tvec3<int16_t>> vertices,
                            int16_t pegged_at_height, Peg_type peg_type,
-                           int16_t light_level); */
+                           int16_t horizontal_offset, int16_t vertical_offset,
+                           int16_t light_level);
     // add_textured_portal (for one-way walls)
     // add_textured_portal (overload for both sides textured)
     // add_textured_floor_or_ceiling
