@@ -72,7 +72,7 @@ void Texture_references::generate_textures() {
         cout << "DEBUG(3):\t Adding transparent texture" << endl;
     }
     png::image<png::rgba_pixel> img(2, 2);
-    img.write(textures_folder_location_assembled_textures / "transparent.png");
+    img.write(transparent_texture_location);
     // TEXTURE1
     if (cmdline.debug_output >= 3) {
         cout << "DEBUG(3):\t Assembling textures from TEXTURE1" << endl;

@@ -42,6 +42,8 @@ private:
     const fs::path textures_folder_location_flats;
     // the folder where the assembled textures (made up of patches) are generated in
     const fs::path textures_folder_location_assembled_textures;
+    // the transparent texture file
+    const fs::path transparent_texture_location;
 
     const Playpal playpal;
     const Colormap colormap;
@@ -80,6 +82,7 @@ public:
               textures_folder_location_patches(out_folder / "textures" / "patches"),
               textures_folder_location_flats(out_folder / "textures" / "flats"),
               textures_folder_location_assembled_textures(out_folder / "textures" / "assembled_textures"),
+              transparent_texture_location(textures_folder_location_assembled_textures / "transparent.png"),
               playpal(wad_file, lump_headers_structured),
               colormap(wad_file, lump_headers_structured) {
         fs::create_directories(textures_folder_location_patches);
