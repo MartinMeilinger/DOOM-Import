@@ -78,7 +78,7 @@ public:
         BOTTOM_UP   // pegged at the bottom and drawn upwards
     };
 
-    Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
+    Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder, const string& map_name)
             : wad_file(wad_file),
               lump_headers_structured(lump_headers_structured),
               out_folder(out_folder),
@@ -93,10 +93,11 @@ public:
         fs::create_directories(textures_folder_location_assembled_textures);
 
         generate_textures();
+        map_geom_3D.map_name = map_name;
     }
 
-    void add_textured_wall(string texture_name, vector<glm::tvec3<int16_t>> vertices,
-                           int16_t pegged_at_height, Peg_type peg_type,
+    void add_textured_wall(const string& texture_name, const vector<glm::tvec3<int16_t>>& vertices,
+                           int16_t pegged_at_height, const Peg_type& peg_type,
                            int16_t horizontal_offset, int16_t vertical_offset,
                            int16_t light_level);
     // add_textured_portal (for one-way walls)

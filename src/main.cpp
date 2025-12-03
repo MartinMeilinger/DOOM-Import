@@ -234,7 +234,7 @@ int main(int argc, char** argv) {
     }
 
     // TODO use textures in map generation
-    const Texture_references texture_references(wad_file, lump_headers_structured, out_folder);  // don't forget to delete the import at the top
+    const Texture_references texture_references(wad_file, lump_headers_structured, out_folder, "TODO-map-name");  // don't forget to delete the import at the top
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {

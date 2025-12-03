@@ -471,8 +471,8 @@ int Texture_references::get_or_create_id_for_texture_coordinate(const glm::tvec2
  * For the middle part of the portals, use the appropriate overload of add_textured_portal(...).
  * For floors and ceilings, use add_textured_floor_or_ceiling(...).
  */
-void Texture_references::add_textured_wall(string texture_name, vector<glm::tvec3<int16_t>> vertices,
-                                           int16_t pegged_at_height, Peg_type peg_type,
+void Texture_references::add_textured_wall(const string& texture_name, const vector<glm::tvec3<int16_t>>& vertices,
+                                           int16_t pegged_at_height, const Peg_type& peg_type,
                                            int16_t horizontal_offset, int16_t vertical_offset,
                                            int16_t light_level) {
     // asserts:
