@@ -189,7 +189,7 @@ const fs::path write_3D_map_to_file(const Map_geom_3D& map_geom_3D,
  *
  * (member function of Texture_references, which is defined in textures.h)
  */
-const pair<fs::path, fs::path> Texture_references::write_textured_3D_map_to_file(const fs::path& out_folder) const {
+const pair<fs::path, fs::path> Texture_references::write_textured_3D_map_to_file() const {
     const fs::path maps_textured_folder = out_folder / "maps" / "textured";
     const fs::path file_name_obj = maps_textured_folder / (map_geom_3D.map_name + ".obj");
     const fs::path file_name_mtl = maps_textured_folder / (map_geom_3D.map_name + ".mtl");

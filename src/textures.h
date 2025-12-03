@@ -36,6 +36,8 @@ private:
     ifstream& wad_file;
     const Lump_headers_structured& lump_headers_structured;
 
+    // remember the out folder
+    const fs::path out_folder;
     // the folder where the wall patches are generated in
     const fs::path textures_folder_location_patches;
     // the folder where all flats textures are generated in
@@ -79,6 +81,7 @@ public:
     Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
             : wad_file(wad_file),
               lump_headers_structured(lump_headers_structured),
+              out_folder(out_folder),
               textures_folder_location_patches(out_folder / "textures" / "patches"),
               textures_folder_location_flats(out_folder / "textures" / "flats"),
               textures_folder_location_assembled_textures(out_folder / "textures" / "assembled_textures"),
@@ -101,7 +104,7 @@ public:
     // add_textured_floor_or_ceiling
 
     // defined in dataio.cpp
-    const pair<fs::path, fs::path> write_textured_3D_map_to_file(const fs::path& out_folder) const;
+    const pair<fs::path, fs::path> write_textured_3D_map_to_file() const;
 };
 
 
