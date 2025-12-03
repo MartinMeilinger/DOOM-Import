@@ -37,11 +37,28 @@ using namespace std;
 namespace fs = std::filesystem;
 
 
+// this is set to true after the textures have been generated;
+// it prevents redundant re-generation of textures for the same run of the program
+bool texture_references_has_already_generated_the_textures = false;
+
 /*
  * Generates all textures used by walls, floors and ceilings into sub-folders of '<out folder>/textures'.
  * Assumes the folders to be created by the Texture_references constructor.
+ * If the textures have already been generated, this does nothing.
+ * (See also: texture_references_has_already_generated_the_textures)
  */
 void Texture_references::generate_textures() {
+    if (texture_references_has_already_generated_the_textures) {
+        if (cmdline.debug_output >= 2) {
+            cout << "DEBUG(2): Textures have already been generated this run, skipping re-generation" << endl;
+        }
+        return;
+    }
+    else {
+        texture_references_has_already_generated_the_textures = true;
+    }
+
+
     if (cmdline.debug_output >= 1) {
         cout << "DEBUG(1): Generating all textures" << endl;
     }
