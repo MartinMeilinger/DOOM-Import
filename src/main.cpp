@@ -195,7 +195,7 @@ int main(int argc, char** argv) {
     }
 
     if (cmdline.debug_output >= 1) {
-        cout << "DEBUG(1): Writing the 2D geometry of the maps to files" << endl;
+        cout << "DEBUG(1): Writing the untextured 2D geometry of the maps to files" << endl;
     }
     for (int i = 0; i < number_of_maps; i++) {
         const fs::path filename = write_2D_map_to_file(map_data[i], out_folder);
@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
     }
 
     if (cmdline.debug_output >= 1) {
-        cout << "DEBUG(1): Writing the 3D geometry of the maps to files" << endl;
+        cout << "DEBUG(1): Writing the untextured 3D geometry of the maps to files" << endl;
     }
     for (int i = 0; i < number_of_maps; i++) {
         const Map_geom_3D map_geom_3D = make_3D(map_data[i]);
@@ -223,6 +223,14 @@ int main(int argc, char** argv) {
                  << " for map " << map_geom_3D.map_name
                  << " to file " << filename << "." << endl;
         }
+    }
+
+    if (cmdline.debug_output >= 1) {
+        // cout << "DEBUG(1): Starting to write the textured 3D geometry of the maps to files" << endl;
+    }
+    // for (int i = 0; i < number_of_maps; i++) {}
+    if (cmdline.debug_output >= 1) {
+        // cout << "DEBUG(1): Done writing the textured 3D geometry of the maps to files" << endl;
     }
 
     // TODO use textures in map generation
