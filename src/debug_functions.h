@@ -16,12 +16,17 @@
  */
 #pragma once
 
+#include <filesystem>
+#include <fstream>
+
 #include "extractor.h"
 #include "geometry.h"
 #include "polygon_triangulation.h"
 #include "structuring.h"
+#include "textures.h"
 
 namespace PT = Polygon_Triangulation;
+namespace fs = std::filesystem;
 
 
 namespace Debug {
@@ -48,6 +53,8 @@ namespace Debug {
         void print_colormaps(const Colormap& colormap, int num_columns = 17) const;
 
         void render_colormap(const Colormap& colormap, const Playpal& playpal, const fs::path& out_folder) const;
+
+        const Texture_references create_test_textured_geometry(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder) const;
     };
 }
 

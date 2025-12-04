@@ -103,6 +103,7 @@ public:
     // add_textured_portal (for one-way walls)
     // add_textured_portal (overload for both sides textured)
     // add_textured_floor_or_ceiling
+    // + extend test object
 
     // defined in dataio.cpp
     const pair<fs::path, fs::path> write_textured_3D_map_to_file() const;

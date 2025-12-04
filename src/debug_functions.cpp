@@ -17,6 +17,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <glm/glm.hpp>
 #include <iomanip>
 #include <iostream>
@@ -783,6 +785,34 @@ void Debug::Debug_functions::render_colormap(const Colormap& colormap, const Pla
     img.write(out_file);
 }
 
+/*
+ * Creates an example textured object for debugging.
+ */
+const Texture_references Debug::Debug_functions::create_test_textured_geometry(ifstream& wad_file,
+                                                                               const Lump_headers_structured& lump_headers_structured,
+                                                                               const fs::path& out_folder) const {
+    Texture_references texture_references(wad_file, lump_headers_structured, out_folder, "textured-test-object");
+
+    // TODO proper test object with floors, ceilings, portals and generally more stuff
+    texture_references.add_textured_wall("STONE2",
+                                         {glm::tvec3<int16_t>{  0,   0, 128},
+                                          glm::tvec3<int16_t>{  0,   0,   0},
+                                          glm::tvec3<int16_t>{128,   0,   0},
+                                          glm::tvec3<int16_t>{128,   0, 128}},
+                                         0,
+                                         Texture_references::Peg_type::BOTTOM_UP,
+                                         0, 0, 0);
+    texture_references.add_textured_wall("STONE2",
+                                         {glm::tvec3<int16_t>{128,   0, 138},
+                                          glm::tvec3<int16_t>{128,   0,  10},
+                                          glm::tvec3<int16_t>{256,   0,  10},
+                                          glm::tvec3<int16_t>{256,   0, 138}},
+                                         10,
+                                         Texture_references::Peg_type::BOTTOM_UP,
+                                         0, -10, 0);  // TODO: are offsets inverted?
+
+    return texture_references;
+}
 
 
 
