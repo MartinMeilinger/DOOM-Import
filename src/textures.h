@@ -100,9 +100,12 @@ public:
                            int16_t pegged_at_height, const Peg_type& peg_type,
                            int16_t horizontal_offset, int16_t vertical_offset,
                            int16_t light_level);
+    void add_textured_floor_or_ceiling(const string& texture_name,
+                                       /* triangles with each 3 vertices with each (x/y/z) coord */
+                                       const vector<glm::tvec3<glm::tvec3<int16_t>>>& triangles,
+                                       int16_t light_level);
     // add_textured_portal (for one-way walls)
     // add_textured_portal (overload for both sides textured)
-    // add_textured_floor_or_ceiling
     // + extend test object
 
     // defined in dataio.cpp

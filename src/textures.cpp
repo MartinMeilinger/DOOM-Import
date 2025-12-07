@@ -561,6 +561,86 @@ void Texture_references::add_textured_wall(const string& texture_name, const vec
                                         filepath);
 }
 
+/*
+ * Adds a floor or ceiling together with its texture and texture placement.
+ *
+ * The texture name is DOOM's name for that texture and up to 8 characters long.
+ * It MUST NOT be empty or the "no texture" name (which is "-").
+ * The vertices of the triangles are already in 3D
+ * (3 coordinates per vertex, 3 vertices per triangle).
+ * The light level is the light level of the sector the floor/ceiling is in.
+ * It is only used if cmdline.use_light_levels is true.
+ */
+void Texture_references::add_textured_floor_or_ceiling(const string& texture_name,
+                                                       /* triangles with each 3 vertices with each (x/y/z) coord */
+                                                       const vector<glm::tvec3<glm::tvec3<int16_t>>>& triangles,
+                                                       int16_t light_level) {
+    // assert that the texture name is not empty and not "-"
+    assert(texture_name.compare("") != 0 && texture_name.compare("-") != 0 && "The texture name for a textured floor or ceiling can't be empty and can't be the empty texture!");
+
+
+    // geometry
+    for (const glm::tvec3<glm::tvec3<int16_t>>& triangle : triangles) {
+        // vertex IDs
+        const int id0 = map_geom_3D.get_or_create_id_for_vertex(triangle.x);
+        const int id1 = map_geom_3D.get_or_create_id_for_vertex(triangle.y);
+        const int id2 = map_geom_3D.get_or_create_id_for_vertex(triangle.z);
+        // front triangle
+        map_geom_3D.add_triangle({id0, id1, id2});
+        // back triangle
+        map_geom_3D.add_triangle({id2, id1, id0});
+    }
+
+
+    // textures
+    const fs::path filepath = textures_folder_location_flats /
+            (texture_name
+             + (cmdline.use_light_levels
+                    ? "_colormap-" + to_string(light_level)
+                    : "")
+             + ".png");
+    // floor/ceiling textures are always 64x64 pixels and aligned on a 64x64 grid
+    const int texture_grid_alignment = 64;
+
+    for (const glm::tvec3<glm::tvec3<int16_t>>& triangle : triangles) {
+        // texture vertices
+        const glm::tvec2<float> texture_vertex_0 = {(1.0f * triangle.x.x) / texture_grid_alignment,
+                                                    (1.0f * triangle.x.y) / texture_grid_alignment};
+        const glm::tvec2<float> texture_vertex_1 = {(1.0f * triangle.y.x) / texture_grid_alignment,
+                                                    (1.0f * triangle.y.y) / texture_grid_alignment};
+        const glm::tvec2<float> texture_vertex_2 = {(1.0f * triangle.z.x) / texture_grid_alignment,
+                                                    (1.0f * triangle.z.y) / texture_grid_alignment};
+        // texture vertex IDs
+        const int texture_vertex_ID_0 = get_or_create_id_for_texture_coordinate(texture_vertex_0);
+        const int texture_vertex_ID_1 = get_or_create_id_for_texture_coordinate(texture_vertex_1);
+        const int texture_vertex_ID_2 = get_or_create_id_for_texture_coordinate(texture_vertex_2);
+        // front triangle
+        textures_for_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_0,
+                                                             texture_vertex_ID_1,
+                                                             texture_vertex_ID_2},
+                                            filepath);
+        // back triangle
+        textures_for_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_2,
+                                                             texture_vertex_ID_1,
+                                                             texture_vertex_ID_0},
+                                            filepath);
+    }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
