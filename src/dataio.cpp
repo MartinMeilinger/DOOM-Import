@@ -29,7 +29,7 @@
 #include "dataio.h"
 #include "extractor.h"
 #include "geometry.h"
-#include "textures.h"
+#include "textured_geometry.h"
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -187,10 +187,10 @@ const fs::path write_3D_map_to_file(const Map_geom_3D& map_geom_3D,
  * The filename is the map name as an '.obj' file and an accompanying '.mtl' file.
  * Returns this pair of filenames, first the '.obj' filename, then the '.mtl' filename.
  *
- * (member function of Texture_references, which is defined in textures.h)
+ * (member function of Textured_geometry, which is defined in textured_geometry.h)
  */
-const pair<fs::path, fs::path> Texture_references::write_textured_3D_map_to_file() const {
-    const fs::path maps_textured_folder = texture_generator.out_folder / "maps" / "textured";
+const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file() const {
+    const fs::path maps_textured_folder = texture_generator.out_folder / "maps" / "textured";  // TODO: switch to '3D' after Map_geom_3D has been deleted
     const fs::path file_name_obj = maps_textured_folder / (map_geom_3D.map_name + ".obj");
     const fs::path file_name_mtl = maps_textured_folder / (map_geom_3D.map_name + ".mtl");
 

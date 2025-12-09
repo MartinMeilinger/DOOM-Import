@@ -33,6 +33,8 @@
 #include "geometry.h"
 #include "polygon_triangulation.h"
 #include "structuring.h"
+#include "textured_geometry.h"
+#include "textures.h"
 
 using namespace std;
 namespace PT = Polygon_Triangulation;
@@ -788,63 +790,63 @@ void Debug::Debug_functions::render_colormap(const Colormap& colormap, const Pla
 /*
  * Creates an example textured object for debugging.
  */
-const Texture_references Debug::Debug_functions::create_test_textured_geometry(ifstream& wad_file,
-                                                                               const Lump_headers_structured& lump_headers_structured,
-                                                                               const fs::path& out_folder) const {
+const Textured_geometry Debug::Debug_functions::create_test_textured_geometry(ifstream& wad_file,
+                                                                              const Lump_headers_structured& lump_headers_structured,
+                                                                              const fs::path& out_folder) const {
     const Texture_generator texture_generator(wad_file, lump_headers_structured, out_folder);
-    Texture_references texture_references(texture_generator, "textured-test-object");
+    Textured_geometry textured_geometry(texture_generator, "textured-test-object");
 
     // TODO proper test object with floors, ceilings, portals and generally more stuff
 
     // full walls
-    texture_references.add_textured_wall("STONE2",
-                                         {glm::tvec3<int16_t>{  0,   0, 128},
-                                          glm::tvec3<int16_t>{  0,   0,   0},
-                                          glm::tvec3<int16_t>{128,   0,   0},
-                                          glm::tvec3<int16_t>{128,   0, 128}},
-                                         0,
-                                         Texture_references::Peg_type::BOTTOM_UP,
-                                         0, 0, 0);
-    texture_references.add_textured_wall("STONE2",
-                                         {glm::tvec3<int16_t>{128,   0, 138},
-                                          glm::tvec3<int16_t>{128,   0,  10},
-                                          glm::tvec3<int16_t>{256,   0,  10},
-                                          glm::tvec3<int16_t>{256,   0, 138}},
-                                         10,
-                                         Texture_references::Peg_type::BOTTOM_UP,
-                                         0, -10, 0);  // TODO: are offsets inverted?
+    textured_geometry.add_textured_wall("STONE2",
+                                        {glm::tvec3<int16_t>{  0,   0, 128},
+                                         glm::tvec3<int16_t>{  0,   0,   0},
+                                         glm::tvec3<int16_t>{128,   0,   0},
+                                         glm::tvec3<int16_t>{128,   0, 128}},
+                                        0,
+                                        Textured_geometry::Peg_type::BOTTOM_UP,
+                                        0, 0, 0);
+    textured_geometry.add_textured_wall("STONE2",
+                                        {glm::tvec3<int16_t>{128,   0, 138},
+                                         glm::tvec3<int16_t>{128,   0,  10},
+                                         glm::tvec3<int16_t>{256,   0,  10},
+                                         glm::tvec3<int16_t>{256,   0, 138}},
+                                        10,
+                                        Textured_geometry::Peg_type::BOTTOM_UP,
+                                        0, -10, 0);  // TODO: are offsets inverted?
 
     // floors and ceilings
-    texture_references.add_textured_floor_or_ceiling("FLAT8",
-                                                     {glm::tvec3<glm::tvec3<int16_t>>{
-                                                         glm::tvec3<int16_t>{  0,   0,   0},
-                                                         glm::tvec3<int16_t>{128,   0,   0},
-                                                         glm::tvec3<int16_t>{100, 100,   0}},
-                                                      glm::tvec3<glm::tvec3<int16_t>>{
-                                                         glm::tvec3<int16_t>{100, 100,  10},
-                                                         glm::tvec3<int16_t>{128,   0,  10},
-                                                         glm::tvec3<int16_t>{256, 100,  10}},
-                                                      glm::tvec3<glm::tvec3<int16_t>>{
-                                                         glm::tvec3<int16_t>{256, 100,  10},
-                                                         glm::tvec3<int16_t>{128,   0,  10},
-                                                         glm::tvec3<int16_t>{256,   0,  10}},
-                                                      glm::tvec3<glm::tvec3<int16_t>>{
-                                                         glm::tvec3<int16_t>{100, 100, 138},
-                                                         glm::tvec3<int16_t>{128,   0, 138},
-                                                         glm::tvec3<int16_t>{256, 100, 138}},
-                                                      glm::tvec3<glm::tvec3<int16_t>>{
-                                                         glm::tvec3<int16_t>{256, 100, 138},
-                                                         glm::tvec3<int16_t>{128,   0, 138},
-                                                         glm::tvec3<int16_t>{256,   0, 138}}},
-                                                     0);
-    texture_references.add_textured_floor_or_ceiling("FLAT20",
-                                                     {glm::tvec3<glm::tvec3<int16_t>>{
-                                                         glm::tvec3<int16_t>{  0,   0, 138},
-                                                         glm::tvec3<int16_t>{128,   0, 138},
-                                                         glm::tvec3<int16_t>{100, 100, 138}}},
-                                                     0);
+    textured_geometry.add_textured_floor_or_ceiling("FLAT8",
+                                                    {glm::tvec3<glm::tvec3<int16_t>>{
+                                                        glm::tvec3<int16_t>{  0,   0,   0},
+                                                        glm::tvec3<int16_t>{128,   0,   0},
+                                                        glm::tvec3<int16_t>{100, 100,   0}},
+                                                     glm::tvec3<glm::tvec3<int16_t>>{
+                                                        glm::tvec3<int16_t>{100, 100,  10},
+                                                        glm::tvec3<int16_t>{128,   0,  10},
+                                                        glm::tvec3<int16_t>{256, 100,  10}},
+                                                     glm::tvec3<glm::tvec3<int16_t>>{
+                                                        glm::tvec3<int16_t>{256, 100,  10},
+                                                        glm::tvec3<int16_t>{128,   0,  10},
+                                                        glm::tvec3<int16_t>{256,   0,  10}},
+                                                     glm::tvec3<glm::tvec3<int16_t>>{
+                                                        glm::tvec3<int16_t>{100, 100, 138},
+                                                        glm::tvec3<int16_t>{128,   0, 138},
+                                                        glm::tvec3<int16_t>{256, 100, 138}},
+                                                     glm::tvec3<glm::tvec3<int16_t>>{
+                                                        glm::tvec3<int16_t>{256, 100, 138},
+                                                        glm::tvec3<int16_t>{128,   0, 138},
+                                                        glm::tvec3<int16_t>{256,   0, 138}}},
+                                                    0);
+    textured_geometry.add_textured_floor_or_ceiling("FLAT20",
+                                                    {glm::tvec3<glm::tvec3<int16_t>>{
+                                                        glm::tvec3<int16_t>{  0,   0, 138},
+                                                        glm::tvec3<int16_t>{128,   0, 138},
+                                                        glm::tvec3<int16_t>{100, 100, 138}}},
+                                                    0);
 
-    return texture_references;
+    return textured_geometry;
 }
 
 

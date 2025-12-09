@@ -31,8 +31,7 @@
 #include "extractor.h"
 #include "geometry.h"
 #include "structuring.h"
-
-#include "textures.h"  // TODO delete
+#include "textures.h"
 
 #define DEBUG_FUNCTIONS
 #undef DEBUG_FUNCTIONS
@@ -44,7 +43,7 @@ using namespace std;
 namespace fs = std::filesystem;
 
 
-static const string argp_program_version_string = string("DOOM Import Version 1.2-dev\n")
+static const string argp_program_version_string = string("DOOM Import Version 1.3-dev\n")
                                             + "Copyright (C) 2025 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
@@ -230,9 +229,6 @@ int main(int argc, char** argv) {
         // cout << "DEBUG(1): Writing the textured 3D geometry of the maps to files" << endl;
     }
     // for (int i = 0; i < number_of_maps; i++) {}
-
-    // TODO use textures in map generation
-    const Texture_references texture_references(texture_generator, "TODO-map-name");  // don't forget to delete the import at the top
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {
