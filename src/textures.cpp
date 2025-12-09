@@ -39,23 +39,23 @@ namespace fs = std::filesystem;
 
 // this is set to true after the textures have been generated;
 // it prevents redundant re-generation of textures for the same run of the program
-bool texture_references_has_already_generated_the_textures = false;
+bool texture_generator_has_already_generated_the_textures = false;
 
 /*
  * Generates all textures used by walls, floors and ceilings into sub-folders of '<out folder>/textures'.
- * Assumes the folders to be created by the Texture_references constructor.
+ * Assumes the folders to be created by the constructor.
  * If the textures have already been generated, this does nothing.
  * (See also: texture_references_has_already_generated_the_textures)
  */
-void Texture_references::generate_textures() {
-    if (texture_references_has_already_generated_the_textures) {
+void Texture_generator::generate_textures() {
+    if (texture_generator_has_already_generated_the_textures) {
         if (cmdline.debug_output >= 2) {
             cout << "DEBUG(2): Textures have already been generated this run, skipping re-generation" << endl;
         }
         return;
     }
     else {
-        texture_references_has_already_generated_the_textures = true;
+        texture_generator_has_already_generated_the_textures = true;
     }
 
 
@@ -91,7 +91,7 @@ void Texture_references::generate_textures() {
         cout << "DEBUG(3):\t Adding transparent texture" << endl;
     }
     png::image<png::rgba_pixel> img(2, 2);
-    img.write(transparent_texture_location);
+    img.write(location_transparent_texture_file);
     // TEXTURE1
     if (cmdline.debug_output >= 3) {
         cout << "DEBUG(3):\t Assembling textures from TEXTURE1" << endl;
@@ -112,9 +112,9 @@ void Texture_references::generate_textures() {
 
 /*
  * Reads the wall patch from the WAD file and saves it as a png.
- * Called by Texture_references::generate_textures().
+ * Called by Texture_generator::generate_textures().
  */
-void Texture_references::read_texture_patch_from_file(const Lump_header& patch) {
+void Texture_generator::read_texture_patch_from_file(const Lump_header& patch) {
     // light levels or full brightness choice
     fs::path current_file;
     vector<fs::path> light_level_files;
@@ -122,11 +122,11 @@ void Texture_references::read_texture_patch_from_file(const Lump_header& patch) 
     if (cmdline.use_light_levels) {
         light_level_files.reserve(num_colormaps);
         for (int i = 0; i < num_colormaps; i++) {
-            light_level_files.emplace_back(textures_folder_location_patches / (patch.name + "_colormap-" + to_string(i) + ".png"));
+            light_level_files.emplace_back(location_patches / (patch.name + "_colormap-" + to_string(i) + ".png"));
         }
     }
     else {  // full brightness only
-        current_file = textures_folder_location_patches / (patch.name + ".png");
+        current_file = location_patches / (patch.name + ".png");
     }
 
     // go to right location in file
@@ -137,7 +137,7 @@ void Texture_references::read_texture_patch_from_file(const Lump_header& patch) 
     const uint16_t width = (uint16_t)read_2_bytes_as_short(wad_file);
     const uint16_t height = (uint16_t)read_2_bytes_as_short(wad_file);
     // the offsets are signed, but they only matter when actually drawing the texture, not for extracting it as a png (as far as I'm aware)
-    // actually, I have literally no idea where these specific offsets are used
+    // nevermind, I actually have literally no idea where these specific offsets are used
     /* const int16_t offset_left = */ read_2_bytes_as_short(wad_file);
     /* const int16_t offset_top =  */ read_2_bytes_as_short(wad_file);
 
@@ -213,9 +213,9 @@ void Texture_references::read_texture_patch_from_file(const Lump_header& patch) 
 
 /*
  * Reads the flat texture from the WAD file and saves it as a png.
- * Called by Texture_references::generate_textures().
+ * Called by Texture_generator::generate_textures().
  */
-void Texture_references::read_flat_from_file(const Lump_header& flat) {
+void Texture_generator::read_flat_from_file(const Lump_header& flat) {
     // light levels or full brightness choice
     fs::path current_file;
     vector<fs::path> light_level_files;
@@ -223,11 +223,11 @@ void Texture_references::read_flat_from_file(const Lump_header& flat) {
     if (cmdline.use_light_levels) {
         light_level_files.reserve(num_colormaps);
         for (int i = 0; i < num_colormaps; i++) {
-            light_level_files.emplace_back(textures_folder_location_flats / (flat.name + "_colormap-" + to_string(i) + ".png"));
+            light_level_files.emplace_back(location_flats / (flat.name + "_colormap-" + to_string(i) + ".png"));
         }
     }
     else {  // full brightness only
-        current_file = textures_folder_location_flats / (flat.name + ".png");
+        current_file = location_flats / (flat.name + ".png");
     }
 
     // go to right location in file
@@ -282,9 +282,9 @@ void Texture_references::read_flat_from_file(const Lump_header& flat) {
 
 /*
  * Assembles the wall patches into the actual textures.
- * Called by Texture_references::generate_textures().
+ * Called by Texture_generator::generate_textures().
  */
-void Texture_references::assemble_textures(uint32_t texture_1_or_texture_2_location) {
+void Texture_generator::assemble_textures(uint32_t texture_1_or_texture_2_location) {
     // go to right location in file
     wad_file.seekg(texture_1_or_texture_2_location, wad_file.beg);
 
@@ -303,7 +303,7 @@ void Texture_references::assemble_textures(uint32_t texture_1_or_texture_2_locat
 /*
  * Assembles one actual texture from wall patches.
  */
-void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
+void Texture_generator::assemble_one_texture(uint32_t absolute_offset) {
     // go to right location in file
     wad_file.seekg(absolute_offset, wad_file.beg);
 
@@ -321,11 +321,11 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
     if (cmdline.use_light_levels) {
         light_level_files.reserve(num_colormaps);
         for (int i = 0; i < num_colormaps; i++) {
-            light_level_files.emplace_back(textures_folder_location_assembled_textures / (texture_name + "_colormap-" + to_string(i) + ".png"));
+            light_level_files.emplace_back(location_assembled_textures / (texture_name + "_colormap-" + to_string(i) + ".png"));
         }
     }
     else {  // full brightness only
-        current_file = textures_folder_location_assembled_textures / (texture_name + ".png");
+        current_file = location_assembled_textures / (texture_name + ".png");
     }
 
     // pixel (0, 0) is the upper left corner,
@@ -367,7 +367,7 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
         // write patch into texture with offset
         if (cmdline.use_light_levels) {
             for (int j = 0; j < num_colormaps; j++) {
-                const png::image<png::rgba_pixel> patch_file(textures_folder_location_patches / (patch_name + "_colormap-" + to_string(j) + ".png"));
+                const png::image<png::rgba_pixel> patch_file(location_patches / (patch_name + "_colormap-" + to_string(j) + ".png"));
                 for (int w = 0, patch_file_width = patch_file.get_width(); w < patch_file_width; w++) {
                     if (w + origin_x >= width) {
                         // don't draw columns after the picture ends...
@@ -395,7 +395,7 @@ void Texture_references::assemble_one_texture(uint32_t absolute_offset) {
             }
         }
         else {  // full brightness only
-            const png::image<png::rgba_pixel> patch_file(textures_folder_location_patches / (patch_name + ".png"));
+            const png::image<png::rgba_pixel> patch_file(location_patches / (patch_name + ".png"));
             for (int w = 0, patch_file_width = patch_file.get_width(); w < patch_file_width; w++) {
                 if (w + origin_x >= width) {
                     // don't draw columns after the picture ends...
@@ -503,7 +503,7 @@ void Texture_references::add_textured_wall(const string& texture_name, const vec
 
 
     // textures
-    const fs::path filepath = textures_folder_location_assembled_textures /
+    const fs::path filepath = texture_generator.location_assembled_textures /
             (texture_name
              + (cmdline.use_light_levels
                     ? "_colormap-" + to_string(light_level)
@@ -593,7 +593,7 @@ void Texture_references::add_textured_floor_or_ceiling(const string& texture_nam
 
 
     // textures
-    const fs::path filepath = textures_folder_location_flats /
+    const fs::path filepath = texture_generator.location_flats /
             (texture_name
              + (cmdline.use_light_levels
                     ? "_colormap-" + to_string(light_level)

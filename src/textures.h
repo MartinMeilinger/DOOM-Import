@@ -31,25 +31,64 @@ using std::vector, std::pair;
 namespace fs = std::filesystem;
 
 
-class Texture_references {
+// forward declaration
+class Texture_references;
+/*
+ * Class that generates the textures.
+ *
+ * All textures contained in the selected WAD file will be generated
+ * upon instantiation of this class.
+ * Multiple instantiations of this class will NOT result
+ * in repeated (and redundant) texture generation.
+ */
+class Texture_generator {
 private:
     ifstream& wad_file;
     const Lump_headers_structured& lump_headers_structured;
 
-    // remember the out folder
-    const fs::path out_folder;
-    // the folder where the wall patches are generated in
-    const fs::path textures_folder_location_patches;
-    // the folder where all flats textures are generated in
-    const fs::path textures_folder_location_flats;
-    // the folder where the assembled textures (made up of patches) are generated in
-    const fs::path textures_folder_location_assembled_textures;
-    // the transparent texture file
-    const fs::path transparent_texture_location;
-
     const Playpal playpal;
     const Colormap colormap;
 
+    void generate_textures();
+    void read_texture_patch_from_file(const Lump_header& patch);
+    void read_flat_from_file(const Lump_header& flat);
+    void assemble_textures(uint32_t texture_1_or_texture_2_location);
+    void assemble_one_texture(uint32_t absolute_offset);
+public:
+    // remember the out folder
+    const fs::path& out_folder;
+    // the folder where the wall patches are generated in
+    const fs::path location_patches;
+    // the folder where all flats textures are generated in
+    const fs::path location_flats;
+    // the folder where the assembled textures (made up of patches) are generated in
+    const fs::path location_assembled_textures;
+    // the transparent texture file
+    const fs::path location_transparent_texture_file;
+
+    Texture_generator(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
+            : wad_file(wad_file),
+              lump_headers_structured(lump_headers_structured),
+              playpal(wad_file, lump_headers_structured),
+              colormap(wad_file, lump_headers_structured),
+              out_folder(out_folder),
+              location_patches(out_folder / "textures" / "patches"),
+              location_flats(out_folder / "textures" / "flats"),
+              location_assembled_textures(out_folder / "textures" / "assembled_textures"),
+              location_transparent_texture_file(location_assembled_textures / "transparent.png") {
+        fs::create_directories(location_patches);
+        fs::create_directories(location_flats);
+        fs::create_directories(location_assembled_textures);
+
+        generate_textures();
+    }
+};
+
+
+class Texture_references {
+private:
+    // for referencing texture locations
+    const Texture_generator& texture_generator;
     // the geometry without the textures
     Map_geom_3D map_geom_3D;
     // all used texture coordinates (NOT vertex coordinates!);
@@ -64,12 +103,6 @@ private:
     //     pair<texture coord IDs,  texture file path>
     vector<pair<glm::tvec3<int>,    fs::path>> textures_for_triangles;
 
-    void generate_textures();
-    void read_texture_patch_from_file(const Lump_header& patch);
-    void read_flat_from_file(const Lump_header& flat);
-    void assemble_textures(uint32_t texture_1_or_texture_2_location);
-    void assemble_one_texture(uint32_t absolute_offset);
-
     int get_or_create_id_for_texture_coordinate(const glm::tvec2<float>& texture_coordinate);
 public:
     // how a texture is pegged
@@ -78,21 +111,8 @@ public:
         BOTTOM_UP   // pegged at the bottom and drawn upwards
     };
 
-    Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder, const string& map_name)
-            : wad_file(wad_file),
-              lump_headers_structured(lump_headers_structured),
-              out_folder(out_folder),
-              textures_folder_location_patches(out_folder / "textures" / "patches"),
-              textures_folder_location_flats(out_folder / "textures" / "flats"),
-              textures_folder_location_assembled_textures(out_folder / "textures" / "assembled_textures"),
-              transparent_texture_location(textures_folder_location_assembled_textures / "transparent.png"),
-              playpal(wad_file, lump_headers_structured),
-              colormap(wad_file, lump_headers_structured) {
-        fs::create_directories(textures_folder_location_patches);
-        fs::create_directories(textures_folder_location_flats);
-        fs::create_directories(textures_folder_location_assembled_textures);
-
-        generate_textures();
+    Texture_references(const Texture_generator& texture_generator, const string& map_name)
+            : texture_generator(texture_generator) {
         map_geom_3D.map_name = map_name;
     }
 

@@ -225,16 +225,14 @@ int main(int argc, char** argv) {
         }
     }
 
+    const Texture_generator texture_generator(wad_file, lump_headers_structured, out_folder);
     if (cmdline.debug_output >= 1) {
-        // cout << "DEBUG(1): Starting to write the textured 3D geometry of the maps to files" << endl;
+        // cout << "DEBUG(1): Writing the textured 3D geometry of the maps to files" << endl;
     }
     // for (int i = 0; i < number_of_maps; i++) {}
-    if (cmdline.debug_output >= 1) {
-        // cout << "DEBUG(1): Done writing the textured 3D geometry of the maps to files" << endl;
-    }
 
     // TODO use textures in map generation
-    const Texture_references texture_references(wad_file, lump_headers_structured, out_folder, "TODO-map-name");  // don't forget to delete the import at the top
+    const Texture_references texture_references(texture_generator, "TODO-map-name");  // don't forget to delete the import at the top
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {

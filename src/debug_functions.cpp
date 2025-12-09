@@ -791,7 +791,8 @@ void Debug::Debug_functions::render_colormap(const Colormap& colormap, const Pla
 const Texture_references Debug::Debug_functions::create_test_textured_geometry(ifstream& wad_file,
                                                                                const Lump_headers_structured& lump_headers_structured,
                                                                                const fs::path& out_folder) const {
-    Texture_references texture_references(wad_file, lump_headers_structured, out_folder, "textured-test-object");
+    const Texture_generator texture_generator(wad_file, lump_headers_structured, out_folder);
+    Texture_references texture_references(texture_generator, "textured-test-object");
 
     // TODO proper test object with floors, ceilings, portals and generally more stuff
 
