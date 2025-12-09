@@ -76,7 +76,7 @@ const vector<glm::tvec3<int>>& Map_geom_3D::get_all_triangles() const {
 
 
 /*
- * Creates a 3-D model of the walls, floors and ceilings as triangles.
+ * Creates a 3D model of the walls, floors and ceilings as triangles.
  */
 const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
     Map_geom_3D map_geom_3D;
@@ -233,7 +233,15 @@ const Map_geom_3D make_3D(const Map_geom_data& data_from_wad) {
             // and these lines should be in the previous or following sector (handled via the bugged sidedefs)
             PT::Doubly_connected_edge_list edge_list(edge_list_creation_helper);
             const Sector& sector = data_from_wad.sectors[sector_id];
-            edge_list.triangulate_and_add_to_geometry(map_geom_3D, sector.floor_height, sector.ceiling_height, is_sky);
+            const vector<glm::tvec3<glm::tvec3<int16_t>>> triangles =
+                    edge_list.triangulate(sector.floor_height, sector.ceiling_height, is_sky);
+            for (const glm::tvec3<glm::tvec3<int16_t>>& triangle : triangles) {
+                const glm::tvec3<int> triangle_as_IDs =
+                        {map_geom_3D.get_or_create_id_for_vertex(triangle.x),
+                         map_geom_3D.get_or_create_id_for_vertex(triangle.y),
+                         map_geom_3D.get_or_create_id_for_vertex(triangle.z)};
+                map_geom_3D.add_triangle(triangle_as_IDs);
+            }
         }
     }
 

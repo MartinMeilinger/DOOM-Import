@@ -168,6 +168,8 @@ void Textured_geometry::add_textured_wall(const string& texture_name, const vect
  * It MUST NOT be empty or the "no texture" name (which is "-").
  * The vertices of the triangles are already in 3D
  * (3 coordinates per vertex, 3 vertices per triangle).
+ * The input triangles are only for the front side of the geometry (a.k.a. Frontface),
+ * the back side (a.k.a. Backface) will be generated in this function.
  * The light level is the light level of the sector the floor/ceiling is in.
  * It is only used if cmdline.use_light_levels is true.
  */
