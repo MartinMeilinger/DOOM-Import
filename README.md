@@ -4,7 +4,7 @@ With this program, you are able to export the map geometry from DOOM and DOOM II
 which can for example be used in rendering or opened in Blender.
 Both the 2D top-down view and 3D geometry will be created.
 The wall, floor and ceiling textures will be extracted as ``.png`` files.
-By referencing these textures through an ``.mtl`` file, the 3D geometry will also be textured.
+By referencing these textures through an ``.mtl`` file, the 3D geometry will be textured.
 Sprites, enemies and further elements are not extracted by this program.
 
 ## Dependencies
@@ -49,8 +49,9 @@ you can run the program without options
 ./doom_import
 ```
 to extract the geometry and textures of the original DOOM game
-from the included ``.WAD`` file ``wad_files/DOOM.WAD`` and export it into ``.obj`` files in a sub-folder of ``out/``.
-For extracting geometry data from other DOOM ``.WAD`` files, use ``--wad-file (file)`` (or ``-w (file)`` for short).
+from the included ``.WAD`` file ``wad_files/DOOM.WAD`` and export it into
+``.obj``, ``.mtl`` and ``.png`` files (as appropriate) in a sub-folder of ``out/``.
+For extracting geometry and texture data from other DOOM ``.WAD`` files, use ``--wad-file (file)`` (or ``-w (file)`` for short).
 For further available options, see via the ``--help`` option.
 
 Three ``.WAD`` files are included in the ``wad_files/`` folder, containing the data for:
@@ -67,6 +68,13 @@ Some of the maps (for example E1M1) are quite far away from the origin.
 If you import the ``.obj`` files and can't find the model,
 set your view distance to something high, like 100000, and keep zooming out
 (and looking around).
+
+To display the textures,
+set the Viewport Shading to 'Solid'
+(the second, filled-in, sphere on the top right)
+and in the Shading Options
+(the down arrow next to said spheres)
+set Color to 'Texture' and enable Backface Culling.
 
 ### Usage Details
 
@@ -89,7 +97,7 @@ instead of always using full brightness.
 However, this way a lot more textures need to be generated (one variant for each light level),
 which will make the program noticeably slower.
 
-Note: Depending on your system, running this program might take a moment, especially when using the ``-l`` option.
+Note: Depending on your system, running this program takes a moment, especially when using the ``-l`` option.
 
 ### Summary of DOOM's PLAYPAL Color Palettes
 
