@@ -201,7 +201,7 @@ const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file(
 
     // texture materials
     set<fs::path> completed;
-    for (auto& [_, texture_path] : textures_for_triangles) {
+    for (auto& [_, texture_path] : texture_triangles) {
         // if not completed yet
         if (auto it = completed.find(texture_path); it == completed.end()) {
             // texture parent directory name a.k.a. whether it's a wall or floor/ceiling texture
@@ -219,17 +219,17 @@ const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file(
     obj_file << endl;
 
     // texture vertices
-    for (const glm::tvec2<float>& texture_vertex : texture_coordinate_points) {
+    for (const glm::tvec2<float>& texture_vertex : texture_vertices) {
         obj_file << "vt " << texture_vertex.x << " " << texture_vertex.y << endl;
     }
     obj_file << endl;
 
     // textured triangles
     const vector<glm::tvec3<int>>& geometry_triangles = map_geom_3D.get_all_triangles();
-    for (int i = 0, len = textures_for_triangles.size(); i < len; i++) {
+    for (int i = 0, len = texture_triangles.size(); i < len; i++) {
         const glm::tvec3<int>& geometry_vertices = geometry_triangles[i];
-        const glm::tvec3<int>& texture_vertices = textures_for_triangles[i].first;
-        const fs::path& texture_path = textures_for_triangles[i].second;
+        const glm::tvec3<int>& texture_vertices = texture_triangles[i].first;
+        const fs::path& texture_path = texture_triangles[i].second;
         // texture parent directory name a.k.a. whether it's a wall or floor/ceiling texture
         const string texture_type = texture_path.parent_path().filename().string();
         // The vertex and texture vertex references from the 3D object are 0-based indices,

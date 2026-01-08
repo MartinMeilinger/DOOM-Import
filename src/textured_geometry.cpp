@@ -35,18 +35,18 @@ namespace fs = std::filesystem;
 
 
 /*
- * Returns the 0-based index for this texture coordinate.
- * Creates the texture coordinate if it does not exist yet.
+ * Returns the 0-based index for this texture vertex coordinate.
+ * Creates the texture vertex if it does not exist yet.
  */
-int Textured_geometry::get_or_create_id_for_texture_coordinate(const glm::tvec2<float>& texture_coordinate) {
+int Textured_geometry::get_or_create_id_for_texture_vertex(const glm::tvec2<float>& texture_vertex) {
     // I am aware that I'm comparing floats,
     // but if a float slightly misses the equality, it's ok to just have another texture coordinate for it
-    auto it = find(texture_coordinate_points.begin(), texture_coordinate_points.end(), texture_coordinate);
-    if (it == texture_coordinate_points.end()) { // doesn't exist -> add to list
-        texture_coordinate_points.push_back(texture_coordinate);
-        return texture_coordinate_points.size() - 1;
+    auto it = find(texture_vertices.begin(), texture_vertices.end(), texture_vertex);
+    if (it == texture_vertices.end()) { // doesn't exist -> add to list
+        texture_vertices.push_back(texture_vertex);
+        return texture_vertices.size() - 1;
     }
-    return std::distance(texture_coordinate_points.begin(), it);
+    return std::distance(texture_vertices.begin(), it);
 }
 
 
@@ -132,33 +132,33 @@ void Textured_geometry::add_textured_wall(const string& texture_name, const vect
 
     vector<int> texture_vertex_ids;
     texture_vertex_ids.reserve(4);
-    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_coordinate({relative_texture_coord_left,
-                                                                             relative_texture_coord_top}));
-    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_coordinate({relative_texture_coord_left,
-                                                                             relative_texture_coord_bottom}));
-    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_coordinate({relative_texture_coord_right,
-                                                                             relative_texture_coord_bottom}));
-    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_coordinate({relative_texture_coord_right,
-                                                                             relative_texture_coord_top}));
+    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_left,
+                                                                         relative_texture_coord_top}));
+    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_left,
+                                                                         relative_texture_coord_bottom}));
+    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_right,
+                                                                         relative_texture_coord_bottom}));
+    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_right,
+                                                                         relative_texture_coord_top}));
 
     // front triangles
-    textures_for_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
-                                                         texture_vertex_ids[1],
-                                                         texture_vertex_ids[2]},
-                                        filepath);
-    textures_for_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
-                                                         texture_vertex_ids[3],
-                                                         texture_vertex_ids[0]},
-                                        filepath);
+    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
+                                                    texture_vertex_ids[1],
+                                                    texture_vertex_ids[2]},
+                                   filepath);
+    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
+                                                    texture_vertex_ids[3],
+                                                    texture_vertex_ids[0]},
+                                   filepath);
     // back triangles
-    textures_for_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
-                                                         texture_vertex_ids[3],
-                                                         texture_vertex_ids[2]},
-                                        filepath);
-    textures_for_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
-                                                         texture_vertex_ids[1],
-                                                         texture_vertex_ids[0]},
-                                        filepath);
+    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
+                                                    texture_vertex_ids[3],
+                                                    texture_vertex_ids[2]},
+                                   filepath);
+    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
+                                                    texture_vertex_ids[1],
+                                                    texture_vertex_ids[0]},
+                                   filepath);
 }
 
 /*
@@ -213,19 +213,19 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
         const glm::tvec2<float> texture_vertex_2 = {(1.0f * triangle.z.x) / texture_grid_alignment,
                                                     (1.0f * triangle.z.y) / texture_grid_alignment};
         // texture vertex IDs
-        const int texture_vertex_ID_0 = get_or_create_id_for_texture_coordinate(texture_vertex_0);
-        const int texture_vertex_ID_1 = get_or_create_id_for_texture_coordinate(texture_vertex_1);
-        const int texture_vertex_ID_2 = get_or_create_id_for_texture_coordinate(texture_vertex_2);
+        const int texture_vertex_ID_0 = get_or_create_id_for_texture_vertex(texture_vertex_0);
+        const int texture_vertex_ID_1 = get_or_create_id_for_texture_vertex(texture_vertex_1);
+        const int texture_vertex_ID_2 = get_or_create_id_for_texture_vertex(texture_vertex_2);
         // front triangle
-        textures_for_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_0,
-                                                             texture_vertex_ID_1,
-                                                             texture_vertex_ID_2},
-                                            filepath);
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_0,
+                                                        texture_vertex_ID_1,
+                                                        texture_vertex_ID_2},
+                                       filepath);
         // back triangle
-        textures_for_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_2,
-                                                             texture_vertex_ID_1,
-                                                             texture_vertex_ID_0},
-                                            filepath);
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_2,
+                                                        texture_vertex_ID_1,
+                                                        texture_vertex_ID_0},
+                                       filepath);
     }
 }
 

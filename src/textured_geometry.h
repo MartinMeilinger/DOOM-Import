@@ -44,19 +44,19 @@ private:
     const Texture_generator& texture_generator;
     // the geometry without the textures
     Map_geom_3D map_geom_3D;
-    // all used texture coordinates (NOT vertex coordinates!);
+    // all used texture vertices (NOT geometry vertices!);
     // example: (0, 0) is the lower left corner of a texture (e.g. the .png file)
     // and (1, 1) the upper right corner;
-    // texture coordinates are in range [0, 1];
+    // texture vertex coordinates are in range [0, 1];
     // do NOT confuse with pixels!
-    vector<glm::tvec2<float>> texture_coordinate_points;
-    // IDs of the texture coordinates for each triangle, together with the texture file path;
+    vector<glm::tvec2<float>> texture_vertices;
+    // IDs of the texture vertices for each triangle, together with the texture file path;
     // stored in the same order as the actual triangles in the Map_geom_3D object;
     // 0-based indexing
-    //     pair<texture coord IDs,  texture file path>
-    vector<pair<glm::tvec3<int>,    fs::path>> textures_for_triangles;
+    //     pair<texture vertex IDs, texture file path>
+    vector<pair<glm::tvec3<int>,    fs::path>> texture_triangles;
 
-    int get_or_create_id_for_texture_coordinate(const glm::tvec2<float>& texture_coordinate);
+    int get_or_create_id_for_texture_vertex(const glm::tvec2<float>& texture_vertex);
 public:
     // how a texture is pegged
     enum class Peg_type {
