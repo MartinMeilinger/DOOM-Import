@@ -790,6 +790,7 @@ void Debug::Debug_functions::render_colormap(const Colormap& colormap, const Pla
 /*
  * Creates an example textured object for debugging.
  */
+/* TODO
 const Textured_geometry Debug::Debug_functions::create_test_textured_geometry(ifstream& wad_file,
                                                                               const Lump_headers_structured& lump_headers_structured,
                                                                               const fs::path& out_folder) const {
@@ -848,6 +849,7 @@ const Textured_geometry Debug::Debug_functions::create_test_textured_geometry(if
 
     return textured_geometry;
 }
+*/
 
 
 

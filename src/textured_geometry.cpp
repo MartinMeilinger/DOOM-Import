@@ -21,18 +21,33 @@
 #include <cstdint>
 #include <filesystem>
 #include <glm/glm.hpp>
+#include <map>
 #include <png++/png.hpp>
 #include <string>
+#include <utility>  // for std::pair
 #include <vector>
 
 #include "cmdline.h"
-#include "geometry.h"
+#include "extractor.h"
 #include "textured_geometry.h"
 #include "textures.h"
 
 using namespace std;
 namespace fs = std::filesystem;
 
+
+/*
+ * Returns the 0-based index for this geometric vertex.
+ * Creates the vertex if it does not exist yet.
+ */
+int Textured_geometry::get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex) {
+    auto it = find(geometry_vertices.begin(), geometry_vertices.end(), vertex);
+    if (it == geometry_vertices.end()) { // doesn't exist -> add to list
+        geometry_vertices.push_back(vertex);
+        return geometry_vertices.size() - 1;
+    }
+    return std::distance(geometry_vertices.begin(), it);
+}
 
 /*
  * Returns the 0-based index for this texture vertex coordinate.
@@ -47,6 +62,108 @@ int Textured_geometry::get_or_create_id_for_texture_vertex(const glm::tvec2<floa
         return texture_vertices.size() - 1;
     }
     return std::distance(texture_vertices.begin(), it);
+}
+
+
+//         map<map name, sidedef IDs>
+const map<string, vector<int>> Textured_geometry::bugged_sidedefs{
+    // DOOM 1
+    {string("E1M3"), {1197}},
+    {string("E3M2"), { 184}},
+    {string("E3M8"), {  98}},
+    {string("E4M1"), { 591,
+                       604,
+                       606}},
+    {string("E4M3"), {1138,
+                      1140}},
+    {string("E4M8"), { 186}},
+
+    // DOOM 2
+    {string("MAP02"), { 443}},
+    {string("MAP14"), {1468,
+                       1476}},
+    {string("MAP19"), { 615,
+                        632,
+                        906}},
+    {string("MAP21"), { 222}},
+    {string("MAP22"), { 772,
+                        791,
+                        867,
+                        870}},
+};
+
+//         map<map_name, map<sidedef_id, vector<corrected_edge_vertex_positions>>>
+const map<string, map<int, vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>>>> Textured_geometry::corrected_edges{
+    // DOOM 1
+    {string("E1M3"), {{1197, {{{ -320, -1920}, { -120, -1920}}}}}},
+    {string("E3M2"), {{ 184, {{{ 1680,  1856}, { 1664,  1920}},
+                              {{ 1664,  1920}, { 1664,  1936}}}}}},
+    {string("E3M8"), {{  98, {{{ -256,  -192}, { -512,  -448}},
+                              {{ 1792,  1152}, { 1984,  2432}},
+                              {{ 1856,  2304}, { 1664,  1280}}}}}},
+    {string("E4M1"), {{ 591, {{{ -792,  -648}, { -784,  -648}},
+                              {{ -776,  -704}, { -776,  -680}},
+                              {{ -776,  -552}, { -776,  -528}}}},
+                      { 604, {{{-1152,  -208}, {-1152,  -256}}}},
+                      { 606, {{{-1152,     0}, {-1152,  -112}}}}}},
+    {string("E4M3"), {{1138, {/* remove edge */}},
+                      {1140, {/* remove edge */}}}},
+    {string("E4M8"), {{ 186, {{{ -384,   120}, { -320,   120}},
+                              {{ -320,   120}, { -320,   128}}}}}},
+
+    // DOOM 2
+    {string("MAP02"), {{ 443, {{{  736,  1208}, {  736,  1264}}}}}},
+    {string("MAP14"), {{1468, {{{ 3184,  -192}, { 3184,  -160}},
+                               {{ 3184,  -160}, { 3168,  -160}}}},
+                       {1476, {{{ 2864,  -160}, { 2864,  -192}},
+                               {{ 2880,  -160}, { 2864,  -160}}}}}},
+    {string("MAP19"), {{ 615, {/* remove edge */}},
+                       { 632, {{{  -72,  -912}, {  -72, -1008}},
+                               {{  -64,  -912}, {  -72,  -912}}}},
+                       { 906, {{{ 1536, -1024}, { 1480, -1024}}}}}},
+    {string("MAP21"), {{ 222, {{{ 2368,  3200}, { 2304,  3200}},
+                               {{ 2240,  3648}, { 2112,  3520}},
+                               {{ 2304,  3200}, { 2240,  3520}}}}}},
+    {string("MAP22"), {{ 772, {/* remove edge */}},
+                       { 791, {/* remove edge */}},
+                       { 867, {/* remove edge */}},
+                       { 870, {/* remove edge */}}}},
+};
+
+/*
+ * Returns whether the given sidedef of the current map is bugged in the WAD file.
+ * If so, use get_corrected_edges_for_bugged_sidedef(...) with that sidedef to get the corrected version.
+ */
+bool Textured_geometry::is_sidedef_bugged(int sidedef_id) const {
+    // TODO: flag to suppress bugged edges detection
+    // if (flag) return false;
+
+    const auto it = bugged_sidedefs.find(map_name);
+    if (it != bugged_sidedefs.end()) {
+        vector<int> temp = bugged_sidedefs.at(map_name);
+        return find(temp.begin(), temp.end(), sidedef_id) != temp.end();
+    }
+    return false;
+}
+
+/*
+ * Use is_sidedef_bugged(...) to check whether a sidedef is bugged.
+ * If it is bugged, use this function to get the corrected edge(s).
+ * (This will fail if called with a non-bugged sidedef.)
+ */
+const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> Textured_geometry::get_corrected_edges_for_bugged_sidedef(int sidedef_id) const {
+    // TODO: flag to suppress bugged edges detection
+    // if (flag) throw illegalState or something
+
+    return corrected_edges.at(map_name).at(sidedef_id);
+}
+
+
+/*
+ * TODO
+ */
+void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
+    // TODO
 }
 
 
@@ -92,14 +209,14 @@ void Textured_geometry::add_textured_wall(const string& texture_name, const vect
     vector<int> geom_vertex_ids;
     geom_vertex_ids.reserve(4);
     for (const glm::tvec3<int16_t>& vertex : vertices) {
-        geom_vertex_ids.emplace_back(map_geom_3D.get_or_create_id_for_vertex(vertex));
+        geom_vertex_ids.emplace_back(get_or_create_id_for_vertex(vertex));
     }
     // front triangles
-    map_geom_3D.add_triangle({geom_vertex_ids[0], geom_vertex_ids[1], geom_vertex_ids[2]});
-    map_geom_3D.add_triangle({geom_vertex_ids[2], geom_vertex_ids[3], geom_vertex_ids[0]});
+    geometry_triangles.emplace_back(geom_vertex_ids[0], geom_vertex_ids[1], geom_vertex_ids[2]);
+    geometry_triangles.emplace_back(geom_vertex_ids[2], geom_vertex_ids[3], geom_vertex_ids[0]);
     // back triangles
-    map_geom_3D.add_triangle({geom_vertex_ids[0], geom_vertex_ids[3], geom_vertex_ids[2]});
-    map_geom_3D.add_triangle({geom_vertex_ids[2], geom_vertex_ids[1], geom_vertex_ids[0]});
+    geometry_triangles.emplace_back(geom_vertex_ids[0], geom_vertex_ids[3], geom_vertex_ids[2]);
+    geometry_triangles.emplace_back(geom_vertex_ids[2], geom_vertex_ids[1], geom_vertex_ids[0]);
 
 
     // textures
@@ -168,7 +285,7 @@ void Textured_geometry::add_textured_wall(const string& texture_name, const vect
  * It MUST NOT be empty or the "no texture" name (which is "-").
  * The vertices of the triangles are already in 3D
  * (3 coordinates per vertex, 3 vertices per triangle).
- * The input triangles are only for the front side of the geometry (a.k.a. Frontface),
+ * The INPUT triangles are ONLY for the FRONT side of the geometry (a.k.a. Frontface),
  * the back side (a.k.a. Backface) will be generated in this function.
  * The light level is the light level of the sector the floor/ceiling is in.
  * It is only used if cmdline.use_light_levels is true.
@@ -184,13 +301,13 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
     // geometry
     for (const glm::tvec3<glm::tvec3<int16_t>>& triangle : triangles) {
         // vertex IDs
-        const int id0 = map_geom_3D.get_or_create_id_for_vertex(triangle.x);
-        const int id1 = map_geom_3D.get_or_create_id_for_vertex(triangle.y);
-        const int id2 = map_geom_3D.get_or_create_id_for_vertex(triangle.z);
+        const int id0 = get_or_create_id_for_vertex(triangle.x);
+        const int id1 = get_or_create_id_for_vertex(triangle.y);
+        const int id2 = get_or_create_id_for_vertex(triangle.z);
         // front triangle
-        map_geom_3D.add_triangle({id0, id1, id2});
+        geometry_triangles.emplace_back(id0, id1, id2);
         // back triangle
-        map_geom_3D.add_triangle({id2, id1, id0});
+        geometry_triangles.emplace_back(id2, id1, id0);
     }
 
 

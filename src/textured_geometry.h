@@ -19,31 +19,50 @@
 #include <cstdint>
 #include <filesystem>
 #include <glm/glm.hpp>
+#include <map>
+#include <string>
 #include <utility>  // for std::pair
 #include <vector>
 
-#include "geometry.h"
+#include "extractor.h"
 #include "textures.h"
 
-using std::vector, std::pair;
+using std::vector, std::pair, std::map;
 namespace fs = std::filesystem;
 
 
 /*
- * Class that actually puts the 3D geometry and the textures together.
+ * This class processes and holds the 3D geometry and its references to the textures, as well as their placement.
  *
- * Currently still uses Map_geom_3D for the geometry,
- * but that class is in-progress of being integrated into this one.
+ * For generating the textures, see Texture_generator.
  *
  * The function to write objects of this class to files is declared here,
  * but dataio.cpp contains its implementation (not textured_geometry.cpp).
  */
 class Textured_geometry {
 private:
-    // for referencing texture locations
+    //         map<map name, sidedef IDs>
+    const static map<string, vector<int>> bugged_sidedefs;
+    //         map<map_name, map<sidedef_id, vector<corrected_edge_vertex_positions>>>
+    const static map<string, map<int, vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>>>> corrected_edges;
+
+    bool is_sidedef_bugged(int sidedef_id) const;
+    const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> get_corrected_edges_for_bugged_sidedef(int sidedef_id) const;
+
+    // how a texture is pegged
+    enum class Peg_type {
+        TOP_DOWN,   // pegged at the top and drawn downwards
+        BOTTOM_UP   // pegged at the bottom and drawn upwards
+    };
+
+    // for referencing texture file locations
     const Texture_generator& texture_generator;
-    // the geometry without the textures
-    Map_geom_3D map_geom_3D;
+    // the name of the map this object represents
+    const string map_name;
+    // the 3D geometry vertices for the .obj file, not the originals from the .wad file
+    vector<glm::tvec3<int16_t>> geometry_vertices;
+    // geometry triangles referring to 3 geometry vertices each, 0-based indexing
+    vector<glm::tvec3<int>> geometry_triangles;
     // all used texture vertices (NOT geometry vertices!);
     // example: (0, 0) is the lower left corner of a texture (e.g. the .png file)
     // and (1, 1) the upper right corner;
@@ -51,24 +70,15 @@ private:
     // do NOT confuse with pixels!
     vector<glm::tvec2<float>> texture_vertices;
     // IDs of the texture vertices for each triangle, together with the texture file path;
-    // stored in the same order as the actual triangles in the Map_geom_3D object;
+    // stored in the same order as the actual triangles in geometry_triangles;
     // 0-based indexing
     //     pair<texture vertex IDs, texture file path>
     vector<pair<glm::tvec3<int>,    fs::path>> texture_triangles;
 
+    int get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex);
     int get_or_create_id_for_texture_vertex(const glm::tvec2<float>& texture_vertex);
-public:
-    // how a texture is pegged
-    enum class Peg_type {
-        TOP_DOWN,   // pegged at the top and drawn downwards
-        BOTTOM_UP   // pegged at the bottom and drawn upwards
-    };
 
-    Textured_geometry(const Texture_generator& texture_generator, const string& map_name)
-            : texture_generator(texture_generator) {
-        map_geom_3D.map_name = map_name;
-    }
-
+    void extract_to_3D(const Map_geom_data& data_from_wad);
     void add_textured_wall(const string& texture_name, const vector<glm::tvec3<int16_t>>& vertices,
                            int16_t pegged_at_height, const Peg_type& peg_type,
                            int16_t horizontal_offset, int16_t vertical_offset,
@@ -79,7 +89,12 @@ public:
                                        int16_t light_level);
     // add_textured_portal (for one-way walls)
     // add_textured_portal (overload for both sides textured)
-    // + extend test object
+    // + TODO test object
+public:
+    Textured_geometry(const Texture_generator& texture_generator, const Map_geom_data& data_from_wad)
+            : texture_generator(texture_generator), map_name(data_from_wad.map_name) {
+        extract_to_3D(data_from_wad);
+    }
 
     // defined in dataio.cpp
     const pair<fs::path, fs::path> write_textured_3D_map_to_file() const;

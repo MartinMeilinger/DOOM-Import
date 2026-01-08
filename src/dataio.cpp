@@ -191,8 +191,8 @@ const fs::path write_3D_map_to_file(const Map_geom_3D& map_geom_3D,
  */
 const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file() const {
     const fs::path maps_textured_folder = texture_generator.out_folder / "maps" / "textured";  // TODO: switch to '3D' after Map_geom_3D has been deleted
-    const fs::path file_name_obj = maps_textured_folder / (map_geom_3D.map_name + ".obj");
-    const fs::path file_name_mtl = maps_textured_folder / (map_geom_3D.map_name + ".mtl");
+    const fs::path file_name_obj = maps_textured_folder / (map_name + ".obj");
+    const fs::path file_name_mtl = maps_textured_folder / (map_name + ".mtl");
 
     fs::create_directories(maps_textured_folder);
     ofstream obj_file(file_name_obj);
@@ -213,7 +213,7 @@ const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file(
     }
 
     // vertices
-    for (const glm::tvec3<int16_t>& vertex : map_geom_3D.get_all_vertices()) {
+    for (const glm::tvec3<int16_t>& vertex : geometry_vertices) {
         obj_file << "v " << vertex.x << " " << vertex.y << " " << vertex.z << endl;
     }
     obj_file << endl;
@@ -225,7 +225,6 @@ const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file(
     obj_file << endl;
 
     // textured triangles
-    const vector<glm::tvec3<int>>& geometry_triangles = map_geom_3D.get_all_triangles();
     for (int i = 0, len = texture_triangles.size(); i < len; i++) {
         const glm::tvec3<int>& geometry_vertices = geometry_triangles[i];
         const glm::tvec3<int>& texture_vertices = texture_triangles[i].first;

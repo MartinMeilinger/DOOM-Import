@@ -54,7 +54,7 @@ namespace Debug {
 
         void render_colormap(const Colormap& colormap, const Playpal& playpal, const fs::path& out_folder) const;
 
-        const Textured_geometry create_test_textured_geometry(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder) const;
+        //const Textured_geometry create_test_textured_geometry(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder) const;
     };
 }
 
