@@ -29,10 +29,12 @@
 
 #include "cmdline.h"
 #include "extractor.h"
+#include "polygon_triangulation.h"
 #include "textured_geometry.h"
 #include "textures.h"
 
 using namespace std;
+namespace PT = Polygon_Triangulation;
 namespace fs = std::filesystem;
 
 
@@ -160,10 +162,243 @@ const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> Textured_geometry::
 
 
 /*
- * TODO
+ * Builds a 3D model of the walls, floors and ceilings as triangles, together with their textures.
  */
 void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
-    // TODO
+    const int16_t bitmask_upper_unpegged = 0x0008;
+    const int16_t bitmask_lower_unpegged = 0x0010;
+
+    for (const Linedef linedef : data_from_wad.linedefs) {
+        if (linedef.sidedef_back == -1) {  // one-sided
+            const int16_t sector_id = data_from_wad.sidedefs[linedef.sidedef_front].sector;
+            const int16_t floor_height = data_from_wad.sectors[sector_id].floor_height;
+            const int16_t ceiling_height = data_from_wad.sectors[sector_id].ceiling_height;
+            const string& texture_name = data_from_wad.sidedefs[linedef.sidedef_front].middle_texture;
+
+            if (floor_height == ceiling_height) {
+                // floor and ceiling at the same height -> no wall to draw
+                continue;
+            }
+
+            if (texture_name.compare("") == 0 || texture_name.compare("-") == 0) {
+                // empty texture on wall;
+                // shouldn't happen, but just in case
+                continue;
+            }
+
+            const Peg_type peg_type = (bitmask_lower_unpegged & linedef.flags) // if lower unpegged is set
+                            ? Peg_type::BOTTOM_UP
+                            : Peg_type::TOP_DOWN;
+            const int16_t pegged_at_height = (peg_type == Peg_type::BOTTOM_UP)
+                            ? floor_height
+                            : ceiling_height;
+            const int16_t horizontal_offset = data_from_wad.sidedefs[linedef.sidedef_front].horizontal_offset;
+            const int16_t vertical_offset = data_from_wad.sidedefs[linedef.sidedef_front].vertical_offset;
+            const int16_t light_level = data_from_wad.sectors[sector_id].light_level;
+
+            const glm::tvec2<int16_t>& vertex_left = data_from_wad.vertices[linedef.vertex1];
+            const glm::tvec2<int16_t>& vertex_right = data_from_wad.vertices[linedef.vertex2];
+
+            add_textured_wall(texture_name,
+                              {glm::tvec3<int16_t> {vertex_left.x, vertex_left.y, ceiling_height},
+                               glm::tvec3<int16_t> {vertex_left.x, vertex_left.y, floor_height},
+                               glm::tvec3<int16_t> {vertex_right.x, vertex_right.y, floor_height},
+                               glm::tvec3<int16_t> {vertex_right.x, vertex_right.y, ceiling_height}},
+                              peg_type, pegged_at_height,
+                              horizontal_offset, vertical_offset, light_level);
+        }
+        else {  // two-sided
+            const int16_t sector_id_right = data_from_wad.sidedefs[linedef.sidedef_front].sector;
+            const int16_t sector_id_left = data_from_wad.sidedefs[linedef.sidedef_back].sector;
+
+            const int16_t floor_height_right = data_from_wad.sectors[sector_id_right].floor_height;
+            const int16_t ceiling_height_right = data_from_wad.sectors[sector_id_right].ceiling_height;
+            const int16_t floor_height_left = data_from_wad.sectors[sector_id_left].floor_height;
+            const int16_t ceiling_height_left = data_from_wad.sectors[sector_id_left].ceiling_height;
+
+            const glm::tvec2<int16_t>& vertex1 = data_from_wad.vertices[linedef.vertex1];
+            const glm::tvec2<int16_t>& vertex2 = data_from_wad.vertices[linedef.vertex2];
+
+            int16_t lower_floor_height = min(floor_height_right, floor_height_left);
+            int16_t higher_floor_height = max(floor_height_right, floor_height_left);
+            int16_t lower_ceiling_height = min(ceiling_height_right, ceiling_height_left);
+            int16_t higher_ceiling_height = max(ceiling_height_right, ceiling_height_left);
+
+            if (floor_height_right != floor_height_left) {  // floors are different height
+                // for facing the correct way and to avoid repeated checks
+                const bool using_front_sidedef = floor_height_right < floor_height_left;
+                const int16_t current_sidedef = using_front_sidedef ? linedef.sidedef_front : linedef.sidedef_back;
+
+                const glm::tvec2<int16_t>& vertex_left = using_front_sidedef ? vertex1 : vertex2;
+                const glm::tvec2<int16_t>& vertex_right = using_front_sidedef ? vertex2 : vertex1;
+                const string& texture_name = data_from_wad.sidedefs[current_sidedef].lower_texture;
+
+                if (texture_name.compare("") == 0 || texture_name.compare("-") == 0) {
+                    // empty texture on connection between floors of different height;
+                    // doesn't make sense, since you could see below the higher floor and into the nothingness below;
+                    // control flow should never enter here, but just in case
+                    /*no-op*/
+                }
+                else {
+                    // for the floor connection, the peg type is always top down;
+                    // the lower unpegged flag determines whether it is pegged
+                    // at the higher floor or the ceiling of the side the texture is on
+                    const Peg_type peg_type = Peg_type::TOP_DOWN;
+                    const int16_t pegged_at_height = (bitmask_lower_unpegged & linedef.flags) // if lower unpegged is set
+                                    ? (using_front_sidedef ? ceiling_height_right : ceiling_height_left)
+                                    : higher_floor_height;
+                    const int16_t horizontal_offset = data_from_wad.sidedefs[current_sidedef].horizontal_offset;
+                    const int16_t vertical_offset = data_from_wad.sidedefs[current_sidedef].vertical_offset;
+                    const int16_t light_level = using_front_sidedef
+                                    ? data_from_wad.sectors[sector_id_right].light_level
+                                    : data_from_wad.sectors[sector_id_left].light_level;
+
+                    add_textured_wall(texture_name,
+                                      {glm::tvec3<int16_t> {vertex_left.x, vertex_left.y, higher_floor_height},
+                                       glm::tvec3<int16_t> {vertex_left.x, vertex_left.y, lower_floor_height},
+                                       glm::tvec3<int16_t> {vertex_right.x, vertex_right.y, lower_floor_height},
+                                       glm::tvec3<int16_t> {vertex_right.x, vertex_right.y, higher_floor_height}},
+                                      peg_type, pegged_at_height,
+                                      horizontal_offset, vertical_offset, light_level);
+                }
+            }
+
+            const bool sky_on_both_sides =
+                   data_from_wad.sectors[sector_id_right].ceiling_texture.compare(0, 5, "F_SKY") == 0
+                && data_from_wad.sectors[sector_id_left].ceiling_texture.compare(0, 5, "F_SKY") == 0;
+
+            if (!sky_on_both_sides && ceiling_height_right != ceiling_height_left) {  // ceilings are different height and not sky
+                // for facing the correct way and to avoid repeated checks, n.b. the '<' switched for '>' (no typo)
+                const bool using_front_sidedef = ceiling_height_right > ceiling_height_left;
+                const int16_t current_sidedef = using_front_sidedef ? linedef.sidedef_front : linedef.sidedef_back;
+
+                const glm::tvec2<int16_t>& vertex_left = using_front_sidedef ? vertex1 : vertex2;
+                const glm::tvec2<int16_t>& vertex_right = using_front_sidedef ? vertex2 : vertex1;
+                const string& texture_name = data_from_wad.sidedefs[current_sidedef].upper_texture;
+
+                if (texture_name.compare("") == 0 || texture_name.compare("-") == 0) {
+                    // empty texture on connection between ceilings of different height;
+                    // only makes sense when both sides are sky,
+                    // but then this block isn't called anyway;
+                    // control flow should never enter here, but just in case
+                    /*no-op*/
+                }
+                else {
+                    const Peg_type peg_type = (bitmask_upper_unpegged & linedef.flags) // if upper unpegged is set
+                                    ? Peg_type::TOP_DOWN
+                                    : Peg_type::BOTTOM_UP;
+                    const int16_t pegged_at_height = (peg_type == Peg_type::TOP_DOWN)
+                                    ? higher_ceiling_height
+                                    : lower_ceiling_height;
+                    const int16_t horizontal_offset = data_from_wad.sidedefs[current_sidedef].horizontal_offset;
+                    const int16_t vertical_offset = data_from_wad.sidedefs[current_sidedef].vertical_offset;
+                    const int16_t light_level = using_front_sidedef
+                                    ? data_from_wad.sectors[sector_id_right].light_level
+                                    : data_from_wad.sectors[sector_id_left].light_level;
+
+                    add_textured_wall(texture_name,
+                                      {glm::tvec3<int16_t> {vertex_left.x, vertex_left.y, higher_ceiling_height},
+                                       glm::tvec3<int16_t> {vertex_left.x, vertex_left.y, lower_ceiling_height},
+                                       glm::tvec3<int16_t> {vertex_right.x, vertex_right.y, lower_ceiling_height},
+                                       glm::tvec3<int16_t> {vertex_right.x, vertex_right.y, higher_ceiling_height}},
+                                      peg_type, pegged_at_height,
+                                      horizontal_offset, vertical_offset, light_level);
+                }
+            }
+
+            // check if either of the middle parts has a texture,
+            // e.g. because of being a one-way wall
+            const string& texture_name_right = data_from_wad.sidedefs[linedef.sidedef_front].middle_texture;
+            const string& texture_name_left = data_from_wad.sidedefs[linedef.sidedef_back].middle_texture;
+            if (   (texture_name_right.compare("") == 0 || texture_name_right.compare("-") == 0)
+                && (texture_name_left.compare("") == 0  || texture_name_left.compare("-") == 0)) {
+                // regular case, no further textures to display for this wall
+                /*no-op*/
+            }
+            else if (   (texture_name_right.compare("") != 0 && texture_name_right.compare("-") != 0)
+                     && (texture_name_left.compare("") != 0  && texture_name_left.compare("-") != 0)) {
+                // both sides have a texture to display
+                // -> wall with (potentially) different textures on each side
+                // TODO
+            }
+            else {
+                // exactly one side has a texture to display
+                // -> one-way wall
+                // TODO
+            }
+        }
+    }
+
+    // sector ceilings and floors
+    for (int sector_id = 0, len = data_from_wad.sectors.size(); sector_id < len; sector_id++) {
+        PT::Doubly_connected_edge_list_creation_helper edge_list_creation_helper;
+        const bool is_sky = data_from_wad.sectors[sector_id].ceiling_texture.compare(0, 5, "F_SKY") == 0;
+        int number_of_edges_in_sector = 0;
+        for (int linedef_id = 0, len = data_from_wad.linedefs.size(); linedef_id < len; linedef_id++) {
+            const Linedef& linedef = data_from_wad.linedefs[linedef_id];
+            // check whether the same sector is on both sides of this linedef;
+            // if yes, skip it, as it is redundant and breaks my code
+            if (   linedef.sidedef_back != -1
+                && data_from_wad.sidedefs[linedef.sidedef_front].sector == data_from_wad.sidedefs[linedef.sidedef_back].sector) {
+                continue;
+            }
+
+            // in the wad data, the front edge is to the right (and the back one to the left),
+            // whereas in the edge list, all edges have the face they belong to on their left;
+            // therefore, the order of the vertices has to be switched for the front, but not the back sidedef;
+            // there are some bugged linedefs/sidedefs in the WAD data, they need to be replaced/added/removed
+            if (data_from_wad.sidedefs[linedef.sidedef_front].sector == sector_id) {
+                // front edge
+                if (is_sidedef_bugged(linedef.sidedef_front)) {
+                    // bugged, use corrected version
+                    const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> corrected_edges =
+                            get_corrected_edges_for_bugged_sidedef(linedef.sidedef_front);
+                    for (const auto& edge : corrected_edges) {
+                        edge_list_creation_helper.add_edge(edge.first, edge.second);
+                        number_of_edges_in_sector++;
+                    }
+                }
+                else {
+                    // not bugged, use regular
+                    edge_list_creation_helper.add_edge(data_from_wad.vertices[linedef.vertex2],
+                                                       data_from_wad.vertices[linedef.vertex1]);
+                    number_of_edges_in_sector++;
+                }
+            }
+            if (   linedef.sidedef_back != -1
+                && data_from_wad.sidedefs[linedef.sidedef_back].sector == sector_id) {
+                // back edge
+                if (is_sidedef_bugged(linedef.sidedef_back)) {
+                    // bugged, use corrected version
+                    const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> corrected_edges =
+                            get_corrected_edges_for_bugged_sidedef(linedef.sidedef_back);
+                    for (const auto& edge : corrected_edges) {
+                        edge_list_creation_helper.add_edge(edge.first, edge.second);
+                        number_of_edges_in_sector++;
+                    }
+                }
+                else {
+                    // not bugged, use regular
+                    edge_list_creation_helper.add_edge(data_from_wad.vertices[linedef.vertex1],
+                                                       data_from_wad.vertices[linedef.vertex2]);
+                    number_of_edges_in_sector++;
+                }
+            }
+        }
+        if (number_of_edges_in_sector > 2) {
+            // there are sectors (for example E3M2, sector 21) that contain only one or two lines;
+            // in the cases that I'm aware of, it is a bug where accidentally a new sector was used
+            // and these lines should be in the previous or following sector (handled via the bugged sidedefs)
+            PT::Doubly_connected_edge_list edge_list(edge_list_creation_helper);
+            const Sector& sector = data_from_wad.sectors[sector_id];
+            const auto [floor_triangles, ceiling_triangles] =
+                    edge_list.triangulate(sector.floor_height, sector.ceiling_height);
+            add_textured_floor_or_ceiling(sector.floor_texture, floor_triangles, sector.light_level);
+            if (!is_sky) {
+                add_textured_floor_or_ceiling(sector.ceiling_texture, ceiling_triangles, sector.light_level);
+            }
+        }
+    }
 }
 
 
@@ -175,9 +410,9 @@ void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
  * The vertices are already in 3D. Exactly 4 VERTICES have to be supplied in COUNTER-CLOCKWISE order
  * with the FIRST VERTEX in the UPPER LEFT corner when looking at the wall.
  * (Therefore the order is: upper left -> lower left -> lower right -> upper right.)
- * The pegging height is the height that the texture is pegged at (before offsets).
  * The pegging type defines whether the texture is pegged at the top and goes downwards
  * or pegged at the bottom and goes upwards.
+ * The pegging height is the height that the texture is pegged at (before offsets).
  * The offsets are the horizontal and vertical offset of the texture (in Pixels), relative to its pegging position.
  * The light level is the light level of the sector the wall is in.
  * It is only used if cmdline.use_light_levels is true.
@@ -189,7 +424,7 @@ void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
  * For floors and ceilings, use add_textured_floor_or_ceiling(...).
  */
 void Textured_geometry::add_textured_wall(const string& texture_name, const vector<glm::tvec3<int16_t>>& vertices,
-                                          int16_t pegged_at_height, const Peg_type& peg_type,
+                                          const Peg_type& peg_type, int16_t pegged_at_height,
                                           int16_t horizontal_offset, int16_t vertical_offset,
                                           int16_t light_level) {
     // asserts:

@@ -80,7 +80,7 @@ private:
 
     void extract_to_3D(const Map_geom_data& data_from_wad);
     void add_textured_wall(const string& texture_name, const vector<glm::tvec3<int16_t>>& vertices,
-                           int16_t pegged_at_height, const Peg_type& peg_type,
+                           const Peg_type& peg_type, int16_t pegged_at_height,
                            int16_t horizontal_offset, int16_t vertical_offset,
                            int16_t light_level);
     void add_textured_floor_or_ceiling(const string& texture_name,
