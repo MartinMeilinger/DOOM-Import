@@ -1182,15 +1182,14 @@ namespace Polygon_Triangulation {
     }
 
     /*
-     * Creates and returns the (Frontface) floor and ceiling triangles.
+     * Creates the (Frontface) floor and ceiling triangles and adds them to the respective vector.
      * Expects the vertices in the order dictated by the parameter names.
-     * If the sector is open to the sky, only the floor is returned.
      */
-    const vector<glm::tvec3<glm::tvec3<int16_t>>> Doubly_connected_edge_list::create_triangles_for_geometry(int floor_height, int ceiling_height,
-                                                                                                            int last_popped_vertex, int popped_vertex, int vertices_of_face_i,
-                                                                                                            bool vertex_is_from_left_chain, bool is_sky) {
-        vector<glm::tvec3<glm::tvec3<int16_t>>> triangles;
-
+    void Doubly_connected_edge_list::add_triangles_for_geometry(int floor_height, int ceiling_height,
+                                                                int last_popped_vertex, int popped_vertex, int vertices_of_face_i,
+                                                                bool vertex_is_from_left_chain,
+                                                                vector<glm::tvec3<glm::tvec3<int16_t>>>& floor_triangles,
+                                                                vector<glm::tvec3<glm::tvec3<int16_t>>>& ceiling_triangles) {
         const glm::tvec3<int16_t> floor1 = {vertices[last_popped_vertex].x, vertices[last_popped_vertex].y, floor_height};
         const glm::tvec3<int16_t> floor2 = {vertices[popped_vertex].x, vertices[popped_vertex].y, floor_height};
         const glm::tvec3<int16_t> floor3 = {vertices[vertices_of_face_i].x, vertices[vertices_of_face_i].y, floor_height};
@@ -1206,21 +1205,20 @@ namespace Polygon_Triangulation {
                     ? glm::tvec3<glm::tvec3<int16_t>> {ceiling1, ceiling2, ceiling3}
                     : glm::tvec3<glm::tvec3<int16_t>> {ceiling1, ceiling3, ceiling2};
 
-        triangles.push_back(tri_floor);
-        if (!is_sky) {
-            triangles.push_back(tri_ceiling);
-        }
-        return triangles;
+        floor_triangles.push_back(tri_floor);
+        ceiling_triangles.push_back(tri_ceiling);
     }
 
     /*
      * Triangulates the polygons by first partitioning them into monotone pieces and then creating the triangles.
-     * Returns the (Frontface) triangles for both the floor and ceiling.
-     * If the sector is open to the sky, only the floor triangles are returned.
+     * Returns a pair of lists of triangles, first the floor triangles, then the ceiling triangles.
+     * All triangles are the Frontface triangles only.
      */
-    const vector<glm::tvec3<glm::tvec3<int16_t>>> Doubly_connected_edge_list::triangulate(int floor_height, int ceiling_height, bool is_sky) {
+    const pair<vector<glm::tvec3<glm::tvec3<int16_t>>>,
+               vector<glm::tvec3<glm::tvec3<int16_t>>>> Doubly_connected_edge_list::triangulate(int floor_height, int ceiling_height) {
         partition_into_monotone_pieces();
-        vector<glm::tvec3<glm::tvec3<int16_t>>> triangles;
+        vector<glm::tvec3<glm::tvec3<int16_t>>> floor_triangles;
+        vector<glm::tvec3<glm::tvec3<int16_t>>> ceiling_triangles;
 
         for (const int face_id : main_faces) {
             // find the top-most and bottom-most vertices to know which vertices are on the left chain
@@ -1308,13 +1306,10 @@ namespace Polygon_Triangulation {
                     for (int j = vertex_stack.size(); j > 0; j--) {
                         const int popped_vertex = vertex_stack.front();
                         vertex_stack.pop_front();
-                        const vector<glm::tvec3<glm::tvec3<int16_t>>> temp =
-                                create_triangles_for_geometry(floor_height, ceiling_height,
-                                                              last_popped_vertex, popped_vertex, vertices_of_face[i],
-                                                              vertex_is_from_left_chain[i], is_sky);
-                        for (const glm::tvec3<glm::tvec3<int16_t>>& tri : temp) {
-                            triangles.push_back(tri);
-                        }
+                        add_triangles_for_geometry(floor_height, ceiling_height,
+                                                   last_popped_vertex, popped_vertex, vertices_of_face[i],
+                                                   vertex_is_from_left_chain[i],
+                                                   floor_triangles, ceiling_triangles);
                         last_popped_vertex = popped_vertex;
                     }
                     vertex_stack.push_back(last_popped_vertex);
@@ -1336,13 +1331,10 @@ namespace Polygon_Triangulation {
                         vertex_stack.pop_back();
                         if (cross_prod != 0) {
                             // skip the triangle if the vertices are collinear, as it would be a line
-                            const vector<glm::tvec3<glm::tvec3<int16_t>>> temp =
-                                    create_triangles_for_geometry(floor_height, ceiling_height,
-                                                                  last_popped_vertex, popped_vertex, vertices_of_face[i],
-                                                                  vertex_is_from_left_chain[i], is_sky);
-                            for (const glm::tvec3<glm::tvec3<int16_t>>& tri : temp) {
-                                triangles.push_back(tri);
-                            }
+                            add_triangles_for_geometry(floor_height, ceiling_height,
+                                                       last_popped_vertex, popped_vertex, vertices_of_face[i],
+                                                       vertex_is_from_left_chain[i],
+                                                       floor_triangles, ceiling_triangles);
                         }
                         last_popped_vertex = popped_vertex;
                         if (vertex_stack.empty()) {
@@ -1358,7 +1350,7 @@ namespace Polygon_Triangulation {
             }
         }
 
-        return triangles;
+        return {floor_triangles, ceiling_triangles};
     }
 
 
