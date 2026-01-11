@@ -23,6 +23,7 @@
 #include <glm/glm.hpp>
 #include <map>
 #include <png++/png.hpp>
+#include <stdexcept>
 #include <string>
 #include <utility>  // for std::pair
 #include <vector>
@@ -135,10 +136,15 @@ const map<string, map<int, vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>
 /*
  * Returns whether the given sidedef of the current map is bugged in the WAD file.
  * If so, use get_corrected_edges_for_bugged_sidedef(...) with that sidedef to get the corrected version.
+ *
+ * If replacing the buggy linedefs is suppressed
+ * (cmdline.suppress_buggy_linedef_replacement is set to true),
+ * this always returns false.
  */
 bool Textured_geometry::is_sidedef_bugged(int sidedef_id) const {
-    // TODO: flag to suppress bugged edges detection
-    // if (flag) return false;
+    if (cmdline.suppress_buggy_linedef_replacement) {
+        return false;
+    }
 
     const auto it = bugged_sidedefs.find(map_name);
     if (it != bugged_sidedefs.end()) {
@@ -152,10 +158,15 @@ bool Textured_geometry::is_sidedef_bugged(int sidedef_id) const {
  * Use is_sidedef_bugged(...) to check whether a sidedef is bugged.
  * If it is bugged, use this function to get the corrected edge(s).
  * (This will fail if called with a non-bugged sidedef.)
+ *
+ * If replacing the buggy linedefs is suppressed
+ * (cmdline.suppress_buggy_linedef_replacement is set to true),
+ * this always throws a std::logic_error.
  */
 const vector<pair<glm::tvec2<int16_t>, glm::tvec2<int16_t>>> Textured_geometry::get_corrected_edges_for_bugged_sidedef(int sidedef_id) const {
-    // TODO: flag to suppress bugged edges detection
-    // if (flag) throw illegalState or something
+    if (cmdline.suppress_buggy_linedef_replacement) {
+        throw std::logic_error("The replacement of buggy linedefs is suppressed!");
+    }
 
     return corrected_edges.at(map_name).at(sidedef_id);
 }

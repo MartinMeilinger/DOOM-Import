@@ -117,6 +117,20 @@ Palette 13 has a green tint and is used while wearing the radiation suit.
 Due to a bug in the DOOM code, palettes 1 and 9 are actually never used.
 For further details see the [DOOM wiki](https://doomwiki.org/wiki/PLAYPAL).
 
+### Additional Notes
+
+The original ``.WAD`` files from DOOM 1 and 2 contain bugged geometry.
+Therefore, this program filters out these errors and replaces them with corrected geometry.
+(I can't guarantee that I found all of them, though.)
+This behavior can be suppressed by using the ``--no-buggy-linedef-replacement`` (or ``-n``) option.
+However be warned: Using this option with any of the included ``.WAD`` files will crash!
+The intention of this option is to allow the theoretical usage of other ``.WAD`` files
+than the ones included here.
+At the same time, I neither tested nor support using different ``.WAD`` files
+other than the ones included in this project.
+If you try it and it works: great.
+If it doesn't work, it's your problem.
+
 ## License
 
 Copyright (C) 2025 Martin Meilinger<br>
