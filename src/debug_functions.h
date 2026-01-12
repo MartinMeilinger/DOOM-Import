@@ -20,7 +20,6 @@
 #include <fstream>
 
 #include "extractor.h"
-#include "geometry.h"
 #include "polygon_triangulation.h"
 #include "structuring.h"
 #include "textured_geometry.h"
@@ -37,8 +36,6 @@ namespace Debug {
         void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured) const;
 
         const Map_geom_data create_test_geometrical_data() const;
-
-        void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) const;
 
         const PT::Doubly_connected_edge_list_creation_helper create_test_edge_list_creation_helper() const;
 

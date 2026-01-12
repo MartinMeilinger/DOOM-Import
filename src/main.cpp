@@ -29,7 +29,6 @@
 #include "cmdline.h"
 #include "dataio.h"
 #include "extractor.h"
-#include "geometry.h"
 #include "structuring.h"
 #include "textures.h"
 
@@ -211,21 +210,6 @@ int main(int argc, char** argv) {
                  << " to file " << filename << "."
                  << " Found " << setw(4) << map_data[i].sidedefs.size() << " sidedefs"
                  << " and " << setw(3) << map_data[i].sectors.size() << " sectors." << endl;
-        }
-    }
-
-    if (cmdline.debug_output >= 1) {
-        cout << "DEBUG(1): Writing the untextured 3D geometry of the maps to files" << endl;
-    }
-    for (int i = 0; i < number_of_maps; i++) {
-        const Map_geom_3D map_geom_3D = make_3D(map_data[i]);
-        const fs::path filename = write_3D_map_to_file(map_geom_3D, out_folder);
-
-        if (cmdline.debug_output >= 3) {
-            cout << "DEBUG(3): Wrote " << setw(5) << map_geom_3D.get_all_vertices().size() << " vertices"
-                 << " and " << setw(5) << map_geom_3D.get_all_triangles().size() << " triangles"
-                 << " for map " << map_geom_3D.map_name
-                 << " to file " << filename << "." << endl;
         }
     }
 

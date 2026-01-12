@@ -30,7 +30,6 @@
 #include "cmdline.h"
 #include "debug_functions.h"
 #include "extractor.h"
-#include "geometry.h"
 #include "polygon_triangulation.h"
 #include "structuring.h"
 #include "textured_geometry.h"
@@ -350,20 +349,6 @@ const Map_geom_data Debug::Debug_functions::create_test_geometrical_data() const
     test_object.sectors.push_back(sector);
 
     return test_object;
-}
-
-/*
- * Prints all vertices and triangles of the Map_geom_3D object.
- */
-void Debug::Debug_functions::print_Map_geom_3D(const Map_geom_3D& map_geom_3D) const {
-    cout << endl << "vertices:" << endl;
-    for (auto vert : map_geom_3D.get_all_vertices()) {
-        cout << vert << endl;
-    }
-    cout << endl << "triangles:" << endl;
-    for (auto tri : map_geom_3D.get_all_triangles()) {
-        cout << tri << endl;
-    }
 }
 
 /*

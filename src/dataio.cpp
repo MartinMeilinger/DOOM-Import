@@ -28,7 +28,6 @@
 
 #include "dataio.h"
 #include "extractor.h"
-#include "geometry.h"
 #include "textured_geometry.h"
 
 using namespace std;
@@ -150,39 +149,7 @@ const fs::path write_2D_map_to_file(const Map_geom_data& map_geom_data,
 
 
 /*
- * Writes the 3D vertices and triangles for a map (without textures) into a new file in the '<out folder>/maps/3D' folder.
- *
- * The filename is the map name as an '.obj' file.
- * Returns the relative filename to the file.
- */
-const fs::path write_3D_map_to_file(const Map_geom_3D& map_geom_3D,
-                                    const fs::path& out_folder) {
-    const fs::path maps_3d_folder = out_folder / "maps" / "3D";
-    const fs::path file_name = maps_3d_folder / (map_geom_3D.map_name + ".obj");
-
-    fs::create_directories(maps_3d_folder);
-    ofstream out_file(file_name);
-
-    for (const glm::tvec3<int16_t>& vertex : map_geom_3D.get_all_vertices()) {
-        out_file << "v " << vertex.x << " " << vertex.y << " " << vertex.z << endl;
-    }
-    out_file << endl;
-
-    for (const glm::tvec3<int>& triangle : map_geom_3D.get_all_triangles()) {
-        // The vertex references from the 3D object are 0-based indices,
-        // while the .obj format expects 1-based indices.
-        // Therefore, all indices have to be incremented by 1.
-        out_file << "f " << (triangle.x + 1) << " " << (triangle.y + 1) << " " << (triangle.z + 1) << endl;
-    }
-    out_file << endl;
-
-    out_file.close();
-    return file_name;
-}
-
-
-/*
- * Writes the 3D vertices and triangles, along with their textures, into a new file in the '<out folder>/maps/textured' folder.
+ * Writes the 3D vertices and triangles, along with their textures, into a new file in the '<out folder>/maps/3D' folder.
  *
  * The filename is the map name as an '.obj' file and an accompanying '.mtl' file.
  * Returns this pair of filenames, first the '.obj' filename, then the '.mtl' filename.
@@ -190,7 +157,7 @@ const fs::path write_3D_map_to_file(const Map_geom_3D& map_geom_3D,
  * (member function of Textured_geometry, which is defined in textured_geometry.h)
  */
 const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file() const {
-    const fs::path maps_textured_folder = texture_generator.out_folder / "maps" / "textured";  // TODO: switch to '3D' after Map_geom_3D has been deleted
+    const fs::path maps_textured_folder = texture_generator.out_folder / "maps" / "3D";
     const fs::path file_name_obj = maps_textured_folder / (map_name + ".obj");
     const fs::path file_name_mtl = maps_textured_folder / (map_name + ".mtl");
 
