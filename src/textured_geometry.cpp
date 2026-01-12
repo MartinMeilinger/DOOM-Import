@@ -423,7 +423,7 @@ void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
  * For the middle part of the portals, use the appropriate overload of add_textured_portal(...).
  * For floors and ceilings, use add_textured_floor_or_ceiling(...).
  */
-void Textured_geometry::add_textured_wall(const string& texture_name, const vector<glm::tvec3<int16_t>>& vertices,
+void Textured_geometry::add_textured_wall(string texture_name, const vector<glm::tvec3<int16_t>>& vertices,
                                           const Peg_type& peg_type, int16_t pegged_at_height,
                                           int16_t horizontal_offset, int16_t vertical_offset,
                                           int16_t light_level) {
@@ -455,6 +455,12 @@ void Textured_geometry::add_textured_wall(const string& texture_name, const vect
 
 
     // textures
+    for (auto& c : texture_name) {
+        // apparently there is (at least) one instance where
+        // they accidentally wrote a texture name in lower case here
+        // (but not in the texture definition)
+        c = toupper(c);
+    }
     const fs::path filepath = texture_generator.location_assembled_textures /
             (texture_name
              + (cmdline.use_light_levels
