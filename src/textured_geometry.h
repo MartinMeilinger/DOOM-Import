@@ -89,7 +89,6 @@ private:
                                        int16_t light_level);
     // add_textured_portal (for one-way walls)
     // add_textured_portal (overload for both sides textured)
-    // + TODO test object
 public:
     Textured_geometry(const Texture_generator& texture_generator, const Map_geom_data& data_from_wad)
             : texture_generator(texture_generator), map_name(data_from_wad.map_name) {

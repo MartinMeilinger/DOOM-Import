@@ -150,25 +150,27 @@ void Debug::Debug_functions::check_what_lump_headers_are_there(const Lump_header
 /*
  * Returns a test Map_geom_data object.
  *
- * Only contains the values important for geometry
- * and ignores everything else, for example textures.
+ * The object contains geometry and textures.
+ * The textures reference DOOM 1 textures, which need to be created elsewhere.
  */
-const Map_geom_data Debug::Debug_functions::create_test_object() const {
+const Map_geom_data Debug::Debug_functions::create_test_geometrical_data() const {
     Map_geom_data test_object;
     test_object.map_name = "test-object";
 
-    test_object.vertices.push_back(glm::tvec2<int16_t>{1, 1});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{3, 1});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{3, 4});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{1, 4});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{3, 2});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{4, 2});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{4, 3});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{3, 3});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{4, 1});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{6, 1});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{6, 4});
-    test_object.vertices.push_back(glm::tvec2<int16_t>{4, 4});
+
+    test_object.vertices.push_back(glm::tvec2<int16_t>{ 50,  50});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{ 50, 200});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{150, 200});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{150, 150});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{150, 100});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{150,  50});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{200, 150});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{200, 100});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{200,  50});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{200, 200});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{300, 200});
+    test_object.vertices.push_back(glm::tvec2<int16_t>{300,  50});
+
 
     Linedef linedef;
     linedef.vertex1 = 0;
@@ -177,53 +179,53 @@ const Map_geom_data Debug::Debug_functions::create_test_object() const {
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
     linedef.vertex1 = 1;
-    linedef.vertex2 = 4;
-    linedef.sidedef_front = 1;
-    linedef.sidedef_back = -1;
-    test_object.linedefs.push_back(linedef);
-    linedef.vertex1 = 4;
-    linedef.vertex2 = 7;
-    linedef.sidedef_front = 2;
-    linedef.sidedef_back = 3;
-    test_object.linedefs.push_back(linedef);
-    linedef.vertex1 = 7;
     linedef.vertex2 = 2;
-    linedef.sidedef_front = 4;
+    linedef.sidedef_front = 1;
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
     linedef.vertex1 = 2;
     linedef.vertex2 = 3;
-    linedef.sidedef_front = 5;
+    linedef.sidedef_front = 2;
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
     linedef.vertex1 = 3;
+    linedef.vertex2 = 4;
+    linedef.sidedef_front = 3;
+    linedef.sidedef_back = 4;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 4;
+    linedef.vertex2 = 5;
+    linedef.sidedef_front = 5;
+    linedef.sidedef_back = -1;
+    test_object.linedefs.push_back(linedef);
+    linedef.vertex1 = 5;
     linedef.vertex2 = 0;
     linedef.sidedef_front = 6;
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
 
-    linedef.vertex1 = 4;
-    linedef.vertex2 = 5;
+    linedef.vertex1 = 3;
+    linedef.vertex2 = 6;
     linedef.sidedef_front = 7;
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
-    linedef.vertex1 = 5;
-    linedef.vertex2 = 6;
+    linedef.vertex1 = 6;
+    linedef.vertex2 = 7;
     linedef.sidedef_front = 8;
     linedef.sidedef_back = 9;
     test_object.linedefs.push_back(linedef);
-    linedef.vertex1 = 6;
-    linedef.vertex2 = 7;
+    linedef.vertex1 = 7;
+    linedef.vertex2 = 4;
     linedef.sidedef_front = 10;
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
 
-    linedef.vertex1 = 5;
-    linedef.vertex2 = 8;
+    linedef.vertex1 = 8;
+    linedef.vertex2 = 7;
     linedef.sidedef_front = 11;
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
-    linedef.vertex1 = 8;
+    linedef.vertex1 = 6;
     linedef.vertex2 = 9;
     linedef.sidedef_front = 12;
     linedef.sidedef_back = -1;
@@ -239,20 +241,21 @@ const Map_geom_data Debug::Debug_functions::create_test_object() const {
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
     linedef.vertex1 = 11;
-    linedef.vertex2 = 6;
+    linedef.vertex2 = 8;
     linedef.sidedef_front = 15;
     linedef.sidedef_back = -1;
     test_object.linedefs.push_back(linedef);
 
+
     Sidedef sidedef;
-    sidedef.sector = 0; // sidedefs 0-2
+    sidedef.sector = 0; // sidedefs 0-3
     test_object.sidedefs.push_back(sidedef);
     test_object.sidedefs.push_back(sidedef);
     test_object.sidedefs.push_back(sidedef);
-    sidedef.sector = 1; // sidedef 3
     test_object.sidedefs.push_back(sidedef);
-    sidedef.sector = 0; // sidedefs 4-6
+    sidedef.sector = 1; // sidedef 4
     test_object.sidedefs.push_back(sidedef);
+    sidedef.sector = 0; // sidedefs 5-6
     test_object.sidedefs.push_back(sidedef);
     test_object.sidedefs.push_back(sidedef);
     sidedef.sector = 1; // sidedefs 7-8
@@ -269,15 +272,81 @@ const Map_geom_data Debug::Debug_functions::create_test_object() const {
     test_object.sidedefs.push_back(sidedef);
     test_object.sidedefs.push_back(sidedef);
 
+
+    for (int sidedef_id = 0; sidedef_id < 16; sidedef_id++) {
+        test_object.sidedefs[sidedef_id].upper_texture = "-";
+        test_object.sidedefs[sidedef_id].lower_texture = "-";
+    }
+    test_object.sidedefs[3].middle_texture = "-";
+    test_object.sidedefs[4].middle_texture = "-";
+    test_object.sidedefs[9].middle_texture = "-";
+
+    test_object.sidedefs[0].middle_texture = "STONE3";
+    test_object.sidedefs[1].middle_texture = "STONE3";
+    test_object.sidedefs[2].middle_texture = "STONE3";
+    test_object.sidedefs[7].middle_texture = "STONE3";
+
+    test_object.sidedefs[6].middle_texture = "BROWN1";
+    test_object.sidedefs[5].middle_texture = "BROWN1";
+    test_object.sidedefs[10].middle_texture = "BROWN1";
+
+    test_object.sidedefs[3].upper_texture = "STONE3";
+    test_object.sidedefs[3].lower_texture = "STONE3";
+
+    test_object.sidedefs[8].middle_texture = "BIGDOOR6";
+
+    test_object.sidedefs[9].upper_texture = "STONE2";
+
+    for (int sidedef_id = 11; sidedef_id < 16; sidedef_id++) {
+        test_object.sidedefs[sidedef_id].middle_texture = "STONE2";
+    }
+
+
+    const int16_t bitmask_upper_unpegged = 0x0008;
+    const int16_t bitmask_lower_unpegged = 0x0010;
+
+    for (int linedef_id = 0; linedef_id < 14; linedef_id++) {
+        test_object.linedefs[linedef_id].flags = bitmask_lower_unpegged;
+    }
+    test_object.linedefs[3].flags = bitmask_upper_unpegged | bitmask_lower_unpegged;
+    test_object.linedefs[7].flags = 0;
+
+
+    for (int sidedef_id = 0; sidedef_id < 16; sidedef_id++) {
+        test_object.sidedefs[sidedef_id].vertical_offset = 0;
+        test_object.sidedefs[sidedef_id].horizontal_offset = 0;
+    }
+
+    test_object.sidedefs[3].vertical_offset = -150;
+    test_object.sidedefs[3].horizontal_offset = 50;
+
+    test_object.sidedefs[7].vertical_offset = -50;
+    test_object.sidedefs[7].horizontal_offset = 50;
+
+    test_object.sidedefs[9].vertical_offset = -50;
+    test_object.sidedefs[9].horizontal_offset = 50;
+
+    test_object.sidedefs[12].horizontal_offset = 100;
+
+
     Sector sector;
-    sector.floor_height = 0;
-    sector.ceiling_height = 3;
+    sector.floor_height =     0;
+    sector.ceiling_height = 150;
+    sector.floor_texture = "NUKAGE1";
+    sector.ceiling_texture = "FLAT4";
+    sector.light_level = 0;
     test_object.sectors.push_back(sector);
-    sector.floor_height = 1;
-    sector.ceiling_height = 2;
+    sector.floor_height =    50;
+    sector.ceiling_height = 100;
+    sector.floor_texture = "MFLR8_1";
+    sector.ceiling_texture = "FLAT8";
+    sector.light_level = 0;
     test_object.sectors.push_back(sector);
-    sector.floor_height = 1;
-    sector.ceiling_height = 3;
+    sector.floor_height =    50;
+    sector.ceiling_height = 150;
+    sector.floor_texture = "MFLR8_1";
+    sector.ceiling_texture = "FLAT20";
+    sector.light_level = 0;
     test_object.sectors.push_back(sector);
 
     return test_object;
@@ -787,69 +856,7 @@ void Debug::Debug_functions::render_colormap(const Colormap& colormap, const Pla
     img.write(out_file);
 }
 
-/*
- * Creates an example textured object for debugging.
- */
-/* TODO
-const Textured_geometry Debug::Debug_functions::create_test_textured_geometry(ifstream& wad_file,
-                                                                              const Lump_headers_structured& lump_headers_structured,
-                                                                              const fs::path& out_folder) const {
-    const Texture_generator texture_generator(wad_file, lump_headers_structured, out_folder);
-    Textured_geometry textured_geometry(texture_generator, "textured-test-object");
 
-    // TODO proper test object with floors, ceilings, portals and generally more stuff
-
-    // full walls
-    textured_geometry.add_textured_wall("STONE2",
-                                        {glm::tvec3<int16_t>{  0,   0, 128},
-                                         glm::tvec3<int16_t>{  0,   0,   0},
-                                         glm::tvec3<int16_t>{128,   0,   0},
-                                         glm::tvec3<int16_t>{128,   0, 128}},
-                                        0,
-                                        Textured_geometry::Peg_type::BOTTOM_UP,
-                                        0, 0, 0);
-    textured_geometry.add_textured_wall("STONE2",
-                                        {glm::tvec3<int16_t>{128,   0, 138},
-                                         glm::tvec3<int16_t>{128,   0,  10},
-                                         glm::tvec3<int16_t>{256,   0,  10},
-                                         glm::tvec3<int16_t>{256,   0, 138}},
-                                        10,
-                                        Textured_geometry::Peg_type::BOTTOM_UP,
-                                        0, -10, 0);  // TODO: are offsets inverted?
-
-    // floors and ceilings
-    textured_geometry.add_textured_floor_or_ceiling("FLAT8",
-                                                    {glm::tvec3<glm::tvec3<int16_t>>{
-                                                        glm::tvec3<int16_t>{  0,   0,   0},
-                                                        glm::tvec3<int16_t>{128,   0,   0},
-                                                        glm::tvec3<int16_t>{100, 100,   0}},
-                                                     glm::tvec3<glm::tvec3<int16_t>>{
-                                                        glm::tvec3<int16_t>{100, 100,  10},
-                                                        glm::tvec3<int16_t>{128,   0,  10},
-                                                        glm::tvec3<int16_t>{256, 100,  10}},
-                                                     glm::tvec3<glm::tvec3<int16_t>>{
-                                                        glm::tvec3<int16_t>{256, 100,  10},
-                                                        glm::tvec3<int16_t>{128,   0,  10},
-                                                        glm::tvec3<int16_t>{256,   0,  10}},
-                                                     glm::tvec3<glm::tvec3<int16_t>>{
-                                                        glm::tvec3<int16_t>{100, 100, 138},
-                                                        glm::tvec3<int16_t>{128,   0, 138},
-                                                        glm::tvec3<int16_t>{256, 100, 138}},
-                                                     glm::tvec3<glm::tvec3<int16_t>>{
-                                                        glm::tvec3<int16_t>{256, 100, 138},
-                                                        glm::tvec3<int16_t>{128,   0, 138},
-                                                        glm::tvec3<int16_t>{256,   0, 138}}},
-                                                    0);
-    textured_geometry.add_textured_floor_or_ceiling("FLAT20",
-                                                    {glm::tvec3<glm::tvec3<int16_t>>{
-                                                        glm::tvec3<int16_t>{  0,   0, 138},
-                                                        glm::tvec3<int16_t>{128,   0, 138},
-                                                        glm::tvec3<int16_t>{100, 100, 138}}},
-                                                    0);
-
-    return textured_geometry;
-}
-*/
 
 
 

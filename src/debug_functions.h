@@ -36,7 +36,7 @@ namespace Debug {
     public:
         void check_what_lump_headers_are_there(const Lump_headers_structured& lump_headers_structured) const;
 
-        const Map_geom_data create_test_object() const;
+        const Map_geom_data create_test_geometrical_data() const;
 
         void print_Map_geom_3D(const Map_geom_3D& map_geom_3D) const;
 
@@ -53,8 +53,6 @@ namespace Debug {
         void print_colormaps(const Colormap& colormap, int num_columns = 17) const;
 
         void render_colormap(const Colormap& colormap, const Playpal& playpal, const fs::path& out_folder) const;
-
-        //const Textured_geometry create_test_textured_geometry(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder) const;
     };
 }
 
