@@ -333,19 +333,19 @@ const Map_geom_data Debug::Debug_functions::create_test_geometrical_data() const
     sector.ceiling_height = 150;
     sector.floor_texture = "NUKAGE1";
     sector.ceiling_texture = "FLAT4";
-    sector.light_level = 0;
+    sector.light_level = 255;
     test_object.sectors.push_back(sector);
     sector.floor_height =    50;
     sector.ceiling_height = 100;
     sector.floor_texture = "MFLR8_1";
     sector.ceiling_texture = "FLAT8";
-    sector.light_level = 0;
+    sector.light_level = 255;
     test_object.sectors.push_back(sector);
     sector.floor_height =    50;
     sector.ceiling_height = 150;
     sector.floor_texture = "MFLR8_1";
     sector.ceiling_texture = "FLAT20";
-    sector.light_level = 0;
+    sector.light_level = 255;
     test_object.sectors.push_back(sector);
 
     return test_object;

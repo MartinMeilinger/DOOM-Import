@@ -78,6 +78,8 @@ private:
     int get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex);
     int get_or_create_id_for_texture_vertex(const glm::tvec2<float>& texture_vertex);
 
+    int convert_light_level_to_colormap_index(int16_t light_level) const;
+
     void extract_to_3D(const Map_geom_data& data_from_wad);
     void add_textured_wall(string texture_name, const vector<glm::tvec3<int16_t>>& vertices,
                            const Peg_type& peg_type, int16_t pegged_at_height,

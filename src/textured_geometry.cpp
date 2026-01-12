@@ -69,6 +69,50 @@ int Textured_geometry::get_or_create_id_for_texture_vertex(const glm::tvec2<floa
     return std::distance(texture_vertices.begin(), it);
 }
 
+/*
+ * Converts the light level of a sector (0--255, darkest to brightest)
+ * to the index on the COLORMAP (0--31, brightest to darkest [sic!]).
+ *
+ * Technically, DOOM's sector light levels use 2 Bytes,
+ * but DOOM stays inside the range of 0--255.
+ *
+ * When calculating what color to show,
+ * the light level is divided by 16 (integer division),
+ * resulting in a range of 0--15.
+ * Certain lighting modifications are then added,
+ * like active gunfire (not part of this project),
+ * but the range is clamped back to 0--15 afterwards.
+ * As I understand it, this is then inverted
+ * and darkened based on the distance to the player,
+ * so that in the end, the range is 0--31,
+ * brightest to darkest.
+ * This is then used as an index for the COLORMAP.
+ * Since this project does not have a "player",
+ * there is no darkening based on player distance and
+ * the range of indices returned by this function is 0--15.
+ *
+ * Note: I chose not to implement DOOM's "fake contrast".
+ * In DOOM, walls that are parallel to the y axis are darkened by one index
+ * (a.k.a by a light level of 16), whereas walls that are parallel
+ * to the x axis are brightened by one index.
+ * All other walls are unmodified by this.
+ * The purpose of this "fake contrast" is to make the geometry
+ * look less flat, despite only using ambient lighting.
+ */
+int Textured_geometry::convert_light_level_to_colormap_index(int16_t light_level) const{
+    int colormap_index = light_level / 16;
+    if (colormap_index < 0) {
+        // this case shouldn't actually happen
+        colormap_index = 0;
+    }
+    else if (colormap_index >= 16) {
+        colormap_index = 15;
+    }
+
+    // invert, see explanation above
+    return (15 - colormap_index);
+}
+
 
 //         map<map name, sidedef IDs>
 const map<string, vector<int>> Textured_geometry::bugged_sidedefs{
@@ -474,10 +518,11 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
         // (but not in the texture definition)
         c = toupper(c);
     }
+    const int colormap_index = convert_light_level_to_colormap_index(light_level);
     const fs::path filepath = texture_generator.location_assembled_textures /
             (texture_name
              + (cmdline.use_light_levels
-                    ? "_colormap-" + to_string(light_level)
+                    ? "_colormap-" + to_string(colormap_index)
                     : "")
              + ".png");
     const png::image<png::rgba_pixel> texture(filepath);
@@ -566,10 +611,11 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
 
 
     // textures
+    const int colormap_index = convert_light_level_to_colormap_index(light_level);
     const fs::path filepath = texture_generator.location_flats /
             (texture_name
              + (cmdline.use_light_levels
-                    ? "_colormap-" + to_string(light_level)
+                    ? "_colormap-" + to_string(colormap_index)
                     : "")
              + ".png");
     // floor/ceiling textures are always 64x64 pixels and aligned on a 64x64 grid
