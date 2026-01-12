@@ -30,6 +30,7 @@
 #include "dataio.h"
 #include "extractor.h"
 #include "structuring.h"
+#include "textured_geometry.h"
 #include "textures.h"
 
 #define DEBUG_FUNCTIONS
@@ -42,7 +43,7 @@ using namespace std;
 namespace fs = std::filesystem;
 
 
-static const string argp_program_version_string = string("DOOM Import Version 1.3-dev\n")
+static const string argp_program_version_string = string("DOOM Import Version 1.4-dev\n")
                                             + "Copyright (C) 2026 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
@@ -215,9 +216,16 @@ int main(int argc, char** argv) {
 
     const Texture_generator texture_generator(wad_file, lump_headers_structured, out_folder);
     if (cmdline.debug_output >= 1) {
-        // cout << "DEBUG(1): Writing the textured 3D geometry of the maps to files" << endl;
+        cout << "DEBUG(1): Writing the textured 3D geometry of the maps to files" << endl;
     }
-    // for (int i = 0; i < number_of_maps; i++) {}
+    for (int i = 0; i < number_of_maps; i++) {
+        const Textured_geometry textured_geometry(texture_generator, map_data[i]);
+        const auto [filename_obj, filename_mtl] = textured_geometry.write_textured_3D_map_to_file();
+
+        if (cmdline.debug_output >= 3) {
+            textured_geometry.print_debug_info(filename_obj, filename_mtl);
+        }
+    }
 
     wad_file.close();
     if (cmdline.debug_output >= 1) {
