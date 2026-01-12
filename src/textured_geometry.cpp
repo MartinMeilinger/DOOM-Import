@@ -21,6 +21,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <glm/glm.hpp>
+#include <iomanip>
+#include <iostream>
 #include <map>
 #include <png++/png.hpp>
 #include <stdexcept>
@@ -599,6 +601,17 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
 }
 
 
+/*
+ * Prints the debug info for this object,
+ * which is assumed to just have been written to the files given in the parameters.
+ */
+void Textured_geometry::print_debug_info(const fs::path& filename_obj, const fs::path& filename_mtl) const {
+    cout << "DEBUG(3): Wrote " << setw(4) << geometry_vertices.size() << " vertices"
+         << ", " << setw(4) << texture_vertices.size() << " texture vertices"
+         << " and " << setw(4) << texture_triangles.size() << " textured triangles"
+         << " for map " << map_name << "\n";
+    cout << "DEBUG(3):\t to files " << filename_obj << " and " << filename_mtl << "." << endl;
+}
 
 
 
