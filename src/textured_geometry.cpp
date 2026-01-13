@@ -460,33 +460,39 @@ void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
 
 
 /*
- * Adds a rectangular (outer) wall section together with its texture and texture placement.
+ * Adds a rectangular wall section together with its textures and texture placement.
  *
- * The texture name is DOOM's name for that texture and up to 8 characters long.
- * It MUST NOT be empty or the "no texture" name (which is "-").
+ * The texture names are DOOM's names for the textures and up to 8 characters long.
+ * They MUST NOT be empty or the "no texture" name (which is "-").
+ * If the back side is transparent, the back texture should be called "TRANSPARENT".
  * The vertices are already in 3D. Exactly 4 VERTICES have to be supplied in COUNTER-CLOCKWISE order
- * with the FIRST VERTEX in the UPPER LEFT corner when looking at the wall.
+ * with the FIRST VERTEX in the UPPER LEFT corner when looking at the front side of the wall.
  * (Therefore the order is: upper left -> lower left -> lower right -> upper right.)
- * The pegging type defines whether the texture is pegged at the top and goes downwards
- * or pegged at the bottom and goes upwards.
- * The pegging height is the height that the texture is pegged at (before offsets).
- * The offsets are the horizontal and vertical offset of the texture (in Pixels), relative to its pegging position.
- * The light level is the light level of the sector the wall is in.
- * It is only used if cmdline.use_light_levels is true.
+ * The pegging type defines whether the textures are pegged at the top and go downwards
+ * or pegged at the bottom and go upwards.
+ * The pegging height is the height that the textures are pegged at (before offsets).
+ * The offsets are the horizontal and vertical offsets of the textures (in Pixels), relative to their pegging position.
+ * The light levels are the light level of the sector the respective wall side is in.
+ * They are only used if cmdline.use_light_levels is true.
  *
- * This function is only for walls that are either full-height walls that the player can't walk through (one-sided linedefs)
- * or for the walls that are above and below portals (two-sided linedefs) and connect ceilings or floors of different heights,
- * but explicitly NOT for the portals themselves.
- * For the middle part of the portals, use the appropriate overload of add_textured_portal(...).
+ * This function is only for walls.
  * For floors and ceilings, use add_textured_floor_or_ceiling(...).
+ *
+ * Convenience overloads for this function exist for one-sided walls
+ * and walls that have the same texture on both sides.
  */
-void Textured_geometry::add_textured_wall(string texture_name, const vector<glm::tvec3<int16_t>>& vertices,
+void Textured_geometry::add_textured_wall(string texture_name_front, string texture_name_back,
+                                          const vector<glm::tvec3<int16_t>>& vertices,
                                           const Peg_type& peg_type, int16_t pegged_at_height,
-                                          int16_t horizontal_offset, int16_t vertical_offset,
-                                          int16_t light_level) {
+                                          int16_t horizontal_offset_front, int16_t vertical_offset_front,
+                                          int16_t horizontal_offset_back, int16_t vertical_offset_back,
+                                          int16_t light_level_front, int16_t light_level_back) {
     // asserts:
-    // - texture name not empty and not "-"
-    assert(texture_name.compare("") != 0 && texture_name.compare("-") != 0 && "The texture name for a textured wall can't be empty and can't be the empty texture!");
+    // - texture names not empty and not "-"
+    assert(texture_name_front.compare("") != 0 && texture_name_front.compare("-") != 0 && "The texture name for a textured wall can't be empty and can't be the empty texture!");
+    assert(texture_name_back.compare("") != 0 && texture_name_back.compare("-") != 0 && "The texture name for a textured wall can't be empty and can't be the empty texture!");
+    // - only the back texture can be transparent
+    assert(texture_name_front.compare("TRANSPARENT") != 0 && "The front texture for a textured wall can't be transparent!");
     // - exactly 4 vertices
     assert(vertices.size() == 4 && "A wall should be rectangular and have 4 vertices!");
     // - vertices seem to be in the right order
@@ -511,70 +517,123 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
     geometry_triangles.emplace_back(geom_vertex_ids[2], geom_vertex_ids[1], geom_vertex_ids[0]);
 
 
+    // see if the front and back side of wall have the same texture and stuff
+    const bool back_equals_front =    texture_name_front.compare(texture_name_back) == 0
+                                   && horizontal_offset_front == horizontal_offset_back
+                                   && vertical_offset_front == vertical_offset_back
+                                   && light_level_front == light_level_back;
+
+
     // textures
-    for (auto& c : texture_name) {
+    for (auto& c : texture_name_front) {
         // apparently there is (at least) one instance where
         // they accidentally wrote a texture name in lower case here
         // (but not in the texture definition)
         c = toupper(c);
     }
-    const int colormap_index = convert_light_level_to_colormap_index(light_level);
-    const fs::path filepath = texture_generator.location_assembled_textures /
-            (texture_name
+    const int colormap_index_front = convert_light_level_to_colormap_index(light_level_front);
+    const fs::path filepath_front = texture_generator.location_assembled_textures /
+            (texture_name_front
              + (cmdline.use_light_levels
-                    ? "_colormap-" + to_string(colormap_index)
+                    ? "_colormap-" + to_string(colormap_index_front)
                     : "")
              + ".png");
-    const png::image<png::rgba_pixel> texture(filepath);
-    const int texture_width_in_pixels = texture.get_width();
-    const int texture_height_in_pixels = texture.get_height();
+    const png::image<png::rgba_pixel> texture_front(filepath_front);
+    const int texture_width_in_pixels_front = texture_front.get_width();
+    const int texture_height_in_pixels_front = texture_front.get_height();
     const float wall_width_in_pixels = sqrt(pow(vertices[0].x - vertices[3].x, 2) + pow(vertices[0].y - vertices[3].y, 2));  // Pythagorean Theorem
     const int wall_height_in_pixels = vertices[0].z - vertices[1].z;
     const int relative_peg_height_above_bottom_of_wall = pegged_at_height - vertices[1].z;  // is 0 if pegged at bottom
 
-    const float relative_texture_coord_left = (1.0f * (horizontal_offset)) / texture_width_in_pixels;
-    const float relative_texture_coord_right = (1.0f * (wall_width_in_pixels + horizontal_offset)) / texture_width_in_pixels;
-    const float relative_texture_coord_top =
-                    (1.0f * ((peg_type == Peg_type::TOP_DOWN ? texture_height_in_pixels : 0)
+    const float relative_texture_coord_left_front = (1.0f * (horizontal_offset_front)) / texture_width_in_pixels_front;
+    const float relative_texture_coord_right_front = (1.0f * (wall_width_in_pixels + horizontal_offset_front)) / texture_width_in_pixels_front;
+    const float relative_texture_coord_top_front =
+                    (1.0f * ((peg_type == Peg_type::TOP_DOWN ? texture_height_in_pixels_front : 0)
                              - relative_peg_height_above_bottom_of_wall
-                             - vertical_offset
+                             - vertical_offset_front
                              + wall_height_in_pixels))
-                    / texture_height_in_pixels;
-    const float relative_texture_coord_bottom =
-                    (1.0f * ((peg_type == Peg_type::TOP_DOWN ? texture_height_in_pixels : 0)
+                    / texture_height_in_pixels_front;
+    const float relative_texture_coord_bottom_front =
+                    (1.0f * ((peg_type == Peg_type::TOP_DOWN ? texture_height_in_pixels_front : 0)
                              - relative_peg_height_above_bottom_of_wall
-                             - vertical_offset))
-                    / texture_height_in_pixels;
+                             - vertical_offset_front))
+                    / texture_height_in_pixels_front;
 
-    vector<int> texture_vertex_ids;
-    texture_vertex_ids.reserve(4);
-    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_left,
-                                                                         relative_texture_coord_top}));
-    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_left,
-                                                                         relative_texture_coord_bottom}));
-    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_right,
-                                                                         relative_texture_coord_bottom}));
-    texture_vertex_ids.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_right,
-                                                                         relative_texture_coord_top}));
+    vector<int> texture_vertex_ids_front;
+    texture_vertex_ids_front.reserve(4);
+    texture_vertex_ids_front.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_left_front,
+                                                                               relative_texture_coord_top_front}));
+    texture_vertex_ids_front.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_left_front,
+                                                                               relative_texture_coord_bottom_front}));
+    texture_vertex_ids_front.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_right_front,
+                                                                               relative_texture_coord_bottom_front}));
+    texture_vertex_ids_front.emplace_back(get_or_create_id_for_texture_vertex({relative_texture_coord_right_front,
+                                                                               relative_texture_coord_top_front}));
 
     // front triangles
-    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
-                                                    texture_vertex_ids[1],
-                                                    texture_vertex_ids[2]},
-                                   filepath);
-    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
-                                                    texture_vertex_ids[3],
-                                                    texture_vertex_ids[0]},
-                                   filepath);
-    // back triangles
-    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
-                                                    texture_vertex_ids[3],
-                                                    texture_vertex_ids[2]},
-                                   filepath);
-    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
-                                                    texture_vertex_ids[1],
-                                                    texture_vertex_ids[0]},
-                                   filepath);
+    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids_front[0],
+                                                    texture_vertex_ids_front[1],
+                                                    texture_vertex_ids_front[2]},
+                                   filepath_front);
+    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids_front[2],
+                                                    texture_vertex_ids_front[3],
+                                                    texture_vertex_ids_front[0]},
+                                   filepath_front);
+    if (back_equals_front) {
+        // back triangles, if they match the texture from front
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids_front[0],
+                                                        texture_vertex_ids_front[3],
+                                                        texture_vertex_ids_front[2]},
+                                       filepath_front);
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids_front[2],
+                                                        texture_vertex_ids_front[1],
+                                                        texture_vertex_ids_front[0]},
+                                       filepath_front);
+    }
+    else if (texture_name_back.compare("TRANSPARENT") == 0) {
+        // transparent back side
+        // TODO
+        cout << "this shouldn't be triggered yet (1)" << endl;
+    }
+    else {
+        // different texture on back side
+        // TODO
+        cout << "this shouldn't be triggered yet (2)" << endl;
+    }
+}
+
+/*
+ * Convenience overload for one-way walls (transparent from one side).
+ * See overloaded function for parameter details.
+ * (I know, technically it's no overload, because it has a different name.)
+ */
+void Textured_geometry::add_textured_one_way_wall(const string& texture_name_front,
+                                                  const vector<glm::tvec3<int16_t>>& vertices,
+                                                  const Peg_type& peg_type, int16_t pegged_at_height,
+                                                  int16_t horizontal_offset, int16_t vertical_offset,
+                                                  int16_t light_level) {
+    add_textured_wall(texture_name_front, "TRANSPARENT",
+                      vertices, peg_type, pegged_at_height,
+                      horizontal_offset, vertical_offset,
+                      horizontal_offset, vertical_offset,
+                      light_level, light_level);
+}
+
+/*
+ * Convenience overload for walls with the same texture on both sides.
+ * This is the function that's used for the vast majority of walls.
+ * See overloaded function for parameter details.
+ */
+void Textured_geometry::add_textured_wall(const string& texture_name_both_sides,
+                                          const vector<glm::tvec3<int16_t>>& vertices,
+                                          const Peg_type& peg_type, int16_t pegged_at_height,
+                                          int16_t horizontal_offset, int16_t vertical_offset,
+                                          int16_t light_level) {
+    add_textured_wall(texture_name_both_sides, texture_name_both_sides,
+                      vertices, peg_type, pegged_at_height,
+                      horizontal_offset, vertical_offset,
+                      horizontal_offset, vertical_offset,
+                      light_level, light_level);
 }
 
 /*

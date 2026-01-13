@@ -68,7 +68,7 @@ public:
               location_patches(out_folder / "textures" / "patches"),
               location_flats(out_folder / "textures" / "flats"),
               location_assembled_textures(out_folder / "textures" / "assembled_textures"),
-              location_transparent_texture_file(location_assembled_textures / "transparent.png") {
+              location_transparent_texture_file(location_assembled_textures / "TRANSPARENT.png") {
         fs::create_directories(location_patches);
         fs::create_directories(location_flats);
         fs::create_directories(location_assembled_textures);
