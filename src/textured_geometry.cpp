@@ -375,13 +375,38 @@ void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
             else if (   (texture_name_right.compare("") != 0 && texture_name_right.compare("-") != 0)
                      && (texture_name_left.compare("") != 0  && texture_name_left.compare("-") != 0)) {
                 // both sides have a texture to display
-                // -> wall with (potentially) different textures on each side
+                // -> "wall" with (potentially) different textures on each side
                 // TODO
             }
             else {
                 // exactly one side has a texture to display
                 // -> one-way wall
-                // TODO
+                const bool using_front_sidedef = texture_name_right.compare("") != 0 && texture_name_right.compare("-") != 0;
+                const int16_t current_sidedef = using_front_sidedef ? linedef.sidedef_front : linedef.sidedef_back;
+
+                const glm::tvec2<int16_t>& vertex_left = using_front_sidedef ? vertex1 : vertex2;
+                const glm::tvec2<int16_t>& vertex_right = using_front_sidedef ? vertex2 : vertex1;
+                const string& texture_name = using_front_sidedef ? texture_name_right : texture_name_left;
+
+                const Peg_type peg_type = (bitmask_lower_unpegged & linedef.flags) // if lower unpegged is set
+                                ? Peg_type::BOTTOM_UP
+                                : Peg_type::TOP_DOWN;
+                const int16_t pegged_at_height = (peg_type == Peg_type::BOTTOM_UP)
+                                ? higher_floor_height
+                                : lower_ceiling_height;
+                const int16_t horizontal_offset = data_from_wad.sidedefs[current_sidedef].horizontal_offset;
+                const int16_t vertical_offset = data_from_wad.sidedefs[current_sidedef].vertical_offset;
+                const int16_t light_level = using_front_sidedef
+                                ? data_from_wad.sectors[sector_id_right].light_level
+                                : data_from_wad.sectors[sector_id_left].light_level;
+
+                add_textured_one_way_wall(texture_name,
+                                          {glm::tvec3<int16_t> {vertex_left.x, vertex_left.y, lower_ceiling_height},
+                                           glm::tvec3<int16_t> {vertex_left.x, vertex_left.y, higher_floor_height},
+                                           glm::tvec3<int16_t> {vertex_right.x, vertex_right.y, higher_floor_height},
+                                           glm::tvec3<int16_t> {vertex_right.x, vertex_right.y, lower_ceiling_height}},
+                                          peg_type, pegged_at_height,
+                                          horizontal_offset, vertical_offset, light_level);
             }
         }
     }
@@ -592,13 +617,27 @@ void Textured_geometry::add_textured_wall(string texture_name_front, string text
     }
     else if (texture_name_back.compare("TRANSPARENT") == 0) {
         // transparent back side
-        // TODO
-        cout << "this shouldn't be triggered yet (1)" << endl;
+        vector<int> texture_vertex_ids_transparent;
+        texture_vertex_ids_transparent.reserve(4);
+        texture_vertex_ids_transparent.emplace_back(get_or_create_id_for_texture_vertex({0, 1}));
+        texture_vertex_ids_transparent.emplace_back(get_or_create_id_for_texture_vertex({0, 0}));
+        texture_vertex_ids_transparent.emplace_back(get_or_create_id_for_texture_vertex({1, 0}));
+        texture_vertex_ids_transparent.emplace_back(get_or_create_id_for_texture_vertex({1, 1}));
+
+        // back triangles if the back is transparent
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids_transparent[0],
+                                                        texture_vertex_ids_transparent[3],
+                                                        texture_vertex_ids_transparent[2]},
+                                       texture_generator.location_transparent_texture_file);
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids_transparent[2],
+                                                        texture_vertex_ids_transparent[1],
+                                                        texture_vertex_ids_transparent[0]},
+                                       texture_generator.location_transparent_texture_file);
     }
     else {
         // different texture on back side
         // TODO
-        cout << "this shouldn't be triggered yet (2)" << endl;
+        cout << "this shouldn't be triggered yet" << endl;
     }
 }
 
