@@ -373,7 +373,50 @@ void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
             // e.g. because of being a one-way wall
             const string& texture_name_right = data_from_wad.sidedefs[linedef.sidedef_front].middle_texture;
             const string& texture_name_left = data_from_wad.sidedefs[linedef.sidedef_back].middle_texture;
-            // TODO: draw one-way walls and two-way textured portals
+
+            if (texture_name_right.compare("") != 0 && texture_name_right.compare("-") != 0) {
+                const Peg_type peg_type = (bitmask_lower_unpegged & linedef.flags) // if lower unpegged is set
+                                ? Peg_type::BOTTOM_UP
+                                : Peg_type::TOP_DOWN;
+                const int16_t pegged_at_height = (peg_type == Peg_type::BOTTOM_UP)
+                                ? higher_floor_height
+                                : lower_ceiling_height;
+                const int16_t horizontal_offset = data_from_wad.sidedefs[linedef.sidedef_front].horizontal_offset;
+                const int16_t vertical_offset = data_from_wad.sidedefs[linedef.sidedef_front].vertical_offset;
+                const int16_t light_level = data_from_wad.sectors[sector_id_right].light_level;
+                const bool generate_backface = false;
+
+                add_textured_wall(texture_name_right,
+                                  {glm::tvec3<int16_t> {vertex1.x, vertex1.y, lower_ceiling_height},
+                                   glm::tvec3<int16_t> {vertex1.x, vertex1.y, higher_floor_height},
+                                   glm::tvec3<int16_t> {vertex2.x, vertex2.y, higher_floor_height},
+                                   glm::tvec3<int16_t> {vertex2.x, vertex2.y, lower_ceiling_height}},
+                                  peg_type, pegged_at_height,
+                                  horizontal_offset, vertical_offset,
+                                  light_level, generate_backface);
+            }
+
+            if (texture_name_left.compare("") != 0 && texture_name_left.compare("-") != 0) {
+                const Peg_type peg_type = (bitmask_lower_unpegged & linedef.flags) // if lower unpegged is set
+                                ? Peg_type::BOTTOM_UP
+                                : Peg_type::TOP_DOWN;
+                const int16_t pegged_at_height = (peg_type == Peg_type::BOTTOM_UP)
+                                ? higher_floor_height
+                                : lower_ceiling_height;
+                const int16_t horizontal_offset = data_from_wad.sidedefs[linedef.sidedef_back].horizontal_offset;
+                const int16_t vertical_offset = data_from_wad.sidedefs[linedef.sidedef_back].vertical_offset;
+                const int16_t light_level = data_from_wad.sectors[sector_id_left].light_level;
+                const bool generate_backface = false;
+
+                add_textured_wall(texture_name_left,
+                                  {glm::tvec3<int16_t> {vertex2.x, vertex2.y, lower_ceiling_height},
+                                   glm::tvec3<int16_t> {vertex2.x, vertex2.y, higher_floor_height},
+                                   glm::tvec3<int16_t> {vertex1.x, vertex1.y, higher_floor_height},
+                                   glm::tvec3<int16_t> {vertex1.x, vertex1.y, lower_ceiling_height}},
+                                  peg_type, pegged_at_height,
+                                  horizontal_offset, vertical_offset,
+                                  light_level, generate_backface);
+            }
         }
     }
 
