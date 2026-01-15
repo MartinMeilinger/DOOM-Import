@@ -508,8 +508,16 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
          * would lead to being able to see *inside* other sectors in other areas of the map,
          * even if they're not open to the sky.
          */
-        geometry_triangles.emplace_back(geom_vertex_ids[0], geom_vertex_ids[3], geom_vertex_ids[2]);
-        geometry_triangles.emplace_back(geom_vertex_ids[2], geom_vertex_ids[1], geom_vertex_ids[0]);
+        /*
+         * Blender on Windows seems to have problems if the same three vertices form two triangles,
+         * one Frontface and one Backface. (For some reason this problem didn't occur to me on Linux.)
+         * The problem is that Blender only displays one of the two triangles,
+         * which leads to a mess of geometry that becomes see-trough basically every other triangle.
+         * As a workaround, I "rotate" the triangles here by one vertex to make Blender
+         * display both the Frontface and the Backface triangles.
+         */
+        geometry_triangles.emplace_back(geom_vertex_ids[3], geom_vertex_ids[2], geom_vertex_ids[1]);
+        geometry_triangles.emplace_back(geom_vertex_ids[1], geom_vertex_ids[0], geom_vertex_ids[3]);
     }
 
 
@@ -571,13 +579,13 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
     if (generate_backface) {
         // back triangles
         // (also see notes for Backface triangles further up)
-        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
-                                                        texture_vertex_ids[3],
-                                                        texture_vertex_ids[2]},
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[3],
+                                                        texture_vertex_ids[2],
+                                                        texture_vertex_ids[1]},
                                        filepath);
-        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
-                                                        texture_vertex_ids[1],
-                                                        texture_vertex_ids[0]},
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[1],
+                                                        texture_vertex_ids[0],
+                                                        texture_vertex_ids[3]},
                                        filepath);
     }
 }
@@ -613,14 +621,31 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
      * even if they're not open to the sky.
      */
     for (const glm::tvec3<glm::tvec3<int16_t>>& triangle : triangles) {
-        // vertex IDs
-        const int id0 = get_or_create_id_for_vertex(triangle.x);
-        const int id1 = get_or_create_id_for_vertex(triangle.y);
-        const int id2 = get_or_create_id_for_vertex(triangle.z);
+        // front vertex IDs
+        const int id_front_0 = get_or_create_id_for_vertex(triangle.x);
+        const int id_front_1 = get_or_create_id_for_vertex(triangle.y);
+        const int id_front_2 = get_or_create_id_for_vertex(triangle.z);
         // front triangle
-        geometry_triangles.emplace_back(id0, id1, id2);
+        geometry_triangles.emplace_back(id_front_0, id_front_1, id_front_2);
+        /*
+         * Blender on Windows seems to have problems if the same three vertices form two triangles,
+         * one Frontface and one Backface. (For some reason this problem didn't occur to me on Linux.)
+         * The problem is that Blender only displays one of the two triangles,
+         * which leads to a mess of geometry that becomes see-trough basically every other triangle.
+         * Since I only have three vertices here (not four), I can't use the same trick I did with the walls.
+         * Therefore, I add extra vertices that are identical to the actual vertices, but have a different ID,
+         * and use those for the Backfaces.
+         * Yes, this adds a lot of extra vertices, but I have no better idea. :(
+         */
+        // back vertex IDs
+        const int id_back_0 = geometry_vertices.size();
+        geometry_vertices.push_back(triangle.x);
+        const int id_back_1 = geometry_vertices.size();
+        geometry_vertices.push_back(triangle.y);
+        const int id_back_2 = geometry_vertices.size();
+        geometry_vertices.push_back(triangle.z);
         // back triangle
-        geometry_triangles.emplace_back(id2, id1, id0);
+        geometry_triangles.emplace_back(id_back_2, id_back_1, id_back_0);
     }
 
 
