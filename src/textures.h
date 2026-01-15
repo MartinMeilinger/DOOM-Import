@@ -56,8 +56,6 @@ public:
     const fs::path location_flats;
     // the folder where the assembled textures (made up of patches) are generated in
     const fs::path location_assembled_textures;
-    // the transparent texture file
-    const fs::path location_transparent_texture_file;
 
     Texture_generator(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
             : wad_file(wad_file),
@@ -67,8 +65,7 @@ public:
               out_folder(out_folder),
               location_patches(out_folder / "textures" / "patches"),
               location_flats(out_folder / "textures" / "flats"),
-              location_assembled_textures(out_folder / "textures" / "assembled_textures"),
-              location_transparent_texture_file(location_assembled_textures / "TRANSPARENT.png") {
+              location_assembled_textures(out_folder / "textures" / "assembled_textures") {
         fs::create_directories(location_patches);
         fs::create_directories(location_flats);
         fs::create_directories(location_assembled_textures);
