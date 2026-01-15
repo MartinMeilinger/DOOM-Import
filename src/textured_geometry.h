@@ -81,28 +81,10 @@ private:
     int convert_light_level_to_colormap_index(int16_t light_level) const;
 
     void extract_to_3D(const Map_geom_data& data_from_wad);
-
-    // TODO-ish: this parameter mess could probably be improved
-    // implementation of adding walls
-    void add_textured_wall(string texture_name_front, string texture_name_back,
-                           const vector<glm::tvec3<int16_t>>& vertices,
-                           const Peg_type& peg_type, int16_t pegged_at_height,
-                           int16_t horizontal_offset_front, int16_t vertical_offset_front,
-                           int16_t horizontal_offset_back, int16_t vertical_offset_back,
-                           int16_t light_level_front, int16_t light_level_back);
-    // overload for one-way walls (transparent from one side)
-    void add_textured_one_way_wall(const string& texture_name_front,
-                                   const vector<glm::tvec3<int16_t>>& vertices,
-                                   const Peg_type& peg_type, int16_t pegged_at_height,
-                                   int16_t horizontal_offset, int16_t vertical_offset,
-                                   int16_t light_level);
-    // overload for walls with the same texture on both sides
-    void add_textured_wall(const string& texture_name_both_sides,
-                           const vector<glm::tvec3<int16_t>>& vertices,
+    void add_textured_wall(string texture_name, const vector<glm::tvec3<int16_t>>& vertices,
                            const Peg_type& peg_type, int16_t pegged_at_height,
                            int16_t horizontal_offset, int16_t vertical_offset,
-                           int16_t light_level);
-
+                           int16_t light_level, bool generate_backface);
     void add_textured_floor_or_ceiling(const string& texture_name,
                                        /* triangles with each 3 vertices with each (x/y/z) coord */
                                        const vector<glm::tvec3<glm::tvec3<int16_t>>>& triangles,
