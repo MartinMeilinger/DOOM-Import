@@ -43,14 +43,14 @@ using namespace std;
 namespace fs = std::filesystem;
 
 
-static const string argp_program_version_string = string("DOOM Import Version 1.4-dev\n")
+static const string argp_program_version_string = string("DOOM Import Version 2.0\n")
                                             + "Copyright (C) 2026 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
                                             + "There is NO WARRANTY, to the extent permitted by law.";
 const char* argp_program_version = argp_program_version_string.c_str();
 static const char args_doc[] = "";
-static const char doc[] = "DOOM Import: Import map geometry from DOOM or DOOM II and export it as .obj files.";
+static const char doc[] = "DOOM Import: Read the textures and map geometry from DOOM or DOOM II .WAD files and export them as .png, .obj and .mtl files.";
 
 static const argp_option options[] = {
     // --[opt]                      short/const     arg descr           flags   option description                                                                              group

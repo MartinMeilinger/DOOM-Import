@@ -1,4 +1,4 @@
-AC_INIT([DOOM Import], [1.4-dev], [martin.meilinger@st.oth-regensburg.de], [doom_import-1.4-dev])
+AC_INIT([DOOM Import], [2.0], [martin.meilinger@st.oth-regensburg.de], [doom_import-2.0])
 
 AC_CONFIG_SRCDIR([src/main.cpp])
 #AC_CONFIG_HEADERS([config.h])

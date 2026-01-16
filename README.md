@@ -55,8 +55,8 @@ For extracting geometry and texture data from other DOOM ``.WAD`` files, use ``-
 For further available options, see via the ``--help`` option.
 
 Three ``.WAD`` files are included in the ``wad_files/`` folder, containing the data for:
-the original DOOM (``DOOM.WAD``),
-the shareware version of the original DOOM (``DOOM1.WAD``), which only contains the first episode,
+the first DOOM (``DOOM.WAD``),
+the shareware version of the first DOOM (``DOOM1.WAD``), which only contains the first episode,
 and DOOM II (``DOOM2.WAD``).
 
 ### Importing in Blender
@@ -69,12 +69,13 @@ If you import the ``.obj`` files and can't find the model,
 set your view distance to something high, like 100000, and keep zooming out
 (and looking around).
 
-To display the textures,
+To properly display the textures,
 set the Viewport Shading to 'Solid'
 (the second, filled-in, sphere on the top right)
 and in the Shading Options
 (the down arrow next to said spheres)
-set Color to 'Texture' and enable Backface Culling.
+set Lighting to 'Flat' and Color to 'Texture',
+and also enable Backface Culling.
 
 ### Usage Details
 
