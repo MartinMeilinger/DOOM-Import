@@ -56,11 +56,11 @@ static const argp_option options[] = {
     // --[opt]                      short/const     arg descr           flags   option description                                                                              group
     { "print-directory-content",        'c',             0,                 0,  "Print the content of the WAD directory",                                                           0 },
     { "debug-output",                   'd',             0,                 0,  "Increase debug output level, up to 3 times",                                                       0 },
-    { "no-buggy-linedef-replacement",   'n',             0,                 0,  "Suppress the replacement of buggy linedefs in the DOOM WAD files; WARNING: using this with regular DOOM 1 or DOOM 2 WAD files WILL CRASH!",   0 },
     { "palette",                        'p',         "num",                 0,  "Choose which of DOOM's color palettes (0--13) to use, defaults to 0",                              0 },
     { "use-light-levels",               'l',             0,                 0,  "Use the light levels of the sectors instead of full brightness (generates a lot more textures)",   0 },
     { "wad",                            'w',        "file",                 0,  "Specify which .WAD file to read",                                                                  0 },
     { "wad-file",                         0,        "file",      OPTION_ALIAS,  "(alias of --wad)",                                                                                 0 },
+    { "no-buggy-linedef-replacement",   128,             0,                 0,  "Suppress the replacement of buggy linedefs in the DOOM WAD files; WARNING: using this with regular DOOM 1 or DOOM 2 WAD files WILL CRASH!",   0 },
     { 0,                                  0,             0,                 0,  0,                                                                                                  0 }
 };
 
@@ -102,10 +102,6 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
             }
             break;
         }
-        case 'n': {
-            cmdline.suppress_buggy_linedef_replacement = true;
-            break;
-        }
         case 'p': {
             const int temp = atoi(arg);
             if (temp >= 0 && temp <= 13) {
@@ -123,6 +119,10 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
         }
         case 'w': {
             cmdline.wad_file_path = arg_no_nl;
+            break;
+        }
+        case 128: {
+            cmdline.suppress_buggy_linedef_replacement = true;
             break;
         }
         default: return ARGP_ERR_UNKNOWN;

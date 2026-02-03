@@ -32,13 +32,6 @@ struct Cmdline {
     // always compare with '>=' (see main argument handling as to why)
     int debug_output = 0;
 
-    // whether to suppress the replacement of buggy linedefs in the DOOM 1/2 WAD files;
-    // WARNING: using this with regular DOOM 1/2 WAD files WILL FAIL!
-    // exists for the theoretical case that someone could try to use a modified or non-DOOM WAD file;
-    // however, I don't actively support using WADs other than the ones that come with this project:
-    // if it works: cool; if it doesn't: your problem
-    bool suppress_buggy_linedef_replacement = false;
-
     // the color palette to use, see Playpal in extractor.h
     int palette = 0;
 
@@ -47,6 +40,20 @@ struct Cmdline {
 
     // the path to the WAD file, if specified
     fs::path wad_file_path = "";
+
+    // whether to suppress the replacement of buggy linedefs in the DOOM 1/2 WAD files;
+    // WARNING: using this with regular DOOM 1/2 WAD files WILL FAIL!
+    // exists for the theoretical case that someone could try to use a modified or non-DOOM WAD file;
+    // however, I don't actively support using WADs other than the ones that come with this project:
+    // if it works: cool; if it doesn't: your problem
+    bool suppress_buggy_linedef_replacement = false;
 };
 
 extern Cmdline cmdline;
+
+
+
+
+
+
+
