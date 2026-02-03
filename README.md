@@ -64,11 +64,6 @@ and DOOM II (``DOOM2.WAD``).
 The ``.obj`` files can be imported in Blender via 'File' -> 'Import' -> 'Wavefront (.obj)'.
 The positive Y axis is forward and the positive Z axis is up.
 
-Some of the maps (for example E1M1) are quite far away from the origin.
-If you import the ``.obj`` files and can't find the model,
-set your view distance to something high, like 100000, and keep zooming out
-(and looking around).
-
 To properly display the textures,
 set the Viewport Shading to 'Solid'
 (the second, filled-in, sphere on the top right)
@@ -131,6 +126,10 @@ At the same time, I neither tested nor support using different ``.WAD`` files
 other than the ones included in this project.
 If you try it and it works: great.
 If it doesn't work, it's your problem.
+
+Since DOOM defines some of the maps quite far away from the origin,
+this program shifts them so that the center of their AABB lies close to the origin.
+If this is unwanted, it can be disabled with ``--no-move-to-origin``.
 
 ## License
 

@@ -99,6 +99,8 @@ public:
     const pair<fs::path, fs::path> write_textured_3D_map_to_file() const;
 
     void print_debug_info(const fs::path& filename_obj, const fs::path& filename_mtl) const;
+
+    void move_geometry_to_coordinate_origin();
 };
 
 

@@ -47,6 +47,9 @@ struct Cmdline {
     // however, I don't actively support using WADs other than the ones that come with this project:
     // if it works: cool; if it doesn't: your problem
     bool suppress_buggy_linedef_replacement = false;
+
+    // whether to move the geometry to the coordinate origin or leave it where DOOM defines it
+    bool move_geometry_to_coordinate_origin = true;
 };
 
 extern Cmdline cmdline;

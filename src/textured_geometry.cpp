@@ -742,7 +742,44 @@ void Textured_geometry::print_debug_info(const fs::path& filename_obj, const fs:
 }
 
 
+/*
+ * Moves the geometry to the coordinate origin
+ * by calculating the AABB and shifting the vertices
+ * so that the center of the AABB is next to the origin.
+ *
+ * This uses integer division, so the actual center might be off by up to one unit per axis.
+ */
+void Textured_geometry::move_geometry_to_coordinate_origin() {
+    glm::tvec3<int16_t> lowest  = {  0x7FFF,  0x7FFF,  0x7FFF };
+    glm::tvec3<int16_t> highest = { -0x8000, -0x8000, -0x8000 };
 
+    for (const glm::tvec3<int16_t>& vertex : geometry_vertices) {
+        if (vertex.x < lowest.x) {
+            lowest.x = vertex.x;
+        }
+        if (vertex.x > highest.x) {
+            highest.x = vertex.x;
+        }
+        if (vertex.y < lowest.y) {
+            lowest.y = vertex.y;
+        }
+        if (vertex.y > highest.y) {
+            highest.y = vertex.y;
+        }
+        if (vertex.z < lowest.z) {
+            lowest.z = vertex.z;
+        }
+        if (vertex.z > highest.z) {
+            highest.z = vertex.z;
+        }
+    }
+
+    const glm::tvec3<int16_t> AABB_center = (lowest + highest) / glm::tvec3<int16_t>{2, 2, 2};
+
+    for (glm::tvec3<int16_t>& vertex : geometry_vertices) {
+        vertex = vertex - AABB_center;
+    }
+}
 
 
 

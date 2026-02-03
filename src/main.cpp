@@ -43,7 +43,7 @@ using namespace std;
 namespace fs = std::filesystem;
 
 
-static const string argp_program_version_string = string("DOOM Import Version 2.0\n")
+static const string argp_program_version_string = string("DOOM Import Version 2.1\n")
                                             + "Copyright (C) 2026 Martin Meilinger\n"
                                             + "License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n"
                                             + "This is free software: you are free to change and redistribute it.\n"
@@ -61,6 +61,7 @@ static const argp_option options[] = {
     { "wad",                            'w',        "file",                 0,  "Specify which .WAD file to read",                                                                  0 },
     { "wad-file",                         0,        "file",      OPTION_ALIAS,  "(alias of --wad)",                                                                                 0 },
     { "no-buggy-linedef-replacement",   128,             0,                 0,  "Suppress the replacement of buggy linedefs in the DOOM WAD files; WARNING: using this with regular DOOM 1 or DOOM 2 WAD files WILL CRASH!",   0 },
+    { "no-move-to-origin",              129,             0,                 0,  "Don't move the maps to the coordinate origin",                                                     0 },
     { 0,                                  0,             0,                 0,  0,                                                                                                  0 }
 };
 
@@ -123,6 +124,10 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
         }
         case 128: {
             cmdline.suppress_buggy_linedef_replacement = true;
+            break;
+        }
+        case 129: {
+            cmdline.move_geometry_to_coordinate_origin = false;
             break;
         }
         default: return ARGP_ERR_UNKNOWN;
@@ -202,7 +207,9 @@ int main(int argc, char** argv) {
         cout << "DEBUG(1): Writing the untextured 2D geometry of the maps to files" << endl;
     }
     for (int i = 0; i < number_of_maps; i++) {
-        const fs::path filename = write_2D_map_to_file(map_data[i], out_folder);
+        const fs::path filename = cmdline.move_geometry_to_coordinate_origin
+                            ? write_2D_map_to_file(map_data[i].move_geometry_to_coordinate_origin(), out_folder)
+                            : write_2D_map_to_file(map_data[i], out_folder);
 
         if (cmdline.debug_output >= 3) {
             cout << "DEBUG(3): Wrote " << setw(4) << map_data[i].vertices.size() << " vertices"
@@ -219,7 +226,10 @@ int main(int argc, char** argv) {
         cout << "DEBUG(1): Writing the textured 3D geometry of the maps to files" << endl;
     }
     for (int i = 0; i < number_of_maps; i++) {
-        const Textured_geometry textured_geometry(texture_generator, map_data[i]);
+        Textured_geometry textured_geometry(texture_generator, map_data[i]);
+        if (cmdline.move_geometry_to_coordinate_origin) {
+            textured_geometry.move_geometry_to_coordinate_origin();
+        }
         const auto [filename_obj, filename_mtl] = textured_geometry.write_textured_3D_map_to_file();
 
         if (cmdline.debug_output >= 3) {

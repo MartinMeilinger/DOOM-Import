@@ -96,6 +96,8 @@ struct Map_geom_data {
     vector<Linedef> linedefs;
     vector<Sidedef> sidedefs;
     vector<Sector> sectors;
+
+    Map_geom_data move_geometry_to_coordinate_origin() const;
 };
 
 

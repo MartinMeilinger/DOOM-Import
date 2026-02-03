@@ -146,6 +146,43 @@ const Map_geom_data get_map_geom_data(ifstream& wad_file, const Map_lump_headers
     return map_geom_data;
 }
 
+/*
+ * Returns a copy of the data where the geometry is moved to the coordinate origin.
+ * This is done by calculating the AABB and shifting the vertices
+ * so that the center of the AABB is next to the origin.
+ *
+ * This uses integer division, so the actual center might be off by up to one unit per axis.
+ */
+Map_geom_data Map_geom_data::move_geometry_to_coordinate_origin() const {
+    glm::tvec2<int16_t> lowest  = {  0x7FFF,  0x7FFF };
+    glm::tvec2<int16_t> highest = { -0x8000, -0x8000 };
+
+    for (const glm::tvec2<int16_t>& vertex : vertices) {
+        if (vertex.x < lowest.x) {
+            lowest.x = vertex.x;
+        }
+        if (vertex.x > highest.x) {
+            highest.x = vertex.x;
+        }
+        if (vertex.y < lowest.y) {
+            lowest.y = vertex.y;
+        }
+        if (vertex.y > highest.y) {
+            highest.y = vertex.y;
+        }
+    }
+
+    const glm::tvec2<int16_t> AABB_center = (lowest + highest) / glm::tvec2<int16_t>{2, 2};
+
+    vector<glm::tvec2<int16_t>> shifted_vertices;
+    shifted_vertices.reserve(vertices.size());
+    for (const glm::tvec2<int16_t>& vertex : vertices) {
+        shifted_vertices.emplace_back(vertex - AABB_center);
+    }
+
+    return {map_name, shifted_vertices, linedefs, sidedefs, sectors};
+}
+
 
 
 /*
