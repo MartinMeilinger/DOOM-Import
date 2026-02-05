@@ -55,6 +55,35 @@ int Textured_geometry::get_or_create_id_for_vertex(const glm::tvec3<int16_t>& ve
 }
 
 /*
+ * Returns the 0-based index for this duplicated geometric vertex.
+ * Duplicates the vertex if it wasn't duplicated yet.
+ *
+ * This assumes that the vertex had been created normally using
+ * get_or_create_id_for_vertex(...) before.
+ *
+ * Blender on Windows seems to have problems if the same three vertices form two triangles,
+ * one Frontface and one Backface. (For some reason this problem didn't occur to me on Linux.)
+ * The problem is that Blender only displays one of the two triangles,
+ * which leads to a mess of geometry that becomes see-trough basically every other triangle.
+ * Therefore, I add duplicated vertices that are identical to the actual vertices, but have a different ID,
+ * and use those for the Backfaces.
+ * Yes, this adds a lot of extra vertices, but I have no better idea.
+ */
+int Textured_geometry::get_or_create_duplicate_id_for_vertex(const glm::tvec3<int16_t>& vertex) {
+    for (const auto& [duplicate_vertex, duplicate_ID] : duplicated_geom_vertices_cache) {
+        if (duplicate_vertex == tuple<int16_t, int16_t, int16_t>(vertex.x, vertex.y, vertex.z)) {
+            return duplicate_ID;
+        }
+    }
+
+    // not duplicated yet -> duplicate and remember ID
+    const int new_duplicated_ID = geometry_vertices.size();
+    geometry_vertices.push_back(vertex);
+    duplicated_geom_vertices_cache.insert({tuple<int16_t, int16_t, int16_t>(vertex.x, vertex.y, vertex.z), new_duplicated_ID});
+    return new_duplicated_ID;
+}
+
+/*
  * Returns the 0-based index for this texture vertex coordinate.
  * Creates the texture vertex if it does not exist yet.
  */
@@ -532,18 +561,18 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
 
 
     // geometry
-    vector<int> geom_vertex_ids;
-    geom_vertex_ids.reserve(4);
+    vector<int> geom_vertex_ids_front;
+    geom_vertex_ids_front.reserve(4);
     for (const glm::tvec3<int16_t>& vertex : vertices) {
-        geom_vertex_ids.emplace_back(get_or_create_id_for_vertex(vertex));
+        geom_vertex_ids_front.emplace_back(get_or_create_id_for_vertex(vertex));
     }
     // front triangles
-    geometry_triangles.emplace_back(geom_vertex_ids[0], geom_vertex_ids[1], geom_vertex_ids[2]);
-    geometry_triangles.emplace_back(geom_vertex_ids[2], geom_vertex_ids[3], geom_vertex_ids[0]);
+    geometry_triangles.emplace_back(geom_vertex_ids_front[0], geom_vertex_ids_front[1], geom_vertex_ids_front[2]);
+    geometry_triangles.emplace_back(geom_vertex_ids_front[2], geom_vertex_ids_front[3], geom_vertex_ids_front[0]);
     if (generate_backface) {
         // back triangles
         /*
-         * In DOOM, the Backface of walls (not portals) and floors/ceilings actually doesn't exist.
+         * In DOOM, the Backfaces of walls (not portals) and floors/ceilings actually don't exist.
          * However, DOOM also doesn't draw walls that you could see by looking past map boundaries
          * (e.g. if you could see another part of the map by looking out from an open air sector).
          * Since you can see the full geometry in the generated result of this project,
@@ -556,11 +585,17 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
          * one Frontface and one Backface. (For some reason this problem didn't occur to me on Linux.)
          * The problem is that Blender only displays one of the two triangles,
          * which leads to a mess of geometry that becomes see-trough basically every other triangle.
-         * As a workaround, I "rotate" the triangles here by one vertex to make Blender
-         * display both the Frontface and the Backface triangles.
+         * Therefore, I add duplicated vertices that are identical to the actual vertices, but have a different ID,
+         * and use those for the Backfaces.
+         * Yes, this adds a lot of extra vertices, but I have no better idea.
          */
-        geometry_triangles.emplace_back(geom_vertex_ids[3], geom_vertex_ids[2], geom_vertex_ids[1]);
-        geometry_triangles.emplace_back(geom_vertex_ids[1], geom_vertex_ids[0], geom_vertex_ids[3]);
+        vector<int> geom_vertex_ids_back;
+        geom_vertex_ids_back.reserve(4);
+        for (const glm::tvec3<int16_t>& vertex : vertices) {
+            geom_vertex_ids_back.emplace_back(get_or_create_duplicate_id_for_vertex(vertex));
+        }
+        geometry_triangles.emplace_back(geom_vertex_ids_back[0], geom_vertex_ids_back[3], geom_vertex_ids_back[2]);
+        geometry_triangles.emplace_back(geom_vertex_ids_back[2], geom_vertex_ids_back[1], geom_vertex_ids_back[0]);
     }
 
 
@@ -621,14 +656,13 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
                                    filepath);
     if (generate_backface) {
         // back triangles
-        // (also see notes for Backface triangles further up)
-        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[3],
-                                                        texture_vertex_ids[2],
-                                                        texture_vertex_ids[1]},
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
+                                                        texture_vertex_ids[3],
+                                                        texture_vertex_ids[2]},
                                        filepath);
-        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[1],
-                                                        texture_vertex_ids[0],
-                                                        texture_vertex_ids[3]},
+        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
+                                                        texture_vertex_ids[1],
+                                                        texture_vertex_ids[0]},
                                        filepath);
     }
 }
@@ -655,7 +689,7 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
 
     // geometry
     /*
-     * In DOOM, the Backface of walls (not portals) and floors/ceilings actually doesn't exist.
+     * In DOOM, the Backfaces of walls (not portals) and floors/ceilings actually don't exist.
      * However, DOOM also doesn't draw walls that you could see by looking past map boundaries
      * (e.g. if you could see another part of the map by looking out from an open air sector).
      * Since you can see the full geometry in the generated result of this project,
@@ -675,18 +709,14 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
          * one Frontface and one Backface. (For some reason this problem didn't occur to me on Linux.)
          * The problem is that Blender only displays one of the two triangles,
          * which leads to a mess of geometry that becomes see-trough basically every other triangle.
-         * Since I only have three vertices here (not four), I can't use the same trick I did with the walls.
-         * Therefore, I add extra vertices that are identical to the actual vertices, but have a different ID,
+         * Therefore, I add duplicated vertices that are identical to the actual vertices, but have a different ID,
          * and use those for the Backfaces.
-         * Yes, this adds a lot of extra vertices, but I have no better idea. :(
+         * Yes, this adds a lot of extra vertices, but I have no better idea.
          */
         // back vertex IDs
-        const int id_back_0 = geometry_vertices.size();
-        geometry_vertices.push_back(triangle.x);
-        const int id_back_1 = geometry_vertices.size();
-        geometry_vertices.push_back(triangle.y);
-        const int id_back_2 = geometry_vertices.size();
-        geometry_vertices.push_back(triangle.z);
+        const int id_back_0 = get_or_create_duplicate_id_for_vertex(triangle.x);
+        const int id_back_1 = get_or_create_duplicate_id_for_vertex(triangle.y);
+        const int id_back_2 = get_or_create_duplicate_id_for_vertex(triangle.z);
         // back triangle
         geometry_triangles.emplace_back(id_back_2, id_back_1, id_back_0);
     }

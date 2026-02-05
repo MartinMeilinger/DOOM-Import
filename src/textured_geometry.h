@@ -61,6 +61,10 @@ private:
     const string map_name;
     // the 3D geometry vertices for the .obj file, not the originals from the .wad file
     vector<glm::tvec3<int16_t>> geometry_vertices;
+    // the "cache" for duplicated vertices when generating Backfaces for floors and ceilings;
+    // for the reasoning, see get_or_create_duplicate_id_for_vertex(...)
+    //    map<vertex copy as tuple,       vertex ID>
+    map<tuple<int16_t, int16_t, int16_t>, int> duplicated_geom_vertices_cache;
     // geometry triangles referring to 3 geometry vertices each, 0-based indexing
     vector<glm::tvec3<int>> geometry_triangles;
     // all used texture vertices (NOT geometry vertices!);
@@ -76,6 +80,7 @@ private:
     vector<pair<glm::tvec3<int>,    fs::path>> texture_triangles;
 
     int get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex);
+    int get_or_create_duplicate_id_for_vertex(const glm::tvec3<int16_t>& vertex);
     int get_or_create_id_for_texture_vertex(const glm::tvec2<float>& texture_vertex);
 
     int convert_light_level_to_colormap_index(int16_t light_level) const;
