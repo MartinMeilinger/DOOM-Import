@@ -62,6 +62,7 @@ static const argp_option options[] = {
     { "wad-file",                         0,        "file",      OPTION_ALIAS,  "(alias of --wad)",                                                                                 0 },
     { "no-buggy-linedef-replacement",   128,             0,                 0,  "Suppress the replacement of buggy linedefs in the DOOM WAD files; WARNING: using this with regular DOOM 1 or DOOM 2 WAD files WILL CRASH!",   0 },
     { "no-move-to-origin",              129,             0,                 0,  "Don't move the maps to the coordinate origin",                                                     0 },
+    { "no-backfaces",                   130,             0,                 0,  "Don't generate Backfaces",                                                                         0 },
     { 0,                                  0,             0,                 0,  0,                                                                                                  0 }
 };
 
@@ -87,11 +88,11 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
     }
 
     switch (key) {
-        case 'c': {
+        case 'c': {  // --print-directory-content
             cmdline.print_wad_directory_content = true;
             break;
         }
-        case 'd': {
+        case 'd': {  // --debug-output
             if (cmdline.debug_output < 3)
                 cmdline.debug_output++;
             else if (cmdline.debug_output == 3) {
@@ -103,7 +104,7 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
             }
             break;
         }
-        case 'p': {
+        case 'p': {  // --palette <palette ID>
             const int temp = atoi(arg);
             if (temp >= 0 && temp <= 13) {
                 cmdline.palette = temp;
@@ -114,20 +115,24 @@ static error_t parse_options(int key, char* arg, argp_state* state) {
             }
             break;
         }
-        case 'l': {
+        case 'l': {  // --use-light-levels
             cmdline.use_light_levels = true;
             break;
         }
-        case 'w': {
+        case 'w': {  // --wad <file> or --wad-file <file>
             cmdline.wad_file_path = arg_no_nl;
             break;
         }
-        case 128: {
+        case 128: {  // --no-buggy-linedef-replacement
             cmdline.suppress_buggy_linedef_replacement = true;
             break;
         }
-        case 129: {
+        case 129: {  // --no-move-to-origin
             cmdline.move_geometry_to_coordinate_origin = false;
+            break;
+        }
+        case 130: {  // --no-backfaces
+            cmdline.generate_backfaces = false;
             break;
         }
         default: return ARGP_ERR_UNKNOWN;

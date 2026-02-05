@@ -50,6 +50,9 @@ struct Cmdline {
 
     // whether to move the geometry to the coordinate origin or leave it where DOOM defines it
     bool move_geometry_to_coordinate_origin = true;
+
+    // whether to generate Backfaces
+    bool generate_backfaces = true;
 };
 
 extern Cmdline cmdline;

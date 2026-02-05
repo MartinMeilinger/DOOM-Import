@@ -131,6 +131,10 @@ Since DOOM defines some of the maps quite far away from the origin,
 this program shifts them so that the center of their AABB lies close to the origin.
 If this is unwanted, it can be disabled with ``--no-move-to-origin``.
 
+This program automatically generates the Backface geometry of the maps.
+If your application doesn't support or doesn't use Backface Culling,
+the generation of Backfaces can be switched off with ``--no-backfaces``.
+
 ## License
 
 Copyright (C) 2026 Martin Meilinger<br>

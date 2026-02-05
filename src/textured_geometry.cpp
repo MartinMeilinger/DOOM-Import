@@ -66,7 +66,7 @@ int Textured_geometry::get_or_create_id_for_vertex(const glm::tvec3<int16_t>& ve
  * The problem is that Blender only displays one of the two triangles,
  * which leads to a mess of geometry that becomes see-trough basically every other triangle.
  * Therefore, I add duplicated vertices that are identical to the actual vertices, but have a different ID,
- * and use those for the Backfaces.
+ * and use those for the Backfaces (unless Backface generation is disabled, obviously).
  * Yes, this adds a lot of extra vertices, but I have no better idea.
  */
 int Textured_geometry::get_or_create_duplicate_id_for_vertex(const glm::tvec3<int16_t>& vertex) {
@@ -539,6 +539,8 @@ void Textured_geometry::extract_to_3D(const Map_geom_data& data_from_wad) {
  * For outer walls, this function can generate the Backface geometry, as well.
  * However, since one-way walls and so-called portals with differing textures on either side exist,
  * this functionality is optional.
+ * Also, if cmdline.generate_backfaces is false, no Backfaces are generated,
+ * ignoring the parameter of this function.
  *
  * This function is only for walls.
  * For floors and ceilings, use add_textured_floor_or_ceiling(...).
@@ -569,7 +571,7 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
     // front triangles
     geometry_triangles.emplace_back(geom_vertex_ids_front[0], geom_vertex_ids_front[1], geom_vertex_ids_front[2]);
     geometry_triangles.emplace_back(geom_vertex_ids_front[2], geom_vertex_ids_front[3], geom_vertex_ids_front[0]);
-    if (generate_backface) {
+    if (cmdline.generate_backfaces && generate_backface) {
         // back triangles
         /*
          * In DOOM, the Backfaces of walls (not portals) and floors/ceilings actually don't exist.
@@ -578,7 +580,12 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
          * Since you can see the full geometry in the generated result of this project,
          * even past map boundaries, not generating the Backfaces of outer walls and floors/ceilings
          * would lead to being able to see *inside* other sectors in other areas of the map,
-         * even if they're not open to the sky.
+         * even if they're not open to the sky, at least in Blender with Backface Culling active.
+         * (Backface Culling is needed to properly display one-way walls and such.)
+         *
+         * If your application doesn't support or doesn't use Backface Culling,
+         * the generation of Backfaces can be switched off with '--no-backfaces',
+         * which sets cmdline.generate_backfaces to false.
          */
         /*
          * Blender on Windows seems to have problems if the same three vertices form two triangles,
@@ -586,7 +593,7 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
          * The problem is that Blender only displays one of the two triangles,
          * which leads to a mess of geometry that becomes see-trough basically every other triangle.
          * Therefore, I add duplicated vertices that are identical to the actual vertices, but have a different ID,
-         * and use those for the Backfaces.
+         * and use those for the Backfaces (unless Backface generation is disabled, obviously).
          * Yes, this adds a lot of extra vertices, but I have no better idea.
          */
         vector<int> geom_vertex_ids_back;
@@ -654,7 +661,7 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
                                                     texture_vertex_ids[3],
                                                     texture_vertex_ids[0]},
                                    filepath);
-    if (generate_backface) {
+    if (cmdline.generate_backfaces && generate_backface) {
         // back triangles
         texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
                                                         texture_vertex_ids[3],
@@ -674,8 +681,9 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
  * It MUST NOT be empty or the "no texture" name (which is "-").
  * The vertices of the triangles are already in 3D
  * (3 coordinates per vertex, 3 vertices per triangle).
- * The INPUT triangles are ONLY for the FRONT side of the geometry (a.k.a. Frontface),
- * the back side (a.k.a. Backface) will be generated in this function.
+ * The input triangles are only for the Frontfaces,
+ * the Backfaces will be generated in this function,
+ * unless cmdline.generate_backfaces is set to false.
  * The light level is the light level of the sector the floor/ceiling is in.
  * It is only used if cmdline.use_light_levels is true.
  */
@@ -688,15 +696,6 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
 
 
     // geometry
-    /*
-     * In DOOM, the Backfaces of walls (not portals) and floors/ceilings actually don't exist.
-     * However, DOOM also doesn't draw walls that you could see by looking past map boundaries
-     * (e.g. if you could see another part of the map by looking out from an open air sector).
-     * Since you can see the full geometry in the generated result of this project,
-     * even past map boundaries, not generating the Backfaces of outer walls and floors/ceilings
-     * would lead to being able to see *inside* other sectors in other areas of the map,
-     * even if they're not open to the sky.
-     */
     for (const glm::tvec3<glm::tvec3<int16_t>>& triangle : triangles) {
         // front vertex IDs
         const int id_front_0 = get_or_create_id_for_vertex(triangle.x);
@@ -705,20 +704,36 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
         // front triangle
         geometry_triangles.emplace_back(id_front_0, id_front_1, id_front_2);
         /*
+         * In DOOM, the Backfaces of walls (not portals) and floors/ceilings actually don't exist.
+         * However, DOOM also doesn't draw walls that you could see by looking past map boundaries
+         * (e.g. if you could see another part of the map by looking out from an open air sector).
+         * Since you can see the full geometry in the generated result of this project,
+         * even past map boundaries, not generating the Backfaces of outer walls and floors/ceilings
+         * would lead to being able to see *inside* other sectors in other areas of the map,
+         * even if they're not open to the sky, at least in Blender with Backface Culling active.
+         * (Backface Culling is needed to properly display one-way walls and such.)
+         *
+         * If your application doesn't support or doesn't use Backface Culling,
+         * the generation of Backfaces can be switched off with '--no-backfaces',
+         * which sets cmdline.generate_backfaces to false.
+         */
+        /*
          * Blender on Windows seems to have problems if the same three vertices form two triangles,
          * one Frontface and one Backface. (For some reason this problem didn't occur to me on Linux.)
          * The problem is that Blender only displays one of the two triangles,
          * which leads to a mess of geometry that becomes see-trough basically every other triangle.
          * Therefore, I add duplicated vertices that are identical to the actual vertices, but have a different ID,
-         * and use those for the Backfaces.
+         * and use those for the Backfaces (unless Backface generation is disabled, obviously).
          * Yes, this adds a lot of extra vertices, but I have no better idea.
          */
-        // back vertex IDs
-        const int id_back_0 = get_or_create_duplicate_id_for_vertex(triangle.x);
-        const int id_back_1 = get_or_create_duplicate_id_for_vertex(triangle.y);
-        const int id_back_2 = get_or_create_duplicate_id_for_vertex(triangle.z);
-        // back triangle
-        geometry_triangles.emplace_back(id_back_2, id_back_1, id_back_0);
+        if (cmdline.generate_backfaces) {
+            // back vertex IDs
+            const int id_back_0 = get_or_create_duplicate_id_for_vertex(triangle.x);
+            const int id_back_1 = get_or_create_duplicate_id_for_vertex(triangle.y);
+            const int id_back_2 = get_or_create_duplicate_id_for_vertex(triangle.z);
+            // back triangle
+            geometry_triangles.emplace_back(id_back_2, id_back_1, id_back_0);
+        }
     }
 
 
@@ -750,11 +765,13 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
                                                         texture_vertex_ID_1,
                                                         texture_vertex_ID_2},
                                        filepath);
-        // back triangle
-        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_2,
-                                                        texture_vertex_ID_1,
-                                                        texture_vertex_ID_0},
-                                       filepath);
+        if (cmdline.generate_backfaces) {
+            // back triangle
+            texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_2,
+                                                            texture_vertex_ID_1,
+                                                            texture_vertex_ID_0},
+                                           filepath);
+        }
     }
 }
 
