@@ -149,7 +149,7 @@ const fs::path write_2D_map_to_file(const Map_geom_data& map_geom_data,
 
 
 /*
- * Writes the 3D vertices and triangles, along with their textures, into a new file in the '<out folder>/maps/3D' folder.
+ * Writes the 3D vertices and triangles, along with their textures and normals, into a new file in the '<out folder>/maps/3D' folder.
  *
  * The filename is the map name as an '.obj' file and an accompanying '.mtl' file.
  * Returns this pair of filenames, first the '.obj' filename, then the '.mtl' filename.
@@ -191,6 +191,12 @@ const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file(
     }
     obj_file << endl;
 
+    // surface normals
+    for (const glm::tvec3<int>& surface_normal : surface_normals) {
+        obj_file << "vn " << surface_normal.x << " " << surface_normal.y << " " << surface_normal.z << endl;
+    }
+    obj_file << endl;
+
     // textured triangles
     for (int i = 0, len = texture_triangles.size(); i < len; i++) {
         const glm::tvec3<int>& geometry_vertices = geometry_triangles[i];
@@ -198,13 +204,14 @@ const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file(
         const fs::path& texture_path = texture_triangles[i].second;
         // texture parent directory name a.k.a. whether it's a wall or floor/ceiling texture
         const string texture_type = texture_path.parent_path().filename().string();
-        // The vertex and texture vertex references from the 3D object are 0-based indices,
+        const int surface_normal_ID = triangle_to_surface_normal_ID[i];
+        // The vertex, texture vertex and surface normal references from the 3D object are 0-based indices,
         // while the .obj format expects 1-based indices.
         // Therefore, all indices have to be incremented by 1.
         obj_file << "usemtl " << texture_type << "-" << texture_path.stem().string() << endl;
-        obj_file << "f " << (geometry_vertices.x + 1) << "/" << (texture_vertices.x + 1) << " "
-                         << (geometry_vertices.y + 1) << "/" << (texture_vertices.y + 1) << " "
-                         << (geometry_vertices.z + 1) << "/" << (texture_vertices.z + 1) << endl;
+        obj_file << "f " << (geometry_vertices.x + 1) << "/" << (texture_vertices.x + 1) << "/" << (surface_normal_ID + 1) << " "
+                         << (geometry_vertices.y + 1) << "/" << (texture_vertices.y + 1) << "/" << (surface_normal_ID + 1) << " "
+                         << (geometry_vertices.z + 1) << "/" << (texture_vertices.z + 1) << "/" << (surface_normal_ID + 1) << endl;
     }
     obj_file << endl;
 

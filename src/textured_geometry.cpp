@@ -99,6 +99,19 @@ int Textured_geometry::get_or_create_id_for_texture_vertex(const glm::tvec2<floa
 }
 
 /*
+ * Returns the 0-based index for this surface normal.
+ * Creates the surface normal if it does not exist yet.
+ */
+int Textured_geometry::get_or_create_id_for_surface_normal(const glm::tvec3<int>& surface_normal) {
+    auto it = find(surface_normals.begin(), surface_normals.end(), surface_normal);
+    if (it == surface_normals.end()) { // doesn't exist -> add to list
+        surface_normals.push_back(surface_normal);
+        return surface_normals.size() - 1;
+    }
+    return std::distance(surface_normals.begin(), it);
+}
+
+/*
  * Converts the light level of a sector (0--255, darkest to brightest)
  * to the index on the COLORMAP (0--31, brightest to darkest [sic!]).
  *
@@ -571,6 +584,24 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
     // front triangles
     geometry_triangles.emplace_back(geom_vertex_ids_front[0], geom_vertex_ids_front[1], geom_vertex_ids_front[2]);
     geometry_triangles.emplace_back(geom_vertex_ids_front[2], geom_vertex_ids_front[3], geom_vertex_ids_front[0]);
+    // since the walls are always orthogonal to the x-y coordinate plane,
+    // the cross product here always yields a vector that is parallel to that plane,
+    // meaning its z component is always 0;
+    // also vertices a->b->c->d are always counter-clockwise at this point,
+    // as they are the Frontface triangle, and the rectangle they form is always planar,
+    // which means that the surface normals are the same for both triangles
+    // (excluding scaling that is);
+    // x component of cross product [(b-a) cross (d-a)] equals (b-a).y * (d-a).z - (b-a).z * (d-a).y
+    const int x_component =   (vertices[1].y - vertices[0].y) * (vertices[3].z - vertices[0].z)
+                            - (vertices[1].z - vertices[0].z) * (vertices[3].y - vertices[0].y);
+    // y component of cross product [(b-a) cross (d-a)] equals (b-a).z * (d-a).x - (b-a).x * (d-a).z
+    const int y_component =   (vertices[1].z - vertices[0].z) * (vertices[3].x - vertices[0].x)
+                            - (vertices[1].x - vertices[0].x) * (vertices[3].z - vertices[0].z);
+    const glm::tvec3<int> normal_front = {x_component, y_component, 0};
+    const int normal_ID_front = get_or_create_id_for_surface_normal(normal_front);
+    // both triangles have the same normal
+    triangle_to_surface_normal_ID.emplace_back(normal_ID_front);
+    triangle_to_surface_normal_ID.emplace_back(normal_ID_front);
     if (cmdline.generate_backfaces && generate_backface) {
         // back triangles
         /*
@@ -603,6 +634,10 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
         }
         geometry_triangles.emplace_back(geom_vertex_ids_back[0], geom_vertex_ids_back[3], geom_vertex_ids_back[2]);
         geometry_triangles.emplace_back(geom_vertex_ids_back[2], geom_vertex_ids_back[1], geom_vertex_ids_back[0]);
+        // the normal of the Backface is facing the opposite way than the Frontface normal for both triangles
+        const int normal_ID_back = get_or_create_id_for_surface_normal(-normal_front);
+        triangle_to_surface_normal_ID.emplace_back(normal_ID_back);
+        triangle_to_surface_normal_ID.emplace_back(normal_ID_back);
     }
 
 
@@ -703,6 +738,19 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
         const int id_front_2 = get_or_create_id_for_vertex(triangle.z);
         // front triangle
         geometry_triangles.emplace_back(id_front_0, id_front_1, id_front_2);
+        // since the floor and ceiling triangles are always parallel to the x-y coordinate plane,
+        // the cross product here always yields a vector that is going straight up or straight down,
+        // meaning a multiplicative of (0, 0, 1) [or (0, 0, -1) by using a negative coefficient, obviously];
+        // therefore, I can just calculate whether the z component is positive or negative
+        // and then use (0, 0, 1) or (0, 0, -1) to reduce the amount of different normals in the final output;
+        // also, vertices a->b->c are always counter-clockwise at this point, as they are the Frontface triangle;
+        // z component of cross product [(b-a) cross (c-a)] equals (b-a).x * (c-a).y - (b-a).y * (c-a).y
+        const int z_component =   (triangle.y.x - triangle.x.x) * (triangle.z.y - triangle.x.y)
+                                - (triangle.y.y - triangle.x.y) * (triangle.z.x - triangle.x.x);
+        const glm::tvec3<int> normal_front = z_component > 0
+                                    ? glm::tvec3<int>{0, 0,  1}
+                                    : glm::tvec3<int>{0, 0, -1};
+        triangle_to_surface_normal_ID.emplace_back(get_or_create_id_for_surface_normal(normal_front));
         /*
          * In DOOM, the Backfaces of walls (not portals) and floors/ceilings actually don't exist.
          * However, DOOM also doesn't draw walls that you could see by looking past map boundaries
@@ -733,6 +781,12 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
             const int id_back_2 = get_or_create_duplicate_id_for_vertex(triangle.z);
             // back triangle
             geometry_triangles.emplace_back(id_back_2, id_back_1, id_back_0);
+            // surface normal for Backface goes in the opposite direction of Frontface,
+            // therefore switch '>' to '<'
+            const glm::tvec3<int> normal_back = z_component < 0
+                                        ? glm::tvec3<int>{0, 0,  1}
+                                        : glm::tvec3<int>{0, 0, -1};
+            triangle_to_surface_normal_ID.emplace_back(get_or_create_id_for_surface_normal(normal_back));
         }
     }
 
@@ -783,6 +837,7 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
 void Textured_geometry::print_debug_info(const fs::path& filename_obj, const fs::path& filename_mtl) const {
     cout << "DEBUG(3): Wrote " << setw(4) << geometry_vertices.size() << " vertices"
          << ", " << setw(4) << texture_vertices.size() << " texture vertices"
+         << ", " << setw(4) << surface_normals.size() << " surface normals"
          << " and " << setw(4) << texture_triangles.size() << " textured triangles"
          << " for map " << map_name << "\n";
     cout << "DEBUG(3):\t to files " << filename_obj << " and " << filename_mtl << "." << endl;
