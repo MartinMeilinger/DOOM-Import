@@ -167,16 +167,11 @@ const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file(
     obj_file << "mtllib " << file_name_mtl.filename().string() << endl << endl;
 
     // texture materials
-    set<fs::path> completed;
-    for (auto& [_, texture_path] : texture_triangles) {
-        // if not completed yet
-        if (auto it = completed.find(texture_path); it == completed.end()) {
-            // texture parent directory name a.k.a. whether it's a wall or floor/ceiling texture
-            const string texture_type = texture_path.parent_path().filename().string();
-            mtl_file << "newmtl " << texture_type << "-" << texture_path.stem().string() << endl;
-            mtl_file << "map_Kd ../../textures/" << texture_type << "/" << texture_path.filename().string() << endl << endl;
-            completed.insert(texture_path);
-        }
+    for (const auto& [texture_path, _] : group_triangles_by_texture) {
+        // texture parent directory name a.k.a. whether it's a wall or floor/ceiling texture
+        const string texture_type = texture_path.parent_path().filename().string();
+        mtl_file << "newmtl " << texture_type << "-" << texture_path.stem().string() << endl;
+        mtl_file << "map_Kd ../../textures/" << texture_type << "/" << texture_path.filename().string() << endl << endl;
     }
 
     // vertices
@@ -204,7 +199,7 @@ const pair<fs::path, fs::path> Textured_geometry::write_textured_3D_map_to_file(
         obj_file << "\n" << "usemtl " << texture_type << "-" << texture_path.stem().string() << endl;
         for (int triangle_ID : triangle_IDs) {
             const glm::tvec3<int>& geometry_vertices = geometry_triangles[triangle_ID];
-            const glm::tvec3<int>& texture_vertices = texture_triangles[triangle_ID].first;
+            const glm::tvec3<int>& texture_vertices = texture_triangles[triangle_ID];
             const int surface_normal_ID = triangle_to_surface_normal_ID[triangle_ID];
             // The vertex, texture vertex and surface normal references from the 3D object are 0-based indices,
             // while the .obj format expects 1-based indices.

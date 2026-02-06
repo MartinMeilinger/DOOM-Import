@@ -689,27 +689,23 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
                                                                          relative_texture_coord_top}));
 
     // front triangles
-    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
-                                                    texture_vertex_ids[1],
-                                                    texture_vertex_ids[2]},
-                                   filepath);
+    texture_triangles.emplace_back(texture_vertex_ids[0],
+                                   texture_vertex_ids[1],
+                                   texture_vertex_ids[2]);
     group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
-    texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
-                                                    texture_vertex_ids[3],
-                                                    texture_vertex_ids[0]},
-                                   filepath);
+    texture_triangles.emplace_back(texture_vertex_ids[2],
+                                   texture_vertex_ids[3],
+                                   texture_vertex_ids[0]);
     group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
     if (cmdline.generate_backfaces && generate_backface) {
         // back triangles
-        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
-                                                        texture_vertex_ids[3],
-                                                        texture_vertex_ids[2]},
-                                       filepath);
+        texture_triangles.emplace_back(texture_vertex_ids[0],
+                                       texture_vertex_ids[3],
+                                       texture_vertex_ids[2]);
         group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
-        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
-                                                        texture_vertex_ids[1],
-                                                        texture_vertex_ids[0]},
-                                       filepath);
+        texture_triangles.emplace_back(texture_vertex_ids[2],
+                                       texture_vertex_ids[1],
+                                       texture_vertex_ids[0]);
         group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
     }
 }
@@ -820,17 +816,15 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
         const int texture_vertex_ID_1 = get_or_create_id_for_texture_vertex(texture_vertex_1);
         const int texture_vertex_ID_2 = get_or_create_id_for_texture_vertex(texture_vertex_2);
         // front triangle
-        texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_0,
-                                                        texture_vertex_ID_1,
-                                                        texture_vertex_ID_2},
-                                       filepath);
+        texture_triangles.emplace_back(texture_vertex_ID_0,
+                                       texture_vertex_ID_1,
+                                       texture_vertex_ID_2);
         group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
         if (cmdline.generate_backfaces) {
             // back triangle
-            texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_2,
-                                                            texture_vertex_ID_1,
-                                                            texture_vertex_ID_0},
-                                           filepath);
+            texture_triangles.emplace_back(texture_vertex_ID_2,
+                                           texture_vertex_ID_1,
+                                           texture_vertex_ID_0);
             group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
         }
     }

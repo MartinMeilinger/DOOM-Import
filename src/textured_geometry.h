@@ -75,11 +75,10 @@ private:
     // texture vertex coordinates are in range [0, 1];
     // do NOT confuse with pixels!
     vector<glm::tvec2<float>> texture_vertices;
-    // IDs of the texture vertices for each triangle, together with the texture file path;
+    // IDs of the texture vertices for each triangle;
     // stored in the same order as the actual triangles in geometry_triangles;
     // 0-based indexing
-    //     pair<texture vertex IDs, texture file path>
-    vector<pair<glm::tvec3<int>,    fs::path>> texture_triangles;
+    vector<glm::tvec3<int>> texture_triangles;
 
     // all used surface normals
     vector<glm::tvec3<int>> surface_normals;
