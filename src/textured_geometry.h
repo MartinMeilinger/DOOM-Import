@@ -88,6 +88,11 @@ private:
     // 0-based indexing
     vector<int> triangle_to_surface_normal_ID;
 
+    // grouping the triangles by used texture to heavily reduce how many times
+    // the active material has to be changed when writing the geometry to files
+    //  texture file path, triangle IDs
+    map<fs::path,          vector<int>> group_triangles_by_texture;
+
     int get_or_create_id_for_vertex(const glm::tvec3<int16_t>& vertex);
     int get_or_create_duplicate_id_for_vertex(const glm::tvec3<int16_t>& vertex);
     int get_or_create_id_for_texture_vertex(const glm::tvec2<float>& texture_vertex);

@@ -111,6 +111,7 @@ int Textured_geometry::get_or_create_id_for_surface_normal(const glm::tvec3<int>
     return std::distance(surface_normals.begin(), it);
 }
 
+
 /*
  * Converts the light level of a sector (0--255, darkest to brightest)
  * to the index on the COLORMAP (0--31, brightest to darkest [sic!]).
@@ -692,20 +693,24 @@ void Textured_geometry::add_textured_wall(string texture_name, const vector<glm:
                                                     texture_vertex_ids[1],
                                                     texture_vertex_ids[2]},
                                    filepath);
+    group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
     texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
                                                     texture_vertex_ids[3],
                                                     texture_vertex_ids[0]},
                                    filepath);
+    group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
     if (cmdline.generate_backfaces && generate_backface) {
         // back triangles
         texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[0],
                                                         texture_vertex_ids[3],
                                                         texture_vertex_ids[2]},
                                        filepath);
+        group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
         texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ids[2],
                                                         texture_vertex_ids[1],
                                                         texture_vertex_ids[0]},
                                        filepath);
+        group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
     }
 }
 
@@ -819,12 +824,14 @@ void Textured_geometry::add_textured_floor_or_ceiling(const string& texture_name
                                                         texture_vertex_ID_1,
                                                         texture_vertex_ID_2},
                                        filepath);
+        group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
         if (cmdline.generate_backfaces) {
             // back triangle
             texture_triangles.emplace_back(glm::tvec3<int> {texture_vertex_ID_2,
                                                             texture_vertex_ID_1,
                                                             texture_vertex_ID_0},
                                            filepath);
+            group_triangles_by_texture[filepath].emplace_back(texture_triangles.size() - 1);
         }
     }
 }
@@ -839,6 +846,7 @@ void Textured_geometry::print_debug_info(const fs::path& filename_obj, const fs:
          << ", " << setw(4) << texture_vertices.size() << " texture vertices"
          << ", " << setw(4) << surface_normals.size() << " surface normals"
          << " and " << setw(4) << texture_triangles.size() << " textured triangles"
+         << ", using " << setw(3) << group_triangles_by_texture.size() << " different textures,"
          << " for map " << map_name << "\n";
     cout << "DEBUG(3):\t to files " << filename_obj << " and " << filename_mtl << "." << endl;
 }
