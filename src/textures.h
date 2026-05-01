@@ -18,9 +18,11 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <glm/glm.hpp>
 #include <vector>
 
+#include "extractor.h"
 #include "structuring.h"
 
 using std::vector, std::pair;
@@ -29,6 +31,7 @@ namespace fs = std::filesystem;
 
 class Texture_references {
 private:
+    ifstream& wad_file;
     const Lump_headers_structured& lump_headers_structured;
 
     // the folder where the wall patches are generated in
@@ -37,6 +40,9 @@ private:
     const fs::path textures_folder_location_flats;
     // the folder where the assembled textures (made up of patches) are generated in
     const fs::path textures_folder_location_assembled_textures;
+
+    const Playpal playpal;
+    const Colormap colormap;
 
     // all used texture coordinates (NOT vertex coordinates!);
     // example: (0, 0) is the lower left corner of a texture (e.g. the .png file)
@@ -53,8 +59,11 @@ private:
     void read_flat_from_file(const Lump_header& flat);
     void assemble_textures();
 public:
-    Texture_references(const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
-            : lump_headers_structured(lump_headers_structured),
+    Texture_references(ifstream& wad_file, const Lump_headers_structured& lump_headers_structured, const fs::path& out_folder)
+            : wad_file(wad_file),
+              lump_headers_structured(lump_headers_structured),
+              playpal(wad_file, lump_headers_structured),
+              colormap(wad_file, lump_headers_structured),
               textures_folder_location_patches(out_folder / "textures" / "patches"),
               textures_folder_location_flats(out_folder / "textures" / "flats"),
               textures_folder_location_assembled_textures(out_folder / "textures" / "assembled_textures") {
